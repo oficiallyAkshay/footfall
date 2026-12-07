@@ -1,0 +1,57 @@
+// The one script step of the release workflow runs here against a stand-in `gh` that records what it was asked.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const workflow = () => fs.readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8');
+const script = () => /^( +)run: \|\n((?:\1 .*\n|\n)+)/m.exec(workflow())[2];
+const SHA = 'a'.repeat(40);
+
+// `tag` is the commit the version tag already sits on; null while there is no such tag.
+function release({ ref = 'refs/heads/main', version = 'v1.0.0', tag = null } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'footfall-release-wf-'));
+  const calls = path.join(dir, 'calls');
+  const gh = `#!/bin/sh
+echo "$*" >> "${calls}"
+case "$2" in
+  */matching-refs/*) echo ${tag ? 1 : 0} ;;
+  */commits/tags/*) echo ${tag ?? ''} ;;
+esac
+`;
+  fs.writeFileSync(path.join(dir, 'gh'), gh, { mode: 0o755 });
+  const r = spawnSync('bash', ['-c', script()], {
+    env: { PATH: `${dir}:${process.env.PATH}`, GITHUB_REF: ref, GITHUB_SHA: SHA, GITHUB_REPOSITORY: 'o/r', VERSION: version },
+    encoding: 'utf8',
+  });
+  const asked = fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8') : '';
+  return { status: r.status, released: asked.includes('release create'), output: r.stdout + r.stderr };
+}
+
+test('a release is cut from main, at the commit the run is on', () => {
+  for (const tag of [null, SHA]) {
+    const r = release({ tag });
+    assert.deepEqual([r.status, r.released], [0, true], r.output);
+  }
+});
+
+test('a run from another branch or a tag releases nothing', () => {
+  for (const ref of ['refs/heads/unreviewed', 'refs/tags/v1.0.0']) {
+    const r = release({ ref });
+    assert.deepEqual([r.status, r.released], [1, false], ref);
+  }
+});
+
+test('a version tag that sits on another commit releases nothing', () => {
+  const r = release({ tag: 'b'.repeat(40) });
+  assert.deepEqual([r.status, r.released], [1, false], r.output);
+});
+
+test('a version that is not of the form v1.0.0 releases nothing', () => {
+  for (const version of ['--draft', '1.0.0', 'v1', 'v1.0.0" or true']) {
+    const r = release({ version });
+    assert.deepEqual([r.status, r.released], [1, false], version);
+  }
+});

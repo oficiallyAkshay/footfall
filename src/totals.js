@@ -1,0 +1,128 @@
+// The totals script: adds the numbers files of the listed public repositories into site/totals.json (Option A of the totals decision).
+// Reads each numbers file from the public store branch over https; sends nothing anywhere. Only a listed repository counts.
+// A floor adds zero. A total under its threshold is written as the floor only, with no value. Tests run it with a stub fetch.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { DEFAULT_SHOW_AT_BY_METRIC, EXIT, checkVersion } from './core/contract.js';
+import { isFresh } from './core/flip.js';
+import { parseNumbers } from './output/build.js';
+
+export const TOTALS_VERSION = '1.0';
+const REPO = /^[\w.-]+\/[\w.-]+$/;
+const HOST = 'https://raw.githubusercontent.com';
+
+// One row per total: its metric in the numbers file, its label, window and rule. `threshold` is the config key (a floor total).
+export const TOTALS = Object.freeze([
+  { key: 'repositories', label: 'Repositories', window: 'now', rule: 'non-fork public repositories listed in the totals config' },
+  { key: 'clones_total', metric: 'clonometer.clones_total', label: 'Clones since tracking began', window: 'from the start of each ledger', rule: "sum of each ledger's total; includes CI and bot clones" },
+  { key: 'clones_7d', metric: 'clonometer.clones_7d', label: 'Clones, last 7 days', window: 'last 7 days', rule: "sum of each ledger's last 7 days; includes CI and bot clones" },
+  { key: 'unique_cloners', metric: 'clonometer.unique_cloners', label: 'Unique cloners, last 14 days', window: 'last 14 days', rule: 'per-repository sum, not de-duplicated' },
+  { key: 'release_downloads', metric: 'github.release_downloads', label: 'Release downloads', window: 'all time', rule: 'sum of release asset download counts' },
+  { key: 'releases', metric: 'github.releases', label: 'Releases', window: 'all time', rule: 'sum of release counts' },
+  { key: 'contributors', metric: 'github.contributors', threshold: true, label: 'Contributors counted', window: 'all time', rule: 'per-repository sum, not de-duplicated; the owner and bots are left out' },
+  { key: 'watchers', metric: 'github.watchers', threshold: true, label: 'Watchers counted', window: 'now', rule: 'sum of watchers; a repository under its own floor adds zero' },
+  { key: 'page_views', metric: 'github.page_views', threshold: true, label: 'Page views counted, last 14 days', window: 'last 14 days', rule: 'sum of GitHub traffic page views; a repository under its own floor adds zero' },
+  { key: 'stars', metric: 'github.stars', threshold: true, label: 'Stars counted', window: 'now', rule: 'sum of stars; a repository under its own floor adds zero' },
+  { key: 'referenced_by', metric: 'github.references', threshold: true, label: 'Referenced by, counted', window: 'now', rule: 'code search hits outside the owner accounts; a lower bound; a repository under its own floor adds zero' },
+]);
+
+const posInt = (v) => Number.isInteger(v) && v >= 1;
+
+// Returns { repositories, store_branch, thresholds } or throws an Error that says what is wrong.
+export function loadTotalsConfig(raw) {
+  if (!raw || typeof raw !== 'object' || !checkVersion(raw.version)) throw new Error('totals config version is missing, unreadable or of another major');
+  const repos = raw.repositories;
+  if (!Array.isArray(repos) || repos.length === 0 || repos.some((r) => !REPO.test(r)) || new Set(repos).size !== repos.length) {
+    throw new Error('repositories must be a non-empty list of unique owner/name');
+  }
+  const thresholds = Object.fromEntries(TOTALS.filter((t) => t.threshold).map((t) => [t.key, DEFAULT_SHOW_AT_BY_METRIC[t.metric]]));
+  for (const [key, v] of Object.entries(raw.thresholds ?? {})) {
+    if (!Object.hasOwn(thresholds, key) || !posInt(v)) throw new Error(`threshold ${key} must be a whole number of 1 or more, for a total that has one`);
+    thresholds[key] = v;
+  }
+  return { repositories: repos, store_branch: raw.store_branch ?? 'footfall', thresholds };
+}
+
+const compact = (n) => (n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1)}k` : String(n));
+
+// An entry counts while it is a fresh count. A stale entry, or one with no usable date, is dropped.
+const fresh = (file, metric, today) => {
+  const e = file.metrics[metric];
+  return e?.kind === 'count' && isFresh(e.as_of, e.stale_after_days, today) ? e : null;
+};
+
+// `files`: the parsed numbers files that were read. Returns the totals file.
+export function sumTotals(files, config, today) {
+  const totals = {};
+  for (const t of TOTALS) {
+    let sum = 0;
+    let exact = true;
+    if (!t.metric) {
+      sum = files.filter((f) => TOTALS.some((x) => x.metric && fresh(f, x.metric, today))).length;
+    } else {
+      for (const f of files) {
+        const e = fresh(f, t.metric, today);
+        if (!e) continue;
+        if (/^\d+$/.test(e.display)) {
+          sum += Number(e.display);
+          if (e.bound === 'lower') exact = false;
+        } else exact = false; // a floor adds zero
+      }
+    }
+    const floor = t.threshold ? config.thresholds[t.key] : 0;
+    const shown = sum >= floor; // a total with no threshold has floor 0 and always shows
+    totals[t.key] = {
+      label: t.label, window: t.window, rule: t.rule,
+      display: shown ? compact(sum) : `< ${floor}`,
+      exact: shown && exact,
+      ...(shown && { value: sum }),
+    };
+  }
+  return { version: TOTALS_VERSION, generated: today, totals };
+}
+
+async function readNumbers(repo, branch, fetchFn) {
+  const res = await fetchFn(`${HOST}/${repo}/${branch}/footfall.numbers.json`, { signal: AbortSignal.timeout(15000) });
+  if (!res.ok) throw new Error(`answered ${res.status}`);
+  const numbers = parseNumbers(await res.text());
+  if (!numbers) throw new Error('not a numbers file of this major');
+  return numbers;
+}
+
+// Reads every listed repository; one that cannot be read is skipped and named in the log.
+export async function collectTotals(config, today, fetchFn, out) {
+  const files = [];
+  for (const repo of config.repositories) {
+    try {
+      files.push(await readNumbers(repo, config.store_branch, fetchFn));
+    } catch (e) {
+      out.log(`skipped ${repo}: ${e.message}`);
+    }
+  }
+  return { files, totals: sumTotals(files, config, today) };
+}
+
+// Exit 0 written, 1 no repository could be read (nothing written, the last file stays), 2 the config is not valid.
+// On exit 1 the job summary named by env.GITHUB_STEP_SUMMARY says the wall is unchanged and why.
+export async function main({ cwd = process.cwd(), out = console, fetch: fetchFn = fetch, today = new Date().toISOString().slice(0, 10), env = {} } = {}) {
+  let config;
+  try {
+    config = loadTotalsConfig(JSON.parse(fs.readFileSync(path.resolve(cwd, 'totals.config.json'), 'utf8')));
+  } catch (e) {
+    out.error(`::error::totals config: ${e.message}`);
+    return EXIT.INVALID;
+  }
+  const { files, totals } = await collectTotals(config, today, fetchFn, out);
+  if (files.length === 0) {
+    out.error('::error::no listed repository could be read; site/totals.json is unchanged');
+    if (env.GITHUB_STEP_SUMMARY) {
+      fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `Totals: the wall is unchanged, because none of the ${config.repositories.length} listed repositories had a readable numbers file.\n`);
+    }
+    return EXIT.NOTHING;
+  }
+  fs.mkdirSync(path.resolve(cwd, 'site'), { recursive: true });
+  fs.writeFileSync(path.resolve(cwd, 'site/totals.json'), `${JSON.stringify(totals, null, 2)}\n`);
+  out.log(`totals: ${files.length} of ${config.repositories.length} repositories read`);
+  return EXIT.OK;
+}

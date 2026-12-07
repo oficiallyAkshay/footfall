@@ -1,0 +1,89 @@
+# ci for a repository with no package: lint, test, and one aggregate job `ci` (the required status check). Read-only token, no secrets, no publish. Adapted from the package template: package, size and audit jobs dropped; the changed-line rule covers src/ only.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: npm install --ignore-scripts --no-audit
+      - run: npm run lint --if-present
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm install --ignore-scripts --no-audit
+      - run: npm test --if-present
+      - name: Coverage and the changed-line rule (a changed source line no test runs fails the pull request)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          npm test --if-present -- --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info
+          node - <<'EOF'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const cp = require("node:child_process");
+          const diff = cp.execFileSync("git", ["diff", "-U0", "--diff-filter=AMR", "origin/" + process.env.BASE_REF + "...HEAD"], { encoding: "utf8", maxBuffer: 1 << 28 });
+          const changed = {};
+          let file = null;
+          for (const l of diff.split("\n")) {
+            if (l.startsWith("+++ ")) { file = l.startsWith("+++ b/") ? l.slice(6) : null; continue; }
+            const m = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/.exec(l);
+            if (!m || !file) continue;
+            const n = m[2] === undefined ? 1 : Number(m[2]);
+            for (let i = 0; i < n; i++) (changed[file] ||= new Set()).add(Number(m[1]) + i);
+          }
+          const cov = {};
+          let cur = null;
+          for (const l of fs.readFileSync("lcov.info", "utf8").split("\n")) {
+            if (l.startsWith("SF:")) { cur = path.relative(fs.realpathSync(process.cwd()), l.slice(3)); cov[cur] = {}; }
+            else if (l.startsWith("DA:") && cur) { const [n, h] = l.slice(3).split(","); cov[cur][n] = Number(h); }
+          }
+          const skip = (f) => !/^src\//.test(f) || !/\.[cm]?js$/.test(f) || f === "src/action.js" || f === "src/widget/shell.js";
+          const bad = [];
+          for (const [f, lines] of Object.entries(changed)) {
+            if (skip(f)) continue;
+            if (!cov[f]) { bad.push(f + ": changed and never loaded by a test"); continue; }
+            const miss = [...lines].filter((n) => cov[f][n] === 0).sort((a, b) => a - b);
+            if (miss.length) bad.push(f + ": changed lines no test runs: " + miss.join(","));
+          }
+          if (bad.length) { console.error(bad.join("\n")); process.exit(1); }
+          console.log("every changed source line is run by a test");
+          EOF
+
+  ci:
+    if: always()
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          case "$RESULTS" in *failure*|*cancelled*|*skipped*) exit 1 ;; esac

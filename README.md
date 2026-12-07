@@ -1,0 +1,243 @@
+<h1 align="center"><img src="assets/wordmark.svg" alt="Footfall" width="320"></h1>
+
+<p align="center"><b>Open source impact numbers, for every kind of repository.</b></p>
+
+<p align="center">
+  <a href="https://github.com/oficiallyAkshay/clonometer"><img alt="Clones of this repository, last seven days and all time" src="https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/oficiallyAkshay/footfall/badges/clones.json&query=$.badge&label=clones&logo=github&logoColor=white"></a>
+</p>
+
+Libraries, skills, Actions, prompts and templates. Collected for you, shown when they are credible.
+
+For indie developers who want to market their work gently. The tool teaches what makes a repository valuable and gives a quick, modular start.
+
+## Set it up
+
+Footfall is a GitHub Action plus a library function, and no package is needed. Setup is a pair: [Clonometer](https://github.com/oficiallyAkshay/clonometer) and Footfall, in one consumer workflow.
+
+**1. Add the workflow** as `.github/workflows/footfall.yml` in your public repository. Store a fine-grained token for that repository, with Administration read and Contents write, as the secret `TRAFFIC_TOKEN`. Replace `RELEASE_COMMIT` with the full commit of a tagged Footfall release.
+
+```yaml
+name: footfall
+on:
+  schedule: [{cron: "17 3 * * *"}]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: footfall-consumer
+  cancel-in-progress: false
+jobs:
+  clonometer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: oficiallyAkshay/clonometer@8bd66dad0cbb41bfd8e4ee1b891c40fa1c70f1d0
+        with:
+          token: ${{ secrets.TRAFFIC_TOKEN }}
+          runs-per-day: 1
+  footfall:
+    needs: clonometer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oficiallyAkshay/footfall@RELEASE_COMMIT
+        env:
+          TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
+```
+
+**2. Add the config** as `footfall.config.json` at the root, with your own `owner/name`.
+
+```json
+{
+  "version": "1.1",
+  "repository": "owner/name",
+  "sources": [
+    { "id": "github", "adapter": "github", "secrets": { "token": "TRAFFIC_TOKEN" } },
+    { "id": "clonometer", "adapter": "clonometer" }
+  ]
+}
+```
+
+**3. Show the bar.** Copy `src/widget/`, `src/core/contract.js` and `src/core/flip.js` into your site, keeping the two folders side by side. Then add this to a page:
+
+```html
+<div data-footfall data-repo="owner/name"></div>
+<script type="module" src="src/widget/shell.js"></script>
+```
+
+Or tell your coding assistant to set it up from [AGENTS.md](AGENTS.md).
+
+Footfall uses no LLM.
+
+The same run is the library function `run`, in [src/run.js](src/run.js).
+
+## The numbers file
+
+Each run writes `footfall.numbers.json` to the `footfall` branch of your repository, with a State file, `footfall.state.json`, in the same commit.
+
+| Key | Holds |
+|---|---|
+| `version` | the version of the file format |
+| `generated` | the date of the run |
+| `footfall_config` | the version of your config |
+| `sources` | for each source: `ok`, `partial`, `skipped` or `failed`, with a code when there is one |
+| `metrics` | one entry for each fresh metric |
+
+| Key of a metric entry | Holds |
+|---|---|
+| `display` | the text to show |
+| `label` | the name to show with it |
+| `kind` | the type of the value |
+| `exact` | whether `display` is the real value with an exact bound |
+| `as_of` | the date of the observation |
+| `stale_after_days` | how many days the entry stays fresh |
+| `bound` | `exact` or `lower`, as the source reported it |
+| `owner_excluded` | whether your own accounts were left out |
+| `source` | the source that gave it |
+| `hidden` | present when the bar leaves the metric out |
+
+The full format is in [the output contract](src/contract/output.md).
+
+## The floor
+
+A count under its threshold shows as `< N`, where N is the threshold. The file, the State file and the log never hold the count behind a floor.
+
+From the threshold on, the real number shows once two runs on different dates have seen it there. A first run and the Clonometer ledger counts show it at once. A number that has shown stays shown while it is fresh, even if the count falls.
+
+| Metric | Threshold |
+|---|---|
+| Stars | 50 |
+| Page views | 50 |
+| Watchers | 10 |
+| Code search | 10 |
+| Contributors | 5 |
+| Any other count | 10 |
+
+Set `show_at` for a metric under `metrics` in the config to change its threshold.
+
+## Metrics
+
+| Source | Metrics |
+|---|---|
+| GitHub | stars, forks, watchers, contributors, clones, page views, unique visitors, release count, release downloads |
+| Code search | repositories of other accounts that name yours in workflow files |
+| Clonometer ledger | clones in the last seven days, clones since tracking began, unique cloners |
+| [ecosyste.ms](https://ecosyste.ms) | package downloads |
+| Your own JSON | any number or text at an address or in a file |
+
+Clones, page views, unique visitors and code search need the token. Release downloads show once a release carries files. A published library or command-line tool gets its package downloads without any config.
+
+For your own JSON, add a source to the config. No code is needed.
+
+```json
+{ "id": "installs", "adapter": "json", "config": { "url": "https://example.com/stats.json", "path": "installs.total", "metric": "custom.installs", "kind": "count", "show_at": 100 } }
+```
+
+Use `file` in place of `url` to read a file in your repository.
+
+For a new adapter, add a file to your repository and give its relative path, starting with `./`, as the `adapter` of a source. Its default export has `api_version`, `metrics`, `needs` and `collect`. The rules are in [the adapter contract](src/contract/adapter.md).
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | ok |
+| 1 | nothing collected, nothing written |
+| 2 | invalid input or State, the run stops before any call |
+| 3 | store failure |
+| 4 | published with hard failures, the run ends red |
+
+When several apply, the order is 2, 3, 1, 4, 0.
+
+## State repair
+
+The State file remembers which counts have shown their real number. Two repairs change it.
+
+| Repair | `repair` value | Library function | Use it when |
+|---|---|---|---|
+| Forget one flip | `forget:github.stars`, or another metric name | `forgetFlip` | a metric should go back to its floor |
+| Reset the State | `reset-state` | `resetState` | a run halts with `STATE_INVALID` |
+
+1. To forget a flip while the count is still at or over its threshold, first raise `show_at` for that metric.
+2. Under the Footfall step of your workflow, add `with:` and the `repair` value.
+3. Run the workflow by hand. A repair run does the repair only and collects nothing.
+4. Remove the `repair` value.
+5. Run the workflow again.
+
+The two library functions are in [src/output/index.js](src/output/index.js). They work on the checkout named by `FOOTFALL_STORE_DIR` and on the `footfall` branch unless you pass `branch`.
+
+## The bar
+
+The bar shows each metric as a value over its name. A floor shows in the accent colour. A metric older than its `stale_after_days` is hidden. No date shows unless the element has `data-show-date`.
+
+Themes: `data-theme="light"`, `data-theme="dark"` or `data-theme="custom"`. With no `data-theme`, the bar follows the page's colour scheme. All themes print the same markup and differ only in colour values.
+
+Your own colours need no script. Set these four CSS custom properties on the page or on any parent of the bar. They win over the colours of every theme.
+
+| Property | Sets |
+|---|---|
+| `--footfall-surface` | the background |
+| `--footfall-ink` | the text |
+| `--footfall-accent` | the floor numbers |
+| `--footfall-line` | the border and the dividers |
+
+```css
+:root { --footfall-surface: #fffaf0; --footfall-ink: #222; --footfall-accent: #c2410c; --footfall-line: #e7dcc8; }
+```
+
+With `data-theme="custom"` an unset property takes the page's text colour, no background and a faint line.
+
+### Which metrics show
+
+Footfall reads your files to find the shape of the repository: library, skill, GitHub Action, prompt pack, template or command-line tool.
+
+- The shape picks the metrics on the bar and their order.
+- Real numbers show ahead of floors.
+- When no shape fits, the bar shows every metric your sources give.
+- Set `shape` in `footfall.config.json` to choose it yourself (`custom` shows every metric), and `order` to put metrics first.
+
+### The footer
+
+The same widget draws the family footer: the product name, Clones (all time), Views, Forks, a star button and a small "Powered by Footfall" link. Add `data-shape="footer"` to the widget tag and load the same module. No extra stylesheet is needed.
+
+```html
+<div data-footfall data-shape="footer" data-repo="owner/name" data-name="Example"></div>
+<script type="module" src="src/widget/shell.js"></script>
+```
+
+To hide the credit link, add `data-credit="off"`:
+
+```html
+<div data-footfall data-shape="footer" data-repo="owner/name" data-name="Example" data-credit="off"></div>
+```
+
+| Footer field | Metric |
+|---|---|
+| Clones | `clonometer.clones_total` |
+| Views | `github.page_views` |
+| Forks | `github.forks` |
+| Star count | `github.stars` |
+
+A field whose metric is missing or stale shows its fixed floor (`< 50`, or `< 3` for Forks). When the numbers file cannot be read, every field shows its floor, so the footer is never empty. The footer takes its colours and type from the page through `--k-ink`, `--k-mute`, `--k-line`, `--k-panel` and `--k-font`.
+
+`data-shape` is only this widget attribute. It is not the repository shape of `footfall.config.json`.
+
+### Totals
+
+The totals script, [scripts/totals.mjs](scripts/totals.mjs), adds the numbers files of the repositories listed in [totals.config.json](totals.config.json) and writes `site/totals.json`. A floor adds zero, and a total under its threshold shows as a floor. Until a run has read a numbers file, the site shows "collecting" and no figure. The rules are in [the output contract](src/contract/output.md).
+
+The totals workflow runs the script by hand; it gets a schedule at the first release. A changed file goes to the branch `totals-wall`, never to `main`. Open a pull request from the link in the job summary, and merge it when `ci` passes.
+
+## Security and limits
+
+- Every number is a lower bound.
+- Stars and clones include the owner. Clone counts also include CI and bots.
+- A paused schedule is not a failed run. Nothing turns red, and numbers leave the bar once they are stale, after 7 days by default.
+- Footfall is for public repositories.
+
+Footfall is free to use under the [MIT licence](LICENSE).
+
+## Tests
+
+```
+node --test
+```

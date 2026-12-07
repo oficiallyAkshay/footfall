@@ -1,0 +1,46 @@
+[
+  {
+    "url": "https://api.github.com/repos/oficiallyAkshay/clonometer/releases/392542660",
+    "assets_url": "https://api.github.com/repos/oficiallyAkshay/clonometer/releases/392542660/assets",
+    "upload_url": "https://uploads.github.com/repos/oficiallyAkshay/clonometer/releases/392542660/assets{?name,label}",
+    "html_url": "https://github.com/oficiallyAkshay/clonometer/releases/tag/v1.1.0",
+    "id": 392542660,
+    "author": {
+      "login": "oficiallyAkshay",
+      "id": 186180952,
+      "node_id": "U_kgDOCxjlWA",
+      "avatar_url": "https://avatars.githubusercontent.com/u/186180952?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/oficiallyAkshay",
+      "html_url": "https://github.com/oficiallyAkshay",
+      "followers_url": "https://api.github.com/users/oficiallyAkshay/followers",
+      "following_url": "https://api.github.com/users/oficiallyAkshay/following{/other_user}",
+      "gists_url": "https://api.github.com/users/oficiallyAkshay/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/oficiallyAkshay/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/oficiallyAkshay/subscriptions",
+      "organizations_url": "https://api.github.com/users/oficiallyAkshay/orgs",
+      "repos_url": "https://api.github.com/users/oficiallyAkshay/repos",
+      "events_url": "https://api.github.com/users/oficiallyAkshay/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/oficiallyAkshay/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "node_id": "RE_kwDOUeFTjM4XZbnE",
+    "tag_name": "v1.1.0",
+    "target_commitish": "bc07967d1aafcbf67af9eb0ad230650de0be8ca4",
+    "name": "v1.1.0",
+    "draft": false,
+    "immutable": false,
+    "prerelease": false,
+    "created_at": "2026-09-20T19:03:04Z",
+    "updated_at": "2026-09-20T19:09:24Z",
+    "published_at": "2026-09-20T19:09:24Z",
+    "assets": [
+
+    ],
+    "tarball_url": "https://api.github.com/repos/oficiallyAkshay/clonometer/tarball/v1.1.0",
+    "zipball_url": "https://api.github.com/repos/oficiallyAkshay/clonometer/zipball/v1.1.0",
+    "body": "Silent ledger loss becomes a refusal.\n\nWhat changed since v1.0.1\n- When the storage branch exists but the ledger file is missing, the run now fails with one line naming the branch, the missing file, the likely cause (another job rewrote the branch) and the remedy, instead of quietly starting the lifetime count over from GitHub's 14-day window. Basis: 2 ledgers lost this way on 2026-09-20.\n- New input allow-restart, default false. Set it to \"true\" for one run to start a fresh ledger on purpose, then remove it.\n- CONTRIBUTING states that the badges branch has exactly one writer.\n- 100 percent line and branch coverage held; every hook green.\n\nUse it\nPin this release by its commit in a daily workflow with a fine-grained token stored as TRAFFIC_TOKEN. The README has the one-line install and CONTRIBUTING has the badge recipes.\n\nNo known vulnerabilities are fixed in this release.\n"
+  }
+]

@@ -1,0 +1,33 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+
+const script = join(import.meta.dirname, "..", "scripts", "lint.mjs");
+const run = (...roots) => spawnSync(process.execPath, [script, ...roots], { encoding: "utf8" });
+
+test("lint exits 0 when every file parses and skips a missing folder", () => {
+  const dir = mkdtempSync(join(tmpdir(), "lint-ok-"));
+  mkdirSync(join(dir, "a"));
+  writeFileSync(join(dir, "a", "x.mjs"), "export const x = 1;\n");
+  const r = run(dir, join(dir, "missing"));
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /1 files checked, 0 failed/);
+});
+
+test("lint exits 0 on this repository with its default folders", () => {
+  const r = spawnSync(process.execPath, [script], { encoding: "utf8", cwd: join(import.meta.dirname, "..") });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /, 0 failed/);
+});
+
+test("lint exits non-zero on a file that does not parse", () => {
+  const dir = mkdtempSync(join(tmpdir(), "lint-bad-"));
+  mkdirSync(join(dir, "a"));
+  writeFileSync(join(dir, "a", "x.js"), "const = ;\n");
+  const r = run(dir);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /1 failed/);
+});

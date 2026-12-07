@@ -1,0 +1,24 @@
+// The observation an adapter returns, and its check. An adapter that returns anything else fails its source.
+
+import { AdapterError, KINDS, METRIC_NAME } from './contract.js';
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+// declared: { metricName: kind } from the adapter. seen: a Set of metric names already taken by earlier sources.
+export function checkObservations(list, declared, seen) {
+  if (!Array.isArray(list)) throw new AdapterError('BAD_OBSERVATION', 'observations are not a list');
+  for (const o of list) {
+    if (!KINDS.includes(o?.kind)) throw new AdapterError('BAD_KIND', `observation has kind ${o?.kind}`);
+    if (declared[o.metric] !== o.kind) throw new AdapterError('BAD_OBSERVATION', `metric ${o.metric} is not declared with kind ${o.kind}`);
+    if (seen.has(o.metric)) throw new AdapterError('BAD_OBSERVATION', `metric ${o.metric} comes from two sources`);
+    seen.add(o.metric);
+    const valueOk = o.kind === 'count' ? Number.isFinite(o.value) && o.value >= 0 : typeof o.value === 'string' && o.value !== '';
+    const ok = valueOk && METRIC_NAME.test(o.metric) && DATE.test(o.as_of) && ['exact', 'lower'].includes(o.bound) && typeof o.scope === 'string' && typeof o.owner_excluded === 'boolean';
+    if (!ok) throw new AdapterError('BAD_OBSERVATION', `observation for ${o.metric} is malformed`);
+  }
+  return list;
+}
+
+export const observe = (metric, value, kind, ctx, extra = {}) => ({
+  metric, value, kind, as_of: ctx.today, bound: 'exact', scope: 'repository', owner_excluded: false, ...extra,
+});

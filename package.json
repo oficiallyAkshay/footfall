@@ -1,0 +1,23 @@
+{
+  "name": "footfall",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Adoption numbers for small public repositories, written to one file and shown by a strip on the project's own site.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oficiallyAkshay/footfall.git"
+  },
+  "files": [
+    "action.yml",
+    "src",
+    "LICENSE"
+  ],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "lint": "node scripts/lint.mjs",
+    "totals": "node scripts/totals.mjs"
+  }
+}

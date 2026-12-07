@@ -1,0 +1,39 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { DEFAULT_SHOW_AT, DEFAULT_SHOW_AT_BY_METRIC, ERRORS, EXIT, STATUS } from '../../src/core/contract.js';
+
+const doc = fs.readFileSync(new URL('../../src/contract/output.md', import.meta.url), 'utf8');
+const rows = doc.split('\n');
+
+test('output.md has one row per error code with its exit code and whether files are written', () => {
+  for (const [code, e] of Object.entries(ERRORS)) {
+    const line = rows.find((l) => l.startsWith(`| \`${code}\` |`));
+    assert.ok(line, `${code} has no row`);
+    const cells = line.split('|').map((c) => c.trim()).slice(2, -1);
+    assert.equal(cells[0], String(e.exit), `${code} exit`);
+    const written = e.exit === 0 || e.exit === 4 ? 'yes' : 'no';
+    assert.equal(cells[1], written, `${code} written`);
+  }
+  assert.equal(rows.filter((l) => /^\| `[A-Z_]+` \|/.test(l)).length, Object.keys(ERRORS).length, 'no row for a code the table lacks');
+});
+
+test('output.md has a row for every result status and every exit code', () => {
+  for (const s of Object.values(STATUS)) assert.ok(rows.some((l) => l.startsWith(`| \`${s}\` |`)), s);
+  for (const n of Object.values(EXIT)) assert.ok(rows.some((l) => l.startsWith(`| ${n} |`)), `exit ${n}`);
+});
+
+test('output.md types the write input, the run result, the entries and the statuses, and marks each member Stable or Experimental', () => {
+  for (const type of ['State', 'WriteInput', 'Status', 'Entry', 'RunResult']) assert.ok(rows.some((l) => l.startsWith(`| \`${type}\` |`)), type);
+  const stability = doc.slice(doc.indexOf('## Stability'));
+  assert.match(stability, /\| Stable \|/);
+  assert.match(stability, /\| Experimental until the first release/);
+  assert.match(stability, /freeze rule/);
+  assert.match(doc, /defaults to `footfall`, never to the config's `store_branch`/);
+});
+
+test('output.md names the store operations, the files and the default thresholds', () => {
+  for (const name of ['readState', 'write', 'forgetFlip', 'resetState', 'footfall.numbers.json', 'footfall.state.json', 'render', 'FOOTFALL_STORE_DIR']) assert.match(doc, new RegExp(name));
+  for (const [metric, n] of Object.entries(DEFAULT_SHOW_AT_BY_METRIC)) assert.match(doc, new RegExp(`\`${metric}\` ${n}[,\\s]`), metric);
+  assert.match(doc, new RegExp(`any other count ${DEFAULT_SHOW_AT}`));
+});

@@ -1,0 +1,22 @@
+name: Footfall
+description: Collect adoption numbers for a small public repository and write them to one file on a store branch.
+author: oficiallyAkshay
+branding:
+  icon: bar-chart-2
+  color: gray-dark
+inputs:
+  config:
+    description: Path of the config file.
+    required: false
+    default: footfall.config.json
+  branch:
+    description: Store branch. Overrides store_branch in the config. It must not be main or the branch Clonometer writes to.
+    required: false
+    default: ''
+  repair:
+    description: 'Run one repair instead of the sources: forget:<metric> or reset-state.'
+    required: false
+    default: ''
+runs:
+  using: node24
+  main: src/action.js

@@ -1,0 +1,124 @@
+// Built-in adapter: GitHub. Stars, forks, watchers, contributors, version, licence, last commit, release count,
+// release asset downloads (one count), outside references from code search, and traffic when a token is given.
+// Owner accounts are left out of references, forks and contributors. Traffic counts include the owner's own visits.
+
+import { AdapterError, ERRORS, isHard } from '../core/contract.js';
+import { observe } from '../core/observation.js';
+
+// Host allowed by the ticket: the GitHub adapter reads stars, forks, watchers and the rest from the GitHub API.
+const API = 'https://api.github.com';
+const PAGE_LIMIT = 10;
+const SEARCH_PAUSE_MS = 65000;
+
+async function pages(ctx, path, opts) {
+  const all = [];
+  for (let page = 1; page <= PAGE_LIMIT; page++) {
+    const batch = await ctx.http.getJson(`${API}${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`, opts);
+    all.push(...batch);
+    if (batch.length < 100) return { items: all, complete: true };
+  }
+  return { items: all, complete: false };
+}
+
+async function repository(ctx) {
+  const r = await ctx.http.getJson(`${API}/repos/${ctx.repository}`);
+  const out = [
+    observe('github.stars', r.stargazers_count, 'count', ctx),
+    observe('github.watchers', r.subscribers_count, 'count', ctx),
+    observe('github.last_commit', String(r.pushed_at).slice(0, 10), 'label', ctx),
+  ];
+  if (r.license?.spdx_id) out.push(observe('github.licence', r.license.spdx_id, 'label', ctx));
+  return { out, forksCount: r.forks_count };
+}
+
+async function releases(ctx) {
+  const { items, complete } = await pages(ctx, `/repos/${ctx.repository}/releases`);
+  const published = items.filter((x) => !x.draft);
+  const bound = complete ? 'exact' : 'lower';
+  const downloads = published.flatMap((x) => x.assets ?? []).reduce((sum, a) => sum + a.download_count, 0);
+  const out = [observe('github.releases', published.length, 'count', ctx, { bound })];
+  // Release downloads turn on when a release carries files.
+  if (published.some((x) => x.assets?.length)) out.push(observe('github.release_downloads', downloads, 'count', ctx, { bound, scope: 'release assets, all releases' }));
+  const latest = published.find((x) => !x.prerelease);
+  if (latest) out.push(observe('github.version', latest.tag_name, 'label', ctx));
+  return { out };
+}
+
+async function forks(ctx, forksCount) {
+  const { items } = await pages(ctx, `/repos/${ctx.repository}/forks`);
+  const own = items.filter((f) => ctx.isOwner(f.owner.login)).length;
+  return { out: [observe('github.forks', forksCount - own, 'count', ctx, { owner_excluded: true, scope: 'forks by other accounts' })] };
+}
+
+async function contributors(ctx) {
+  const { items, complete } = await pages(ctx, `/repos/${ctx.repository}/contributors`);
+  const others = items.filter((c) => c.type !== 'Bot' && !ctx.isOwner(c.login)).length;
+  return { out: [observe('github.contributors', others, 'count', ctx, { owner_excluded: true, bound: complete ? 'exact' : 'lower', scope: 'contributors other than the owner and bots' })] };
+}
+
+// Code search answers 429 when called twice in quick succession: pause 65 seconds and retry once.
+async function references(ctx) {
+  const q = encodeURIComponent(`"${ctx.repository}" path:.github/workflows`);
+  const url = `${API}/search/code?q=${q}&per_page=100`;
+  const opts = ctx.secrets.token ? { secret: 'token' } : undefined;
+  let res;
+  try {
+    try {
+      res = await ctx.http.getJson(url, opts);
+    } catch (e) {
+      if (e.code !== 'RATE_LIMITED') throw e;
+      await ctx.sleep(SEARCH_PAUSE_MS);
+      res = await ctx.http.getJson(url, opts);
+    }
+  } catch (e) {
+    // GitHub refuses code search without a token (401 or 403); that loses the references number only, so it is soft.
+    if (!opts && e.code === 'BAD_RESPONSE' && /status 40[13] /.test(e.message)) throw new AdapterError('NOT_FOUND', 'code search needs a token');
+    throw e;
+  }
+  const outside = new Set(res.items.filter((i) => !ctx.isOwner(i.repository.owner.login)).map((i) => i.repository.full_name));
+  return { out: [observe('github.references', outside.size, 'count', ctx, { bound: 'lower', owner_excluded: true, scope: 'repositories of other accounts that name this one in workflow files' })] };
+}
+
+async function traffic(ctx) {
+  const opts = { secret: 'token' };
+  const [clones, views] = await Promise.all([ctx.http.getJson(`${API}/repos/${ctx.repository}/traffic/clones`, opts), ctx.http.getJson(`${API}/repos/${ctx.repository}/traffic/views`, opts)]);
+  const scope = '14 days, owner visits included';
+  const nums = [clones.count, views.count, views.uniques];
+  if (!nums.every(Number.isFinite)) throw new AdapterError('BAD_RESPONSE', 'traffic numbers are not numeric');
+  return { out: [observe('github.clones', clones.count, 'count', ctx, { scope }), observe('github.page_views', views.count, 'count', ctx, { scope }), observe('github.unique_visitors', views.uniques, 'count', ctx, { scope })] };
+}
+
+export default {
+  id: 'github',
+  api_version: '1.0',
+  metrics: {
+    'github.stars': 'count', 'github.forks': 'count', 'github.watchers': 'count', 'github.contributors': 'count', 'github.clones': 'count',
+    'github.page_views': 'count', 'github.unique_visitors': 'count', 'github.releases': 'count', 'github.release_downloads': 'count', 'github.references': 'count',
+    'github.version': 'label', 'github.licence': 'label', 'github.last_commit': 'label',
+  },
+  needs: { hosts: ['api.github.com'], files: [], secrets: [{ name: 'token', host: 'api.github.com', required: false }] },
+  async collect(ctx) {
+    const observations = [];
+    const notes = [];
+    // A group that fails softly (rate limit, timeout, not found) makes the source partial; a hard failure ends it.
+    const group = async (fn) => {
+      try {
+        const r = await fn();
+        observations.push(...r.out);
+        return r;
+      } catch (e) {
+        if (!ERRORS[e.code] || isHard(e.code)) throw e;
+        notes.push(e.code);
+        return undefined;
+      }
+    };
+    const repo = await group(() => repository(ctx));
+    if (repo) await group(() => forks(ctx, repo.forksCount));
+    await group(() => releases(ctx));
+    await group(() => contributors(ctx));
+    await group(() => references(ctx));
+    if (ctx.secrets.token) await group(() => traffic(ctx));
+    if (observations.length === 0) throw new AdapterError(notes[0] ?? 'BAD_RESPONSE');
+    return { status: notes.length ? 'partial' : 'ok', code: notes[0], observations };
+  },
+};

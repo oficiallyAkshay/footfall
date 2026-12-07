@@ -1,0 +1,42 @@
+# Footfall ships no package: a release is a tag and a GitHub release, cut by hand.
+# Run it from the Actions tab with the version. Nothing else starts it. No secret but the built-in token, and no package is sent to a registry.
+# Every action is pinned to a full commit (checkout as in ci.yml on main).
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Tag to create, for example v1.0.0
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create the tagged GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "the version must look like v1.0.0"; exit 1; }
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "a release runs from main only"; exit 1; }
+          # gh ignores --target when the tag exists, so a tag on another commit stops the run.
+          tagged="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$VERSION" --jq "[.[] | select(.ref == \"refs/tags/$VERSION\")] | length")"
+          if [ "$tagged" != 0 ] && [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$VERSION" --jq .sha)" != "$GITHUB_SHA" ]; then
+            echo "the tag $VERSION is on another commit"; exit 1
+          fi
+          gh release create "$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes

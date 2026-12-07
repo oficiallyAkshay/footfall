@@ -1,0 +1,16 @@
+{
+  "groups": [
+    { "source": "github", "metrics": ["github.stars", "github.forks", "github.watchers", "github.contributors", "github.clones", "github.page_views", "github.unique_visitors"] },
+    { "source": "releases", "metrics": ["github.releases", "github.release_downloads"] },
+    { "source": "code-search", "metrics": ["github.references"] },
+    { "source": "clonometer", "metrics": ["clonometer.unique_cloners"] },
+    { "source": "json", "metrics": [] }
+  ],
+  "show_at": {
+    "github.stars": 50,
+    "github.watchers": 10,
+    "github.contributors": 5,
+    "github.page_views": 50,
+    "github.references": 10
+  }
+}

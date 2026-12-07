@@ -1,0 +1,34 @@
+# The Clonometer and Footfall pair, in one file. The clonometer job writes the ledger branch; the footfall job needs it
+# and reads that ledger. Both jobs share one concurrency group. Manual only until the first release: add a schedule then.
+# The clonometer action is pinned and given its inputs as in clonometer.yml. TRAFFIC_TOKEN is a repository secret.
+# The footfall job runs the action in this repository (uses: ./), so it needs no pin; its checkout keeps the default
+# credentials, which the action uses to write its store branch.
+name: consumer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: footfall-consumer
+  cancel-in-progress: false
+
+jobs:
+  clonometer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: oficiallyAkshay/clonometer@8bd66dad0cbb41bfd8e4ee1b891c40fa1c70f1d0
+        with:
+          token: ${{ secrets.TRAFFIC_TOKEN }}
+          runs-per-day: 1
+
+  footfall:
+    needs: clonometer
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./

@@ -1,0 +1,15 @@
+{
+  "version": "1.0",
+  "store_branch": "footfall",
+  "repositories": [
+    "oficiallyAkshay/clonometer",
+    "oficiallyAkshay/ensemble",
+    "oficiallyAkshay/figurehead",
+    "oficiallyAkshay/readmerlin",
+    "oficiallyAkshay/ossemble",
+    "oficiallyAkshay/boomerang",
+    "oficiallyAkshay/osstrich",
+    "oficiallyAkshay/pierless"
+  ],
+  "thresholds": { "contributors": 5, "watchers": 10, "page_views": 50, "stars": 50, "referenced_by": 10 }
+}

@@ -1,0 +1,226 @@
+// Feature totals. The first fixture is the concept-page figures, counted by hand on 2026-11-02 over the owner's eight public repositories.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { TOTALS, loadTotalsConfig, sumTotals, main } from '../src/totals.js';
+
+const root = new URL('..', import.meta.url).pathname;
+const TODAY = '2026-11-02';
+const NAMES = ['clonometer', 'ensemble', 'figurehead', 'readmerlin', 'ossemble', 'boomerang', 'osstrich', 'pierless'];
+const REPOS = NAMES.map((n) => `oficiallyAkshay/${n}`);
+
+const entry = (display, over = {}) => ({ display, label: 'x', kind: 'count', exact: /^\d+$/.test(display), as_of: TODAY, stale_after_days: 7, bound: 'exact', owner_excluded: false, source: 's', ...over });
+const file = (metrics) => JSON.stringify({ version: '1.0', generated: TODAY, footfall_config: '1.0', sources: {}, metrics });
+
+// Per repository: clones since tracking began, last 7 days, unique cloners, release downloads, releases. The rest are floors.
+const FIXTURE = [
+  [4000, 500, 200, 0, 1], [5000, 400, 200, 124, 50], [3000, 300, 150, 0, 1], [2000, 300, 150, 0, 1],
+  [1500, 200, 100, 0, 1], [1200, 200, 100, 0, 1], [1000, 150, 50, 1288, 1], [600, 150, 50, 0, 1],
+];
+const fixtureFile = ([total, d7, uniq, dl, rel]) => file({
+  'clonometer.clones_total': entry(String(total)), 'clonometer.clones_7d': entry(String(d7)), 'clonometer.unique_cloners': entry(String(uniq)),
+  'github.release_downloads': entry(String(dl)), 'github.releases': entry(String(rel)),
+  'github.contributors': entry('< 5', { owner_excluded: true }), 'github.watchers': entry('< 10'), 'github.page_views': entry('< 50'),
+  'github.stars': entry('< 50'), 'github.references': entry('< 10', { bound: 'lower' }),
+});
+
+const config = (over = {}) => loadTotalsConfig({ version: '1.0', repositories: REPOS, ...over });
+const sum = (files, cfg = config()) => sumTotals(files.map((f) => JSON.parse(f)), cfg, TODAY).totals;
+
+function stubFetch(byRepo) {
+  const calls = [];
+  const fetch = async (url) => {
+    calls.push(url);
+    const repo = /^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/footfall\/footfall\.numbers\.json$/.exec(url)?.[1];
+    const v = byRepo[repo];
+    if (v instanceof Error) throw v;
+    return v === undefined ? { ok: false, status: 404, text: async () => '' } : { ok: true, status: 200, text: async () => v };
+  };
+  return { fetch, calls };
+}
+
+const quiet = () => ({ lines: [], log(l) { this.lines.push(l); }, error(l) { this.lines.push(l); } });
+const tmp = (cfg) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'footfall-totals-'));
+  fs.writeFileSync(path.join(dir, 'totals.config.json'), JSON.stringify(cfg));
+  return dir;
+};
+const listed = (over = {}) => ({ version: '1.0', repositories: REPOS, ...over });
+
+const shipped = () => JSON.parse(fs.readFileSync(`${root}totals.config.json`, 'utf8'));
+const committed = () => fs.readFileSync(`${root}site/totals.json`, 'utf8');
+
+test('the concept-page figures are the first fixture, and their run writes to a temporary folder only', async () => {
+  const before = committed();
+  const { fetch, calls } = stubFetch(Object.fromEntries(REPOS.map((r, i) => [r, fixtureFile(FIXTURE[i])])));
+  const dir = tmp(shipped());
+  const out = quiet();
+  assert.equal(await main({ cwd: dir, out, fetch, today: TODAY }), 0);
+  const written = JSON.parse(fs.readFileSync(path.join(dir, 'site/totals.json'), 'utf8'));
+  const shown = Object.fromEntries(Object.entries(written.totals).map(([k, t]) => [k, t.display]));
+  assert.deepEqual(shown, {
+    repositories: '8', clones_total: '18.3k', clones_7d: '2.2k', unique_cloners: '1.0k', release_downloads: '1.4k', releases: '57',
+    contributors: '< 5', watchers: '< 10', page_views: '< 50', stars: '< 50', referenced_by: '< 10',
+  });
+  assert.equal(committed(), before);
+  assert.equal(calls.length, 8, 'one read per listed repository');
+});
+
+// The committed file is what the site shows: the collecting shape until a run has read a repository, then the
+// output of a run, which .github/workflows/totals.yml puts forward. It never holds the fixture figures.
+const collecting = () => Object.fromEntries(TOTALS.map(({ key, label, window, rule }) => [key, { label, window, rule }]));
+function assertCommittable(file) {
+  assert.deepEqual(Object.keys(file), ['version', 'generated', 'totals']);
+  assert.equal(file.version, '1.0');
+  assert.match(file.generated, /^\d{4}-\d{2}-\d{2}$/);
+  if (Object.values(file.totals).every((t) => t.display === undefined && t.value === undefined)) {
+    assert.deepEqual(file.totals, collecting());
+    return;
+  }
+  assert.notDeepEqual(file.totals, sum(FIXTURE.map(fixtureFile)), 'the fixture figures');
+  assert.deepEqual(Object.keys(file.totals), TOTALS.map((t) => t.key));
+  const { thresholds } = loadTotalsConfig(shipped());
+  for (const { key, label, window, rule, threshold } of TOTALS) {
+    const { display, exact, value, ...rest } = file.totals[key];
+    assert.deepEqual(rest, { label, window, rule }, key);
+    assert.equal(typeof exact, 'boolean', key);
+    if (value === undefined) {
+      assert.ok(threshold, `${key} has no value`);
+      assert.equal(display, `< ${thresholds[key]}`, key);
+    } else {
+      assert.ok(Number.isInteger(value) && value >= (threshold ? thresholds[key] : 0), `${key} shows a value under its floor`);
+      assert.match(display, value < 1000 ? new RegExp(`^${value}$`) : /^\d+\.\dk$/, key);
+    }
+  }
+}
+
+test('the committed site/totals.json is the collecting shape or the shape a run writes, never the fixture figures', () => {
+  assertCommittable(JSON.parse(committed()));
+});
+
+test('the check of the committed file passes a run and refuses the fixture figures, a part file and a value under its floor', () => {
+  const wrap = (totals) => ({ version: '1.0', generated: TODAY, totals });
+  const run = () => sum([fixtureFile(FIXTURE[0])]);
+  assertCommittable(wrap(collecting()));
+  assertCommittable(wrap(run()));
+  assert.throws(() => assertCommittable(wrap(sum(FIXTURE.map(fixtureFile)))), /fixture figures/);
+  assert.throws(() => assertCommittable(wrap({ ...collecting(), releases: run().releases })));
+  assert.throws(() => assertCommittable(wrap({ ...run(), stars: { ...run().stars, display: '3', value: 3 } })), /under its floor/);
+});
+
+test('404 for all eight repositories: exit 1, a job summary line, and the committed file unchanged', async () => {
+  const dir = tmp(shipped());
+  fs.mkdirSync(path.join(dir, 'site'));
+  fs.writeFileSync(path.join(dir, 'site/totals.json'), committed());
+  const summary = path.join(dir, 'summary.md');
+  const { fetch, calls } = stubFetch({});
+  assert.equal(await main({ cwd: dir, out: quiet(), fetch, today: TODAY, env: { GITHUB_STEP_SUMMARY: summary } }), 1);
+  assert.equal(calls.length, 8);
+  assert.equal(fs.readFileSync(summary, 'utf8'), 'Totals: the wall is unchanged, because none of the 8 listed repositories had a readable numbers file.\n');
+  assert.equal(fs.readFileSync(path.join(dir, 'site/totals.json'), 'utf8'), committed());
+});
+
+test('the totals script hands the job summary of its environment to main', () => {
+  const dir = tmp(listed());
+  const summary = path.join(dir, 'summary.md');
+  const stub = 'data:text/javascript,globalThis.fetch=async()=>({ok:false,status:404})';
+  const run = spawnSync(process.execPath, ['--import', stub, `${root}scripts/totals.mjs`], { cwd: dir, env: { ...process.env, GITHUB_STEP_SUMMARY: summary }, encoding: 'utf8' });
+  assert.equal(run.status, 1, run.stderr);
+  assert.match(fs.readFileSync(summary, 'utf8'), /the wall is unchanged/);
+});
+
+test('every total states its window and its rule; the floor-prone ones say counted', () => {
+  const totals = sum(FIXTURE.map(fixtureFile));
+  for (const t of Object.values(totals)) assert.ok(t.label && t.window && t.rule);
+  for (const k of ['contributors', 'watchers', 'page_views', 'stars', 'referenced_by']) assert.match(totals[k].label, /counted/);
+  assert.match(totals.contributors.rule, /per-repository sum, not de-duplicated/);
+  assert.match(totals.unique_cloners.label, /last 14 days/);
+  assert.match(totals.clones_total.rule, /CI and bot clones/);
+});
+
+test('floors: a total under its threshold is the floor with no value, at or over it shows the sum', () => {
+  const w = (n) => file({ 'github.watchers': entry(String(n)) });
+  const under = sum([w(4), w(5)]).watchers; // 9, threshold 10
+  assert.deepEqual([under.display, under.exact, Object.hasOwn(under, 'value')], ['< 10', false, false]);
+  assert.deepEqual([sum([w(5), w(5)]).watchers.display, sum([w(5), w(5)]).watchers.value], ['10', 10]);
+  assert.equal(sum([w(40), w(9)]).stars.display, '< 50', 'a total with no metric in any file is the floor');
+});
+
+test('a floor adds zero, and a sum that has a floor in it is not exact', () => {
+  const f = file({ 'github.stars': entry('< 50') });
+  const big = file({ 'github.stars': entry('60') });
+  const s = sum([f, big]).stars;
+  assert.deepEqual([s.display, s.value, s.exact], ['60', 60, false]);
+});
+
+test('a changed threshold in the config changes what the wall shows', () => {
+  const files = [file({ 'github.watchers': entry('12') })];
+  assert.equal(sum(files).watchers.display, '12');
+  assert.equal(sum(files, config({ thresholds: { watchers: 20 } })).watchers.display, '< 20');
+  assert.equal(sum(files, config({ thresholds: { watchers: 12 } })).watchers.display, '12');
+});
+
+test('contributors are a per-repository sum', () => {
+  const c = (d) => file({ 'github.contributors': entry(d, { owner_excluded: true }) });
+  assert.equal(sum([c('3'), c('3')]).contributors.display, '6');
+  assert.equal(sum([c('3'), c('< 5')]).contributors.display, '< 5');
+  assert.equal(sum([c('7'), c('< 5')]).contributors.display, '7');
+});
+
+test('stale entries are dropped, and a repository with no fresh entry is not counted', () => {
+  const old = (m, d) => ({ [m]: entry(d, { as_of: '2026-10-20' }) });
+  const files = [file({ 'clonometer.clones_7d': entry('100') }), file({ ...old('clonometer.clones_7d', '900'), ...old('github.releases', '5') }), file({ 'clonometer.clones_7d': entry('50', { as_of: '2026-10-26' }) })];
+  const t = sum(files);
+  assert.equal(t.clones_7d.value, 150, 'the 7-day-old entry stays (at the limit), the 13-day-old entry goes');
+  assert.equal(t.repositories.value, 2);
+  assert.equal(t.releases.value, 0);
+});
+
+test('a missing, unreadable or foreign-major repository is skipped and the run does not fail', async () => {
+  const ok = fixtureFile(FIXTURE[0]);
+  const { fetch } = stubFetch({ [REPOS[0]]: ok, [REPOS[2]]: new Error('network down'), [REPOS[3]]: 'not json', [REPOS[4]]: JSON.stringify({ version: '2.0', metrics: {} }) });
+  const dir = tmp(listed());
+  const out = quiet();
+  assert.equal(await main({ cwd: dir, out, fetch, today: TODAY }), 0);
+  const written = JSON.parse(fs.readFileSync(path.join(dir, 'site/totals.json'), 'utf8'));
+  assert.equal(written.totals.repositories.value, 1);
+  assert.equal(written.totals.clones_total.value, 4000);
+  assert.equal(out.lines.filter((l) => l.startsWith('skipped ')).length, 7);
+});
+
+test('when no listed repository can be read nothing is written and the run exits 1', async () => {
+  const dir = tmp(listed());
+  const out = quiet();
+  assert.equal(await main({ cwd: dir, out, fetch: stubFetch({}).fetch, today: TODAY }), 1);
+  assert.equal(fs.existsSync(path.join(dir, 'site/totals.json')), false);
+});
+
+test('only listed repositories are read', async () => {
+  const { fetch, calls } = stubFetch({ 'someone/else': fixtureFile(FIXTURE[0]), [REPOS[0]]: fixtureFile(FIXTURE[0]) });
+  await main({ cwd: tmp(listed({ repositories: [REPOS[0]] })), out: quiet(), fetch, today: TODAY });
+  assert.deepEqual(calls, [`https://raw.githubusercontent.com/${REPOS[0]}/footfall/footfall.numbers.json`]);
+});
+
+test('the totals file holds no login and no value under a threshold', () => {
+  const text = JSON.stringify(sum(FIXTURE.map(fixtureFile)));
+  assert.doesNotMatch(text, /login|oficiallyAkshay/);
+  for (const k of ['contributors', 'watchers', 'page_views', 'stars', 'referenced_by']) assert.equal(Object.hasOwn(JSON.parse(text)[k], 'value'), false, k);
+});
+
+test('a config that is not valid exits 2: bad repository, unknown threshold, threshold under 1, wrong version', async () => {
+  const bad = [{ repositories: ['no-slash'] }, { thresholds: { stars: 5, repositories: 3 } }, { thresholds: { stars: 0 } }, { version: '2.0' }, { repositories: [] }, { repositories: [REPOS[0], REPOS[0]] }];
+  for (const over of bad) {
+    const out = quiet();
+    assert.equal(await main({ cwd: tmp(listed(over)), out, fetch: stubFetch({}).fetch, today: TODAY }), 2, JSON.stringify(over));
+  }
+  assert.equal(await main({ cwd: fs.mkdtempSync(path.join(os.tmpdir(), 'footfall-totals-')), out: quiet() }), 2, 'no config file');
+});
+
+test('the shipped config lists the eight repositories with the default thresholds', () => {
+  const cfg = loadTotalsConfig(JSON.parse(fs.readFileSync(`${root}totals.config.json`, 'utf8')));
+  assert.equal(cfg.repositories.length, 8);
+  assert.deepEqual(cfg.thresholds, { contributors: 5, watchers: 10, page_views: 50, stars: 50, referenced_by: 10 });
+});

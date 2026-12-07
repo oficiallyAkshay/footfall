@@ -1,0 +1,24 @@
+# GitHub disables a scheduled workflow on a public repository after 60 days
+# with no commit to the repository; any commit, on any branch, resets that
+# clock, so a repository that commits regularly never sees this schedule
+# stop.
+name: clonometer
+on:
+  schedule: [{cron: "17 3 * * *"}]
+  workflow_dispatch:
+concurrency: {group: clonometer}
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # TRAFFIC_TOKEN: a fine-grained personal access token scoped to this
+      # repository only, with Administration read and Contents write. The
+      # GitHub traffic API needs the Administration scope, which the built-in
+      # token cannot hold.
+      - uses: oficiallyAkshay/clonometer@8bd66dad0cbb41bfd8e4ee1b891c40fa1c70f1d0
+        with:
+          token: ${{ secrets.TRAFFIC_TOKEN }}
+          runs-per-day: 1

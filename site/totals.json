@@ -1,0 +1,61 @@
+{
+  "version": "1.0",
+  "generated": "2026-12-05",
+  "totals": {
+    "repositories": {
+      "label": "Repositories",
+      "window": "now",
+      "rule": "non-fork public repositories listed in the totals config"
+    },
+    "clones_total": {
+      "label": "Clones since tracking began",
+      "window": "from the start of each ledger",
+      "rule": "sum of each ledger's total; includes CI and bot clones"
+    },
+    "clones_7d": {
+      "label": "Clones, last 7 days",
+      "window": "last 7 days",
+      "rule": "sum of each ledger's last 7 days; includes CI and bot clones"
+    },
+    "unique_cloners": {
+      "label": "Unique cloners, last 14 days",
+      "window": "last 14 days",
+      "rule": "per-repository sum, not de-duplicated"
+    },
+    "release_downloads": {
+      "label": "Release downloads",
+      "window": "all time",
+      "rule": "sum of release asset download counts"
+    },
+    "releases": {
+      "label": "Releases",
+      "window": "all time",
+      "rule": "sum of release counts"
+    },
+    "contributors": {
+      "label": "Contributors counted",
+      "window": "all time",
+      "rule": "per-repository sum, not de-duplicated; the owner and bots are left out"
+    },
+    "watchers": {
+      "label": "Watchers counted",
+      "window": "now",
+      "rule": "sum of watchers; a repository under its own floor adds zero"
+    },
+    "page_views": {
+      "label": "Page views counted, last 14 days",
+      "window": "last 14 days",
+      "rule": "sum of GitHub traffic page views; a repository under its own floor adds zero"
+    },
+    "stars": {
+      "label": "Stars counted",
+      "window": "now",
+      "rule": "sum of stars; a repository under its own floor adds zero"
+    },
+    "referenced_by": {
+      "label": "Referenced by, counted",
+      "window": "now",
+      "rule": "code search hits outside the owner accounts; a lower bound; a repository under its own floor adds zero"
+    }
+  }
+}

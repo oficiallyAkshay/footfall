@@ -1,0 +1,64 @@
+// The one network path. It holds the declared hosts, refuses plain http, follows a redirect only inside the
+// same host, and attaches a secret only to the host that secret is bound to.
+
+import { AdapterError } from './contract.js';
+
+const MAX_REDIRECTS = 5;
+
+const BEARER = Object.freeze({ header: 'authorization', prefix: 'Bearer ' });
+
+// An abort or a timeout, told by the error name; a network failure can arrive wrapped, so the cause chain is read too.
+const isStop = (e) => ['AbortError', 'TimeoutError'].includes(e?.name) || (e?.cause ? isStop(e.cause) : false);
+
+// Version 1 carries the bearer token only: `auth` is 'bearer' or absent. Any other value cannot be bound to a host.
+export function schemeOf(name, auth = 'bearer') {
+  if (auth === 'bearer') return BEARER;
+  throw new AdapterError('ADAPTER_LOAD', `secret ${name} declares an auth scheme Footfall cannot bind to a host`);
+}
+
+// secrets: { NAME: { value, host, auth? } }. Adapters name a secret in `opts.secret`.
+export function createClient({ hosts, secrets = {}, fetch, log, timeoutMs = 15000 }) {
+  const allowed = new Set(hosts);
+  const schemes = Object.fromEntries(Object.entries(secrets).map(([name, s]) => [name, schemeOf(name, s.auth)]));
+
+  async function get(url, opts = {}) {
+    let target = new URL(url);
+    for (let hops = 0; hops <= MAX_REDIRECTS; hops++) {
+      if (target.protocol !== 'https:') throw new AdapterError('INSECURE_URL', `refused non-https request to ${target.host}`);
+      if (!allowed.has(target.hostname)) throw new AdapterError('HOST_NOT_DECLARED', `host ${target.hostname} is not declared`);
+      const headers = { accept: 'application/json', 'user-agent': 'footfall', ...opts.headers };
+      const bound = opts.secret ? secrets[opts.secret] : undefined;
+      if (bound && bound.host === target.hostname) headers[schemes[opts.secret].header] = `${schemes[opts.secret].prefix}${bound.value}`;
+      log(`GET ${target.hostname}${target.pathname}`);
+      let res;
+      try {
+        res = await fetch(target, { method: 'GET', headers, redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
+      } catch (e) {
+        if (isStop(e)) throw new AdapterError('TIMEOUT', `no answer from ${target.hostname}`);
+        throw new AdapterError('BAD_RESPONSE', `could not reach ${target.hostname}`);
+      }
+      const location = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
+      if (!location) return res;
+      const next = new URL(location, target);
+      if (next.hostname !== target.hostname) throw new AdapterError('REDIRECT_FOREIGN', `redirect from ${target.hostname} to ${next.hostname} refused`);
+      target = next;
+    }
+    throw new AdapterError('BAD_RESPONSE', 'too many redirects');
+  }
+
+  // GET and parse JSON; every failure is an AdapterError with a code from the error table.
+  async function getJson(url, opts = {}) {
+    const res = await get(url, opts);
+    if (res.status === 429 || (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0')) throw new AdapterError('RATE_LIMITED', `rate limited by ${new URL(url).hostname}`);
+    if (res.status === 401 || res.status === 403) throw new AdapterError(opts.secret ? 'SECRET_REJECTED' : 'BAD_RESPONSE', `status ${res.status} from ${new URL(url).hostname}`);
+    if (res.status === 404) throw new AdapterError('NOT_FOUND', `not found at ${new URL(url).hostname}`);
+    if (res.status !== 200) throw new AdapterError('BAD_RESPONSE', `status ${res.status} from ${new URL(url).hostname}`);
+    try {
+      return await res.json();
+    } catch {
+      throw new AdapterError('BAD_RESPONSE', `unreadable body from ${new URL(url).hostname}`);
+    }
+  }
+
+  return { get, getJson };
+}
