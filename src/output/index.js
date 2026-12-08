@@ -4,14 +4,13 @@
 // Git is the store: the branch is read from `origin`, a commit is built without touching the working tree, and the push is
 // never forced. A push that is not a fast-forward is retried once on the new tip, then the write fails (exit 3).
 
-import { AdapterError, checkVersion } from '../core/contract.js';
+import { AdapterError, STATE_VERSION, checkVersion } from '../core/contract.js';
 import { buildNumbers, parseNumbers, parseState } from './build.js';
 import { git as realGit } from './git.js';
 
 export const NUMBERS_FILE = 'footfall.numbers.json';
 export const STATE_FILE = 'footfall.state.json';
 export const DEFAULT_BRANCH = 'footfall';
-const STATE_VERSION = '1.0';
 const BOT = 'footfall';
 const IDENTITY = { GIT_AUTHOR_NAME: BOT, GIT_AUTHOR_EMAIL: `${BOT}@users.noreply.github.com`, GIT_COMMITTER_NAME: BOT, GIT_COMMITTER_EMAIL: `${BOT}@users.noreply.github.com` };
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;

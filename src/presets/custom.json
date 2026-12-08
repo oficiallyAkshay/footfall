@@ -5,12 +5,5 @@
     { "source": "code-search", "metrics": ["github.references"] },
     { "source": "clonometer", "metrics": ["clonometer.unique_cloners"] },
     { "source": "json", "metrics": [] }
-  ],
-  "show_at": {
-    "github.stars": 50,
-    "github.watchers": 10,
-    "github.contributors": 5,
-    "github.page_views": 50,
-    "github.references": 10
-  }
+  ]
 }

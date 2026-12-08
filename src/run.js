@@ -2,7 +2,7 @@
 // Exit codes: 0 ok, 1 nothing collected, 2 invalid input or state, 3 store failure, 4 published with hard failures.
 // When several apply the most severe ends the run, in the order 2, 3, 1, 4, 0.
 
-import { AdapterError, DEFAULT_SHOW_AT, DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STALE_AFTER_DAYS, ERRORS, EXIT, STATUS, checkVersion, isHard } from './core/contract.js';
+import { AdapterError, DEFAULT_SHOW_AT, DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STALE_AFTER_DAYS, ERRORS, EXIT, STATE_VERSION, STATUS, checkVersion, isHard } from './core/contract.js';
 import { createClient, schemeOf } from './core/client.js';
 import { createFileReader } from './core/files.js';
 import { createLedger } from './core/ledger.js';
@@ -11,9 +11,8 @@ import { evaluateFlip } from './core/flip.js';
 import { loadAdapter, loadConfig } from './core/loader.js';
 import { checkObservations } from './core/observation.js';
 import { emptiedSources } from './output/build.js';
-import { detectShape, presetShowAt, registrySource } from './presets/index.js';
+import { detectShape, registrySource } from './presets/index.js';
 
-const STATE_VERSION = '1.0';
 const DEFAULT_WRITER = new URL('./output/index.js', import.meta.url).href;
 
 function buildContext({ source, adapter, cfg, env, root, fetch, timeoutMs, today, sleep, log, mask }) {
@@ -74,7 +73,7 @@ function toEntries(observed, cfg, state, firstRun, today) {
   const nextPending = { ...pendings };
   for (const { source, exempt, o } of observed) {
     const m = cfg.metrics[o.metric] ?? {};
-    const showAt = m.show_at ?? presetShowAt(cfg.shape, o.metric) ?? DEFAULT_SHOW_AT_BY_METRIC[o.metric] ?? DEFAULT_SHOW_AT;
+    const showAt = m.show_at ?? DEFAULT_SHOW_AT_BY_METRIC[o.metric] ?? DEFAULT_SHOW_AT;
     const twoRun = firstRun || exempt ? undefined : { pending: typeof pendings[o.metric] === 'string' ? pendings[o.metric] : undefined };
     const f = evaluateFlip(o, showAt, flips[o.metric], today, twoRun);
     if (f.flipped_at) nextFlips[o.metric] = f.flipped_at;
