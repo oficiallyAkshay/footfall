@@ -10,18 +10,21 @@ import { footer } from './footer.js';
 // data-shape="footer" draws the footer instead, with data-name (the product name) and data-credit="off" (no credit link);
 // the footer draws its fixed floors when the file cannot be read, where the strip shows nothing.
 export async function mount(doc, fetchFn, today) {
-  const el = doc.querySelector('[data-footfall]');
-  if (!el) return;
+  await Promise.all([...doc.querySelectorAll('[data-footfall]')].map((el) => draw(el, fetchFn, today)));
+}
+
+// Each element on the page is drawn on its own, so a page can carry the strip and the footer together.
+async function draw(el, fetchFn, today) {
   const { address, repo, branch = 'footfall', theme, showDate, shape, name, credit } = el.dataset;
   const url = address ?? `https://raw.githubusercontent.com/${repo}/${branch}/footfall.numbers.json`;
-  const draw = shape === 'footer'
+  const html = shape === 'footer'
     ? (numbers) => footer(numbers, today, { name, repo, credit: credit !== 'off' })
     : (numbers) => (numbers ? render(numbers, today, { theme, showDate: showDate !== undefined }) : '');
   try {
     const res = await fetchFn(url);
-    el.innerHTML = draw(res.ok ? await res.json() : null);
+    el.innerHTML = html(res.ok ? await res.json() : null);
   } catch {
-    el.innerHTML = draw(null);
+    el.innerHTML = html(null);
   }
 }
 
