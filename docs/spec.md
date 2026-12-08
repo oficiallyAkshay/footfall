@@ -17,7 +17,7 @@ This plan locks only the named members below and leaves their signatures to the 
 | Kind `label` | Stable | the writer and the widget's render function |
 | Version format | Stable | every versioned member |
 | Store branch name | Stable | the Action and the widget's default address; the Action input `branch` overrides `store_branch` |
-| Action inputs and outputs (`config`, `branch`, `repair`) | Experimental until the first release, then Stable; a change before release needs no bump | the consumer workflows and the integration test |
+| Action inputs and outputs (`config`, `branch`, `repair`) | Stable | the consumer workflows and the integration test |
 
 The interface itself is written in `src/contract/adapter.md` (Carve, adapter side and config) and `src/contract/output.md` (Enrich, output side, State, the exit-code table and the library entry points). A contract-lock review (is every named member stable, versioned and testable) must pass with no major on both documents together at the freeze. The reason: the signature-level detail (error matrix, typed operations, version tables) belongs to the ticket that builds it, and three review waves of this plan showed that holding it here only moves its faults between waves (8, 9 and 10 majors from that lens).
 
