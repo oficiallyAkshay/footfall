@@ -283,6 +283,6 @@ test('the seven presets group their metrics by the six sources of the decision',
     assert.deepEqual(group['code-search'], ['github.references'], name);
     assert.deepEqual(group.clonometer, ['clonometer.unique_cloners'], name);
     assert.deepEqual(group.registry, registry ? ['package.downloads'] : undefined, name);
-    assert.equal(preset.show_at['github.stars'], 50, name);
+    assert.deepEqual(Object.keys(preset), ['groups'], `${name}: a preset holds no threshold; the defaults live in src/core/contract.js`);
   }
 });

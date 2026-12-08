@@ -8,9 +8,11 @@ export const EXIT = Object.freeze({ OK: 0, NOTHING: 1, INVALID: 2, STORE: 3, HAR
 export const EXIT_PRECEDENCE = Object.freeze([2, 3, 1, 4, 0]);
 export const METRIC_NAME = /^\w[\w-]*\.[\w.-]+$/; // namespaced: "github.stars"; a bare word such as "constructor" is not a metric
 export const DEFAULT_SHOW_AT = 10;
-// Defaults for the summed totals; the config key `metrics.<name>.show_at` overrides each. Any other count uses DEFAULT_SHOW_AT.
+// Default thresholds, used by every shape and by the summed totals; the config key `metrics.<name>.show_at` overrides each. Any other count uses DEFAULT_SHOW_AT.
 export const DEFAULT_SHOW_AT_BY_METRIC = Object.freeze({ 'github.contributors': 5, 'github.watchers': 10, 'github.page_views': 50, 'github.stars': 50, 'github.references': 10 });
 export const DEFAULT_STALE_AFTER_DAYS = 7;
+// The State file version: `run` writes it and the writer's resetState writes it.
+export const STATE_VERSION = '1.0';
 export const BUILT_IN = Object.freeze(['github', 'clonometer', 'json', 'ecosystems']);
 
 // `log` is info for a code that leaves the run green and error for every other; `scope` is run for the codes that end the

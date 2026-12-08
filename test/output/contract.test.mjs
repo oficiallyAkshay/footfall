@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { DEFAULT_SHOW_AT, DEFAULT_SHOW_AT_BY_METRIC, ERRORS, EXIT, STATUS } from '../../src/core/contract.js';
+import { DEFAULT_SHOW_AT, DEFAULT_SHOW_AT_BY_METRIC, ERRORS, EXIT, STATE_VERSION, STATUS } from '../../src/core/contract.js';
 
 const doc = fs.readFileSync(new URL('../../src/contract/output.md', import.meta.url), 'utf8');
 const rows = doc.split('\n');
@@ -36,4 +36,15 @@ test('output.md names the store operations, the files and the default thresholds
   for (const name of ['readState', 'write', 'forgetFlip', 'resetState', 'footfall.numbers.json', 'footfall.state.json', 'render', 'FOOTFALL_STORE_DIR']) assert.match(doc, new RegExp(name));
   for (const [metric, n] of Object.entries(DEFAULT_SHOW_AT_BY_METRIC)) assert.match(doc, new RegExp(`\`${metric}\` ${n}[,\\s]`), metric);
   assert.match(doc, new RegExp(`any other count ${DEFAULT_SHOW_AT}`));
+});
+
+test('each default is defined one time: STATE_VERSION and the default thresholds live only in contract.js', () => {
+  const src = new URL('../../src/', import.meta.url);
+  const files = fs.readdirSync(src, { recursive: true }).filter((f) => /\.(js|json)$/.test(f) && f !== 'core/contract.js');
+  for (const f of files) {
+    const text = fs.readFileSync(new URL(f, src), 'utf8');
+    assert.doesNotMatch(text, /\bconst STATE_VERSION\s*=/, `${f} defines its own STATE_VERSION`);
+    assert.doesNotMatch(text, /"show_at"\s*:\s*\{/, `${f} repeats the default thresholds`);
+  }
+  assert.equal(STATE_VERSION, '1.0');
 });

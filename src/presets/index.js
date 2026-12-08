@@ -11,8 +11,6 @@ const PRESETS = Object.fromEntries(SHAPES.map((s) => [s, JSON.parse(fs.readFileS
 
 const listed = (shape) => PRESETS[shape].groups.flatMap((g) => g.metrics);
 
-export const presetShowAt = (shape, metric) => PRESETS[shape].show_at[metric];
-
 // The sections of a TOML file with the raw text of each key: enough to read a name and to see a scripts table.
 function toml(text) {
   // No prototype: a section or key named __proto__ is an ordinary name.
