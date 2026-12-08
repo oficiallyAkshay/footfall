@@ -1,10 +1,10 @@
 // Syntax lint with no dependency: runs `node --check` on every .js and .mjs file under the given folders
-// (default: src, test). A missing folder is skipped. Exits 1 if any file fails to parse.
+// (default: src, test, site). A missing folder is skipped. Exits 1 if any file fails to parse.
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
-const roots = process.argv.length > 2 ? process.argv.slice(2) : ["src", "test"];
+const roots = process.argv.length > 2 ? process.argv.slice(2) : ["src", "test", "site"];
 
 const files = [];
 for (const root of roots) {

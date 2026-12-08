@@ -23,6 +23,16 @@ test("lint exits 0 on this repository with its default folders", () => {
   assert.match(r.stdout, /, 0 failed/);
 });
 
+test("lint fails on a broken site script with its default folders", () => {
+  const dir = mkdtempSync(join(tmpdir(), "lint-site-"));
+  mkdirSync(join(dir, "site", "family"), { recursive: true });
+  writeFileSync(join(dir, "package.json"), '{"type":"module"}\n');
+  writeFileSync(join(dir, "site", "family", "family.js"), "const = ;\n");
+  const r = spawnSync(process.execPath, [script], { encoding: "utf8", cwd: dir });
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /1 files checked, 1 failed/);
+});
+
 test("lint exits non-zero on a file that does not parse", () => {
   const dir = mkdtempSync(join(tmpdir(), "lint-bad-"));
   mkdirSync(join(dir, "a"));
