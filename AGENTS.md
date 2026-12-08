@@ -4,9 +4,52 @@ Footfall counts adoption numbers for a public repository and shows them in a bar
 
 ## Set it up in the target repository
 
-1. Add the consumer workflow. It runs the Action `oficiallyAkshay/footfall` on a schedule with `contents: write` permission. Pin the Action to a full commit of a tagged release.
-2. Create `footfall.config.json` at the root of the target repository. The config rules are in `src/contract/adapter.md` and `src/contract/output.md`. The store branch is `footfall` unless the config sets `store_branch`, and it must not be `main`.
-3. Load the bar file on the page: put `<div data-footfall data-repo="owner/name"></div>` where the bar goes and load `src/widget/shell.js` as a module. Pick `data-theme="light"`, `"dark"` or `"custom"`; custom colours use the four `--footfall-*` properties in `README.md`.
+Setup is a pair: Clonometer and Footfall, in one consumer workflow. Do all three steps.
+
+1. Add the workflow as `.github/workflows/footfall.yml`. Ask the owner to store a fine-grained token for that repository, with Administration read and Contents write, as the secret `TRAFFIC_TOKEN`. Replace `RELEASE_COMMIT` with the full commit of a tagged Footfall release.
+
+```yaml
+name: footfall
+on:
+  schedule: [{cron: "17 3 * * *"}]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: footfall-consumer
+  cancel-in-progress: false
+jobs:
+  clonometer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: oficiallyAkshay/clonometer@8bd66dad0cbb41bfd8e4ee1b891c40fa1c70f1d0
+        with:
+          token: ${{ secrets.TRAFFIC_TOKEN }}
+          runs-per-day: 1
+  footfall:
+    needs: clonometer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oficiallyAkshay/footfall@RELEASE_COMMIT
+        env:
+          TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
+```
+
+2. Create `footfall.config.json` at the root, with the target's own `owner/name`. The config rules are in `src/contract/adapter.md` and `src/contract/output.md`. The store branch is `footfall` unless the config sets `store_branch`, and it must not be `main`.
+
+```json
+{
+  "version": "1.1",
+  "repository": "owner/name",
+  "sources": [
+    { "id": "github", "adapter": "github", "secrets": { "token": "TRAFFIC_TOKEN" } },
+    { "id": "clonometer", "adapter": "clonometer" }
+  ]
+}
+```
+
+3. Show the bar. Copy `src/widget/`, `src/core/contract.js` and `src/core/flip.js` into the site, keeping the two folders side by side. Without the two `src/core/` files the bar does not load. Then put `<div data-footfall data-repo="owner/name"></div>` where the bar goes and load the copied `src/widget/shell.js` as a module. Pick `data-theme="light"`, `"dark"` or `"custom"`; custom colours use the four `--footfall-*` properties in `README.md`.
 
 ## Action inputs
 
