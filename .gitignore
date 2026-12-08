@@ -6,3 +6,5 @@ coverage/
 .env
 .env.*
 .build-packages/
+site/widget/
+site/core/
