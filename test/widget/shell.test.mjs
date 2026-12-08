@@ -6,7 +6,7 @@ import { mount } from '../../src/widget/shell.js';
 const numbers = { version: '1.0', metrics: { 'a.b': { display: '50', label: 'Stars', as_of: '2026-11-02', stale_after_days: 7 } } };
 const stubDoc = (dataset) => {
   const el = { dataset, innerHTML: '' };
-  return { el, doc: { querySelector: (sel) => (sel === '[data-footfall]' && dataset ? el : null) } };
+  return { el, doc: { querySelectorAll: (sel) => (sel === '[data-footfall]' && dataset ? [el] : []) } };
 };
 const stubFetch = (body, ok = true) => {
   const urls = [];
@@ -86,4 +86,15 @@ test('the footer shows the credit by default and data-credit="off" hides it', as
   await mount(off.doc, stubFetch(numbers), '2026-11-02');
   assert.doesNotMatch(off.el.innerHTML, /Powered by/);
   assert.match(off.el.innerHTML, /k-star/);
+});
+
+test('every footfall element on the page draws: a strip and a footer together', async () => {
+  const bar = { dataset: { repo: 'o/r' }, innerHTML: '' };
+  const foot = { dataset: { repo: 'o/r', shape: 'footer', name: 'Example' }, innerHTML: '' };
+  const doc = { querySelector: () => bar, querySelectorAll: (sel) => (sel === '[data-footfall]' ? [bar, foot] : []) };
+  const fetch = stubFetch(numbers);
+  await mount(doc, fetch, '2026-11-02');
+  assert.match(bar.innerHTML, /Stars/);
+  assert.match(foot.innerHTML, /<div class="footfall-footer">/);
+  assert.equal(fetch.urls.length, 2);
 });
