@@ -76,6 +76,15 @@ test('only an abort or a timeout of the fetch is TIMEOUT', async () => {
   await rejectsWith(failing(new Error('slow', { cause: new DOMException('stopped', 'TimeoutError') })).get('https://api.example.com/a'), 'TIMEOUT');
 });
 
+test('a body that stops arriving before the timeout is TIMEOUT, not BAD_RESPONSE', async () => {
+  const slowBody = (err) => createClient({ hosts: ['api.example.com'], fetch: async () => ({ status: 200, headers: new Headers(), json: async () => { throw err; } }), log() {} });
+  for (const name of ['AbortError', 'TimeoutError']) {
+    await rejectsWith(slowBody(new DOMException('stopped', name)).getJson('https://api.example.com/a'), 'TIMEOUT');
+  }
+  await rejectsWith(slowBody(new TypeError('terminated', { cause: new DOMException('stopped', 'TimeoutError') })).getJson('https://api.example.com/a'), 'TIMEOUT');
+  await rejectsWith(slowBody(new SyntaxError('Unexpected token')).getJson('https://api.example.com/a'), 'BAD_RESPONSE');
+});
+
 test('any other fetch rejection is a hard failure, not a skip', async () => {
   const refused = Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
   for (const err of [new TypeError('fetch failed', { cause: new Error('getaddrinfo ENOTFOUND gone.example.com') }), refused, new Error('boom')]) {
