@@ -55,3 +55,7 @@ test('a version that is not of the form v1.0.0 releases nothing', () => {
     assert.deepEqual([r.status, r.released], [1, false], version);
   }
 });
+
+test('the release job runs only when the run is on main', () => {
+  assert.match(workflow(), /^  release:\n(?:    #.*\n)*    if: github\.ref == 'refs\/heads\/main'\n/m);
+});

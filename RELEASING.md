@@ -4,9 +4,8 @@ Footfall ships no package. A release is a tag and a GitHub release. Nothing is s
 
 ## How a release is made
 
-1. Check that `main` is green on the `ci` check.
-2. Open the Actions tab, choose the `release` workflow and run it by hand with the version, for example `v1.0.0`. Nothing else starts it.
-3. The workflow (`.github/workflows/release.yml`) uses only the built-in `GITHUB_TOKEN`. It creates the tag at the commit it ran on and a GitHub release with generated notes. It stops when the run is not on `main`, when the version does not look like `v1.0.0`, or when that tag already sits on another commit.
+1. Open the Actions tab, choose the `release` workflow and run it by hand with the version, for example `v1.0.0`. Nothing else starts it.
+2. The workflow (`.github/workflows/release.yml`) uses only the built-in `GITHUB_TOKEN`. It creates the tag at the commit it ran on and a GitHub release with generated notes. Its job runs only on `main`: a run started from any other branch does nothing. It also stops when the version does not look like `v1.0.0`, or when that tag already sits on another commit.
 
 ## How people use a release
 
