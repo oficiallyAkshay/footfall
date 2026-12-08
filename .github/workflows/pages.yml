@@ -1,4 +1,4 @@
-# Deploys the static folder site/ to GitHub Pages when a release is published, or by hand.
+# Deploys the static folder site/, with the bar files copied in from src/, to GitHub Pages when a release is published, or by hand.
 # Every step after the checkout is skipped unless site/index.html exists (hashFiles needs the checkout and is not
 # available in a job-level if, so the guard sits on each step). No secret, no publish.
 # Adapted from the package Pages template, with the release trigger added. Every action is pinned to the full
@@ -29,6 +29,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The bar files come from src/ at deploy; site/ keeps no copy of them.
+      - run: node scripts/site.mjs
+        if: hashFiles('site/index.html') != ''
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
         if: hashFiles('site/index.html') != ''
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
