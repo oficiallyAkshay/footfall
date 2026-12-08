@@ -27,13 +27,40 @@ esac
     encoding: 'utf8',
   });
   const asked = fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8') : '';
-  return { status: r.status, released: asked.includes('release create'), output: r.stdout + r.stderr };
+  return {
+    status: r.status,
+    released: asked.includes('release create'),
+    deployed: asked.includes('workflow run pages.yml'),
+    asked,
+    output: r.stdout + r.stderr,
+  };
 }
 
 test('a release is cut from main, at the commit the run is on', () => {
   for (const tag of [null, SHA]) {
     const r = release({ tag });
     assert.deepEqual([r.status, r.released], [0, true], r.output);
+  }
+});
+
+// A release made with the built-in token starts no workflow by its event, so the job starts the Pages deploy itself.
+test('a release starts the Pages deploy on main, after the release exists', () => {
+  const r = release();
+  assert.equal(r.status, 0, r.output);
+  assert.ok(r.deployed, r.asked);
+  assert.match(r.asked, /^workflow run pages\.yml\b.*--ref main$/m);
+  assert.ok(r.asked.indexOf('release create') < r.asked.indexOf('workflow run pages.yml'), r.asked);
+});
+
+test('the release job may start a workflow', () => {
+  const job = /^  release:\n((?: {4}.*\n|\n)+)/m.exec(workflow())[1];
+  assert.match(job, /^ {4}permissions:\n(?: {6}.*\n)*? {6}actions: write$/m);
+});
+
+test('a run that releases nothing deploys nothing', () => {
+  for (const opts of [{ ref: 'refs/heads/unreviewed' }, { tag: 'b'.repeat(40) }, { version: '1.0.0' }]) {
+    const r = release(opts);
+    assert.deepEqual([r.status, r.deployed], [1, false], JSON.stringify(opts));
   }
 });
 

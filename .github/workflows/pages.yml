@@ -1,13 +1,12 @@
-# Deploys the static folder site/, with the bar files copied in from src/, to GitHub Pages when a release is published, or by hand.
+# Deploys the static folder site/, with the bar files copied in from src/, to GitHub Pages. The release workflow starts it
+# after each release (a release made with GITHUB_TOKEN starts no workflow by its event), or run it by hand.
 # Every step after the checkout is skipped unless site/index.html exists (hashFiles needs the checkout and is not
 # available in a job-level if, so the guard sits on each step). No secret, no publish.
-# Adapted from the package Pages template, with the release trigger added. Every action is pinned to the full
+# Adapted from the package Pages template. Every action is pinned to the full
 # commit of its release tag (configure-pages v6.0.0, upload-pages-artifact v5.0.0, deploy-pages v5.0.1).
 name: pages
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
