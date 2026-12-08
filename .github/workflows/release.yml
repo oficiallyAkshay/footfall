@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # A release made with GITHUB_TOKEN starts no workflow by its event, so this job starts the Pages deploy itself.
+      actions: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,3 +42,4 @@ jobs:
             echo "the tag $VERSION is on another commit"; exit 1
           fi
           gh release create "$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes
+          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
