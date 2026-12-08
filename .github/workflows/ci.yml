@@ -1,4 +1,4 @@
-# ci for a repository with no package: lint, test, and one aggregate job `ci` (the required status check). Read-only token, no secrets, no publish. Adapted from the package template: package, size and audit jobs dropped; the changed-line rule covers src/ only.
+# ci for a repository with no package: test (the suite also runs lint, in test/lint.test.mjs; a pull request runs the suite once, with coverage), and one aggregate job `ci` (the required status check). Read-only token, no secrets, no publish. Adapted from the package template: package, size and audit jobs dropped; the changed-line rule covers src/ only.
 name: ci
 
 on:
@@ -14,16 +14,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-      - run: npm install --ignore-scripts --no-audit
-      - run: npm run lint --if-present
-
   test:
     runs-on: ubuntu-latest
     strategy:
@@ -37,7 +27,8 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm install --ignore-scripts --no-audit
-      - run: npm test --if-present
+      - if: github.event_name != 'pull_request'
+        run: npm test --if-present
       - name: Coverage and the changed-line rule (a changed source line no test runs fails the pull request)
         if: github.event_name == 'pull_request'
         env:
@@ -78,7 +69,7 @@ jobs:
 
   ci:
     if: always()
-    needs: [lint, test]
+    needs: [test]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed
