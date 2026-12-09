@@ -7,7 +7,7 @@ Thank you for helping. Open an issue before a large change, so we can agree on i
 Footfall needs Node 22 or later and has no runtime dependencies.
 
 ```
-node --test
+npm test
 npm run lint
 ```
 
