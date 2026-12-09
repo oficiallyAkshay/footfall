@@ -36,12 +36,12 @@ async function draw(file) {
   return { values: tiles.map((t) => t.querySelector('dd').textContent), tiles, bar, walls, one };
 }
 
-test('a totals file with no value shows one counting line in place of the wall', async () => {
+test('a totals file with no value shows one counting line in place of the wall, and floors in the example bar', async () => {
   const page = await draw(collecting);
   assert.equal(page.one['.empty'].hidden, false);
   assert.deepEqual(page.walls.map((w) => w.hidden), [true, true]);
   assert.equal(page.one['.basis'].hidden, true);
-  assert.deepEqual(page.bar.map((b) => b.textContent), ['collecting', 'collecting']);
+  assert.deepEqual(page.bar.map((b) => b.textContent), ['< 50', '< 50']);
   assert.deepEqual(page.tiles.map((t) => t.title), TOTALS.map((t) => t.rule));
   assert.equal(page.one['.asof'].textContent, collecting.generated);
   assert.equal(page.one['.failed'].hidden, true);

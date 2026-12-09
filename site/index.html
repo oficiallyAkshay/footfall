@@ -113,7 +113,7 @@ section{padding:88px 0}
 .bar .l{font-size:var(--f1);color:var(--mut);display:flex;align-items:flex-start;gap:7px;line-height:1.3;min-height:36px}
 .bar .l i{width:6px;height:6px;border-radius:50%;background:var(--dot);flex:none;margin-top:6px}
 .bar b{font:400 var(--f3)/1.2 var(--serif);color:var(--num)}
-.bar b.wait{font-size:var(--f2)}
+.bar b.fl{color:var(--dot)}
 
 /* matrix */
 .demo{position:relative}
@@ -265,10 +265,10 @@ footer{border-top:1px solid var(--hair);padding:14px 0 30px}
             <div class="sw" role="group" aria-label="Accent colour"><label for="ac1"><span class="sr">Saffron</span></label><label for="ac2"><span class="sr">Coral</span></label><label for="ac3"><span class="sr">Sage</span></label><label for="ac4"><span class="sr">Slate</span></label></div>
           </div>
           <div class="bar" role="group" aria-label="Example bar">
-            <div class="m"><span class="l"><i></i>Clones</span><b data-value="clones_total">&hellip;</b></div>
-            <div class="m"><span class="l"><i></i>Unique cloners</span><b data-value="unique_cloners">&hellip;</b></div>
-            <div class="m"><span class="l"><i></i>Release downloads</span><b data-value="release_downloads">&hellip;</b></div>
-            <div class="m"><span class="l"><i></i>Stars</span><b data-value="stars">&hellip;</b></div>
+            <div class="m"><span class="l"><i></i>Clones</span><b data-value="clones_total" data-floor="&lt; 50">&hellip;</b></div>
+            <div class="m"><span class="l"><i></i>Unique cloners</span><b data-value="unique_cloners" data-floor="&lt; 50">&hellip;</b></div>
+            <div class="m"><span class="l"><i></i>Release downloads</span><b data-value="release_downloads" data-floor="&lt; 100">&hellip;</b></div>
+            <div class="m"><span class="l"><i></i>Stars</span><b data-value="stars" data-floor="&lt; 50">&hellip;</b></div>
           </div>
         </div>
       </div>
@@ -338,7 +338,8 @@ fetch('totals.json').then(function(res){if(!res.ok)throw new Error(res.status);r
     el.querySelector('dt>span').textContent=words.join(' ');el.querySelector('.end>span').textContent=last;el.title=x.rule;
     dd.textContent=shown(x);dd.classList.toggle('fl',collecting||x.display.charAt(0)==='<');
   });
-  all('[data-value]').forEach(function(el){el.textContent=shown(t[el.getAttribute('data-value')]);el.classList.toggle('wait',collecting)});
+  // The example bar shows each number's floor while no value exists, as the real bar does.
+  all('[data-value]').forEach(function(el){var x=t[el.getAttribute('data-value')];el.textContent=collecting?el.getAttribute('data-floor'):x.display;el.classList.toggle('fl',collecting||x.display.charAt(0)==='<')});
 }).catch(function(){
   document.querySelector('.failed').hidden=false;
   all('.totals').forEach(function(el){el.hidden=true});
