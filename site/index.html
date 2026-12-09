@@ -57,6 +57,7 @@ section{padding:88px 0}
 .totals[hidden]{display:none}
 .totals{margin:0;display:grid;justify-items:center;text-align:center}
 .totals .t{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.empty{text-align:center;font-size:var(--f2)}
 .failed{text-align:center;color:var(--grey);margin:-32px 0 32px}
 .totals svg{display:inline-block;width:18px;height:18px;vertical-align:-4px;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .totals svg *{vector-effect:non-scaling-stroke}
@@ -228,6 +229,7 @@ footer{border-top:1px solid var(--hair);padding:14px 0 30px}
 <section class="s s-tot" aria-labelledby="h-totals">
   <div class="wrap">
     <h2 class="title" id="h-totals">What Footfall has counted.</h2>
+    <p class="note empty" hidden>Counting starts with the first run.</p>
     <p class="failed" role="alert" hidden>Could not load the totals. Reload the page to try again.</p>
     <dl class="totals main">
 <div class="t" data-total="clones_total"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="4" y="10" width="13" height="13" rx="2"/><path d="M10 10V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/></svg></span></dt><dd>&hellip;</dd></div>
@@ -326,7 +328,10 @@ fetch('totals.json').then(function(res){if(!res.ok)throw new Error(res.status);r
   var collecting=!Object.keys(t).some(function(k){return 'value' in t[k]});
   var shown=function(x){return collecting?'collecting':x.display};
   document.querySelector('.asof').textContent=file.generated;
-  document.querySelector('.basis').hidden=false;
+  // Before the first run: one line in place of the cells.
+  document.querySelector('.empty').hidden=!collecting;
+  document.querySelector('.basis').hidden=collecting;
+  all('.totals').forEach(function(el){el.hidden=collecting});
   all('[data-total]').forEach(function(el){
     var x=t[el.getAttribute('data-total')],dd=el.querySelector('dd');
     var words=x.label.split(' '),last=words.pop();
