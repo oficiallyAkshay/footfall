@@ -30,7 +30,7 @@ jobs:
   clonometer:
     runs-on: ubuntu-latest
     steps:
-      - uses: oficiallyAkshay/clonometer@8bd66dad0cbb41bfd8e4ee1b891c40fa1c70f1d0
+      - uses: oficiallyAkshay/clonometer@f6b790201cd51dc7067b61b0fbe5b9a64b25f475
         with:
           token: ${{ secrets.TRAFFIC_TOKEN }}
           runs-per-day: 1
