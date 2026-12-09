@@ -79,11 +79,17 @@ test('a store branch of main is refused before any call, from the config and fro
   assert.deepEqual(calls, []);
 });
 
-test('the committed footfall.config.json loads: the github and clonometer sources, and no secret', () => {
+test('the committed footfall.config.json loads: the github source reads TRAFFIC_TOKEN, the clonometer source no secret', () => {
   const config = loadConfig(JSON.parse(fs.readFileSync(new URL('../../footfall.config.json', import.meta.url), 'utf8')));
   assert.equal(config.repository, 'oficiallyAkshay/footfall');
   assert.deepEqual(config.sources.map((s) => s.adapter), ['github', 'clonometer']);
-  assert.ok(config.sources.every((s) => s.secrets === undefined));
+  assert.deepEqual(config.sources.map((s) => s.secrets), [{ token: 'TRAFFIC_TOKEN' }, undefined]);
+});
+
+test('the consumer workflow gives the footfall step the TRAFFIC_TOKEN env that the config names', () => {
+  const yml = fs.readFileSync(new URL('../../.github/workflows/consumer.yml', import.meta.url), 'utf8');
+  const job = yml.split(/^  footfall:\n/m)[1];
+  assert.match(job, /- uses: \.\/\n {8}env:\n {10}TRAFFIC_TOKEN: \$\{\{ secrets\.TRAFFIC_TOKEN \}\}\n/);
 });
 
 test('exit 3: a store failure on read or on write, or a writer that does not load', async () => {

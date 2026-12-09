@@ -2,7 +2,7 @@
   "version": "1.1",
   "repository": "oficiallyAkshay/footfall",
   "sources": [
-    { "id": "github", "adapter": "github" },
+    { "id": "github", "adapter": "github", "secrets": { "token": "TRAFFIC_TOKEN" } },
     { "id": "clonometer", "adapter": "clonometer" }
   ]
 }

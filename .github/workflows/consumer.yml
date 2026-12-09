@@ -2,7 +2,8 @@
 # and reads that ledger. Both jobs share one concurrency group. Manual only until the first release: add a schedule then.
 # The clonometer action is pinned and given its inputs as in clonometer.yml. TRAFFIC_TOKEN is a repository secret.
 # The footfall job runs the action in this repository (uses: ./), so it needs no pin; its checkout keeps the default
-# credentials, which the action uses to write its store branch.
+# credentials, which the action uses to write its store branch. It passes TRAFFIC_TOKEN as the env the config names,
+# so the github source reads views, clones and search; without it the site shows "< 50" views.
 name: consumer
 
 on:
@@ -32,3 +33,5 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./
+        env:
+          TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
