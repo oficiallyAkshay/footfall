@@ -33,8 +33,10 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
+          # Node reads no flag after the test file pattern, so the flags go in before it (package.json scripts.test).
+          TEST_FLAGS: --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info
         run: |
-          npm test --if-present -- --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info
+          npm test --if-present
           node - <<'EOF'
           const fs = require("node:fs");
           const path = require("node:path");

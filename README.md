@@ -239,5 +239,5 @@ Footfall is free to use under the [MIT licence](LICENSE).
 ## Tests
 
 ```
-node --test
+npm test
 ```

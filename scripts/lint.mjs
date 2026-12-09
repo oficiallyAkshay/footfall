@@ -1,8 +1,10 @@
 // Syntax lint with no dependency: runs `node --check` on every .js and .mjs file under the given folders
 // (default: src, test, site). A missing folder is skipped. Exits 1 if any file fails to parse.
+// The checks run side by side, as many at once as the machine has cores.
 import { existsSync, readdirSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 
 const roots = process.argv.length > 2 ? process.argv.slice(2) : ["src", "test", "site"];
 
@@ -14,13 +16,18 @@ for (const root of roots) {
   }
 }
 
-let failed = 0;
-for (const file of files.sort()) {
-  const r = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
-  if (r.status !== 0) {
-    failed++;
-    console.error(r.stderr || `${file}: node --check exited ${r.status}`);
+const check = (file) => new Promise((resolve) => execFile(process.execPath, ["--check", file], { encoding: "utf8" }, (error, _, stderr) => resolve(error && (stderr || `${file}: node --check exited ${error.code}`))));
+const queue = files.sort();
+const errors = new Array(queue.length);
+let next = 0;
+const worker = async () => {
+  while (next < queue.length) {
+    const i = next++;
+    errors[i] = await check(queue[i]);
   }
-}
-console.log(`lint: ${files.length} files checked, ${failed} failed`);
-process.exit(failed ? 1 : 0);
+};
+await Promise.all(Array.from({ length: availableParallelism() }, worker));
+const failed = errors.filter(Boolean);
+for (const e of failed) console.error(e);
+console.log(`lint: ${files.length} files checked, ${failed.length} failed`);
+process.exit(failed.length ? 1 : 0);

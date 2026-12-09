@@ -21,24 +21,25 @@ export function createWriter({ dir, git = realGit }) {
   const sh = (args, opts) => git(dir, args, opts);
 
   // The tip of the store branch on the remote, fetched; null while the branch does not exist.
-  function tip(branch) {
-    if (!sh(['ls-remote', '--heads', 'origin', `refs/heads/${branch}`]).trim()) return null;
-    sh(['fetch', '--quiet', '--no-tags', 'origin', `refs/heads/${branch}`]);
-    return sh(['rev-parse', 'FETCH_HEAD']).trim();
+  async function tip(branch) {
+    if (!(await sh(['ls-remote', '--heads', 'origin', `refs/heads/${branch}`])).trim()) return null;
+    await sh(['fetch', '--quiet', '--no-tags', 'origin', `refs/heads/${branch}`]);
+    return (await sh(['rev-parse', 'FETCH_HEAD'])).trim();
   }
 
-  const file = (commit, name) => (commit && sh(['ls-tree', '--name-only', commit, name]).trim() ? sh(['show', `${commit}:${name}`]) : null);
+  const file = async (commit, name) => (commit && (await sh(['ls-tree', '--name-only', commit, name])).trim() ? sh(['show', `${commit}:${name}`]) : null);
 
   // One commit that sets `files` and keeps every other file of the branch.
-  function commit(branch, files, message) {
+  async function commit(branch, files, message) {
     for (let attempt = 1; ; attempt++) {
-      const parent = tip(branch);
-      const kept = parent ? sh(['ls-tree', parent]).split('\n').filter((l) => l && !Object.hasOwn(files, l.split('\t')[1])) : [];
-      const added = Object.entries(files).map(([name, text]) => `100644 blob ${sh(['hash-object', '-w', '--stdin'], { input: text }).trim()}\t${name}`);
-      const tree = sh(['mktree'], { input: `${[...kept, ...added].join('\n')}\n` }).trim();
-      const sha = sh(['commit-tree', tree, ...(parent ? ['-p', parent] : []), '-m', message], { env: IDENTITY }).trim();
+      const parent = await tip(branch);
+      const kept = parent ? (await sh(['ls-tree', parent])).split('\n').filter((l) => l && !Object.hasOwn(files, l.split('\t')[1])) : [];
+      const added = [];
+      for (const [name, text] of Object.entries(files)) added.push(`100644 blob ${(await sh(['hash-object', '-w', '--stdin'], { input: text })).trim()}\t${name}`);
+      const tree = (await sh(['mktree'], { input: `${[...kept, ...added].join('\n')}\n` })).trim();
+      const sha = (await sh(['commit-tree', tree, ...(parent ? ['-p', parent] : []), '-m', message], { env: IDENTITY })).trim();
       try {
-        sh(['push', '--quiet', 'origin', `${sha}:refs/heads/${branch}`]);
+        await sh(['push', '--quiet', 'origin', `${sha}:refs/heads/${branch}`]);
         return;
       } catch {
         if (attempt === 2) throw new Error(`the push to the store branch ${branch} was refused twice`);
@@ -49,38 +50,38 @@ export function createWriter({ dir, git = realGit }) {
   return {
     // The previous State, or null on a first run. A State that cannot be read comes back without a version, so the run halts.
     async readState(branch = DEFAULT_BRANCH) {
-      const text = file(tip(branch), STATE_FILE);
+      const text = await file(await tip(branch), STATE_FILE);
       return text === null ? null : parseState(text);
     },
 
     // The previous numbers file, or null when none can be read. `run` uses it to tell a first run from a later one.
     async readNumbers(branch = DEFAULT_BRANCH) {
-      return parseNumbers(file(tip(branch), NUMBERS_FILE));
+      return parseNumbers(await file(await tip(branch), NUMBERS_FILE));
     },
 
     async write({ date, config, statuses, entries, state }) {
       const branch = config.store_branch;
-      const prior = parseNumbers(file(tip(branch), NUMBERS_FILE));
+      const prior = parseNumbers(await file(await tip(branch), NUMBERS_FILE));
       const numbers = buildNumbers({ date, config, statuses, entries, flips: state.flips }, prior);
-      commit(branch, { [NUMBERS_FILE]: json(numbers), [STATE_FILE]: json(stateOf(state)) }, `Footfall numbers ${date}`);
+      await commit(branch, { [NUMBERS_FILE]: json(numbers), [STATE_FILE]: json(stateOf(state)) }, `Footfall numbers ${date}`);
     },
 
     // Deletes the flip key of one metric. The next run drops its entry while the value is under its threshold.
     async forgetFlip(metric, { branch = DEFAULT_BRANCH } = {}) {
-      const text = file(tip(branch), STATE_FILE);
+      const text = await file(await tip(branch), STATE_FILE);
       if (text === null) return { changed: false };
       const state = parseState(text);
       if (!checkVersion(state.version)) throw new AdapterError('STATE_INVALID', 'State is unreadable or of another major; use resetState');
       if (!Object.hasOwn(state.flips ?? {}, metric)) return { changed: false };
       const flips = { ...state.flips };
       delete flips[metric];
-      commit(branch, { [STATE_FILE]: json(stateOf({ ...state, flips })) }, `Footfall: forget the flip of ${metric}`);
+      await commit(branch, { [STATE_FILE]: json(stateOf({ ...state, flips })) }, `Footfall: forget the flip of ${metric}`);
       return { changed: true };
     },
 
     // Replaces an unreadable or wrong State with an empty one. The numbers file stays, so the next run uses the two-run rule while that file is readable.
     async resetState({ branch = DEFAULT_BRANCH } = {}) {
-      commit(branch, { [STATE_FILE]: json({ version: STATE_VERSION, flips: {} }) }, 'Footfall: reset State');
+      await commit(branch, { [STATE_FILE]: json({ version: STATE_VERSION, flips: {} }) }, 'Footfall: reset State');
     },
   };
 }

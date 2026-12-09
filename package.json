@@ -16,7 +16,7 @@
   ],
   "engines": { "node": ">=22" },
   "scripts": {
-    "test": "node --test",
+    "test": "node --test $TEST_FLAGS 'test/**/*.test.mjs'",
     "lint": "node scripts/lint.mjs",
     "totals": "node scripts/totals.mjs"
   }
