@@ -20,3 +20,11 @@ test("spec marks the Action inputs as the contract does", () => {
 test("the old project brief is gone", () => {
   assert.equal(existsSync(join(root, "docs", "brief.md")), false);
 });
+
+test("no document says the spec marks the Action inputs Experimental", () => {
+  for (const p of ["docs/spec.md", "docs/freeze.md", "docs/adoption-plan.md", "src/contract/output.md", "src/contract/adapter.md"]) {
+    const text = read(p);
+    assert.doesNotMatch(text, /spec\.md` marks the Action inputs Experimental/, p);
+    assert.doesNotMatch(text, /Action inputs[^|\n]*\|\s*Experimental/, p);
+  }
+});

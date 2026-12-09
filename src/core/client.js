@@ -55,7 +55,8 @@ export function createClient({ hosts, secrets = {}, fetch, log, timeoutMs = 1500
     if (res.status !== 200) throw new AdapterError('BAD_RESPONSE', `status ${res.status} from ${new URL(url).hostname}`);
     try {
       return await res.json();
-    } catch {
+    } catch (e) {
+      if (isStop(e)) throw new AdapterError('TIMEOUT', `body from ${new URL(url).hostname} came too slowly`);
       throw new AdapterError('BAD_RESPONSE', `unreadable body from ${new URL(url).hostname}`);
     }
   }
