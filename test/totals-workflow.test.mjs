@@ -13,9 +13,16 @@ const read = (file) => fs.readFileSync(`${root}${file}`, 'utf8');
 const workflow = () => read('.github/workflows/totals.yml');
 const code = () => workflow().split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
 
-test('the totals workflow starts by hand only until the first release', () => {
-  assert.equal(/^on:\n((?: .*\n)+)/m.exec(code())[1], '  workflow_dispatch:\n');
-  assert.doesNotMatch(code(), /schedule|cron/);
+test('the totals workflow runs once a week and by hand', () => {
+  assert.equal(/^on:\n((?: .*\n)+)/m.exec(code())[1], '  schedule: [{cron: "47 4 * * 1"}]\n  workflow_dispatch:\n');
+});
+
+test('the consumer workflow runs once a day and is the only workflow that writes the Clonometer ledger', () => {
+  const consumer = read('.github/workflows/consumer.yml').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+  assert.match(/^on:\n((?: .*\n)+)/m.exec(consumer)[1], /^  schedule: \[\{cron: "\d+ \d+ \* \* \*"\}\]\n  workflow_dispatch:\n$/);
+  const dir = `${root}.github/workflows`;
+  const writers = fs.readdirSync(dir).filter((f) => /uses:\s*oficiallyAkshay\/clonometer@/.test(fs.readFileSync(`${dir}/${f}`, 'utf8')));
+  assert.deepEqual(writers, ['consumer.yml']);
 });
 
 test('the totals workflow may write contents and nothing else, holds no secret and publishes nothing', () => {
