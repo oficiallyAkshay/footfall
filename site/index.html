@@ -77,10 +77,10 @@ section{padding:88px 0}
 
 /* data and bar */
 .duo{display:grid;align-items:center;position:relative}
-.duo.a{grid-template-columns:minmax(0,1fr) 380px;min-height:380px}
-.duo.a .crate{position:relative;justify-self:end;width:230px;margin-right:96px}
-.duo.a .txt{grid-column:2}
-.duo.b{margin-top:24px;min-height:900px;align-items:start}
+.duo.a{grid-template-columns:minmax(0,420px) minmax(0,1fr);margin-top:120px}
+.duo.a .crate{position:relative;grid-column:2;grid-row:1;justify-self:center;width:230px}
+.duo.a .txt{grid-column:1;grid-row:1}
+.duo.b{min-height:900px;align-items:start}
 .duo.b .txt{grid-column:1;position:relative;z-index:2;margin-top:80px}
 .duo.b .tower{right:calc((100vw - 100%)/-2 + 14px);top:0;width:min(26vw,340px)}
 .duo h3{margin-bottom:12px}
@@ -174,7 +174,7 @@ footer{border-top:1px solid var(--hair);padding:14px 0 30px}
   .duo.a,.duo.b{display:block;min-height:0}
   .duo.a .crate{width:min(200px,60%);justify-self:auto;margin:0 auto 20px}
   .duo.b .tower{position:relative;right:auto;top:auto;width:min(62vw,300px);margin:0 8px 24px auto;display:block}
-  .duo.b{margin-top:56px}
+  .duo.a{margin-top:56px}
   .duo.b .txt{position:relative;z-index:2;margin-top:0}
   .steps{display:block}
   .step{display:block;margin-bottom:44px}
@@ -250,13 +250,6 @@ footer{border-top:1px solid var(--hair);padding:14px 0 30px}
 <section class="s s-data" aria-labelledby="h-data">
   <div class="wrap">
     <h2 class="title" id="h-data">The bar ships out of the box. Or make it yours.</h2>
-    <div class="duo a">
-      <img class="cut crate" src="img/cut/v7/crate.webp" width="822" height="858" alt="An open wooden crate of neatly stacked parcels with a ledger board leaning on it.">
-      <div class="txt">
-        <h3>Or customize</h3>
-        <p class="grey">Change its colours, or take just the data and build your own.</p>
-      </div>
-    </div>
     <div class="duo b">
       <div class="txt">
         <h3>Out of the box</h3>
@@ -275,6 +268,13 @@ footer{border-top:1px solid var(--hair);padding:14px 0 30px}
             <div class="m"><span class="l"><i></i>Stars</span><b data-value="stars">&hellip;</b></div>
           </div>
         </div>
+      </div>
+      <div class="duo a">
+        <div class="txt">
+          <h3>Or customize</h3>
+          <p class="grey">Change its colours, or take just the data and build your own.</p>
+        </div>
+        <img class="cut crate" src="img/cut/v7/crate.webp" width="822" height="858" alt="An open wooden crate of neatly stacked parcels with a ledger board leaning on it.">
       </div>
       <img class="cut tower" src="img/cut/v8/tower.webp" width="430" height="1133" alt="A tall glass tower pulled apart into floating floors, with a band of four symbols across it.">
     </div>
