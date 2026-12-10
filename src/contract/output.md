@@ -123,7 +123,7 @@ A field of these types that is written to the numbers file or to State follows t
 
 `site/totals.json`, version `1.0`. `npm run totals` (`src/totals.js`) writes it from the repositories listed in `totals.config.json`: it reads `footfall.numbers.json` from each listed repository's public store branch and sends nothing. Only a listed repository counts; each is public and not a fork. A repository that cannot be read (absent, not JSON, another major) is skipped and logged; the run exits 0 while at least one repository was read, and exits 1 and leaves the file as it is when none was; it then also writes one line to the job summary (`GITHUB_STEP_SUMMARY`) that says the wall is unchanged and why. An invalid config exits 2.
 
-The totals workflow (`.github/workflows/totals.yml`, started by hand until the first release) puts a changed file on the branch `totals-wall`; it reaches `main` through a pull request.
+The totals workflow (`.github/workflows/totals.yml`, once a week and by hand) puts a changed file on the branch `totals-wall`; it reaches `main` through a pull request.
 
 Collecting shape: until a run has written the file, the committed file holds `version`, `generated` (the date the file was made) and, for each total, `label`, `window` and `rule` only: no `display`, `exact` or `value`. A reader treats a file in which no total has a `value` as collecting and shows no figure. The wall in `site/index.html` then shows "collecting", and shows the `generated` date in both cases.
 
