@@ -1,4 +1,4 @@
-# Refreshes site/totals.json, the numbers of the totals wall. Manual only until the first release: add a schedule then.
+# Refreshes site/totals.json, the numbers of the totals wall. It runs once a week, after the consumer's daily run, and can also be run by hand.
 # The ruleset of main takes changes only through a pull request with the required `ci` check, so this job never pushes
 # to main. It commits a changed file to the branch totals-wall. A person opens the pull request from the link in the
 # job summary, so that ci runs, and merges it. A pull request opened with the job's own token would not do: this
@@ -6,6 +6,7 @@
 name: totals
 
 on:
+  schedule: [{cron: "47 4 * * 1"}]
   workflow_dispatch:
 
 permissions:

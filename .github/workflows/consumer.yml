@@ -1,12 +1,16 @@
 # The Clonometer and Footfall pair, in one file. The clonometer job writes the ledger branch; the footfall job needs it
-# and reads that ledger. Both jobs share one concurrency group. Manual only until the first release: add a schedule then.
-# The clonometer action is pinned and given its inputs as in clonometer.yml. TRAFFIC_TOKEN is a repository secret.
+# and reads that ledger. Both jobs share one concurrency group. It runs once a day, and can also be run by hand.
+# This is the only workflow that writes the Clonometer ledger. The clonometer action is pinned. TRAFFIC_TOKEN is a
+# repository secret: a fine-grained token for this repository only, with Administration read and Contents write,
+# because the traffic API needs the Administration scope, which the built-in token cannot hold.
+# GitHub disables a scheduled workflow on a public repository after 60 days with no commit to the repository.
 # The footfall job runs the action in this repository (uses: ./), so it needs no pin; its checkout keeps the default
 # credentials, which the action uses to write its store branch. It passes TRAFFIC_TOKEN as the env the config names,
 # so the github source reads views, clones and search; without it the site shows "< 50" views.
 name: consumer
 
 on:
+  schedule: [{cron: "17 3 * * *"}]
   workflow_dispatch:
 
 permissions:
