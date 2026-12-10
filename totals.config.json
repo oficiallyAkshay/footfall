@@ -9,7 +9,8 @@
     "oficiallyAkshay/ossemble",
     "oficiallyAkshay/boomerang",
     "oficiallyAkshay/osstrich",
-    "oficiallyAkshay/pierless"
+    "oficiallyAkshay/pierless",
+    "oficiallyAkshay/footfall"
   ],
   "thresholds": { "contributors": 5, "watchers": 10, "page_views": 50, "stars": 50, "referenced_by": 10 }
 }
