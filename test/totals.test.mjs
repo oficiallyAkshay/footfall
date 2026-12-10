@@ -66,7 +66,7 @@ test('the concept-page figures are the first fixture, and their run writes to a 
     contributors: '< 5', watchers: '< 10', page_views: '< 50', stars: '< 50', referenced_by: '< 10',
   });
   assert.equal(committed(), before);
-  assert.equal(calls.length, 8, 'one read per listed repository');
+  assert.equal(calls.length, 9, 'one read per listed repository, Footfall itself included');
 });
 
 // The committed file is what the site shows: the collecting shape until a run has read a repository, then the
@@ -111,15 +111,15 @@ test('the check of the committed file passes a run and refuses the fixture figur
   assert.throws(() => assertCommittable(wrap({ ...run(), stars: { ...run().stars, display: '3', value: 3 } })), /under its floor/);
 });
 
-test('404 for all eight repositories: exit 1, a job summary line, and the committed file unchanged', async () => {
+test('404 for all nine repositories: exit 1, a job summary line, and the committed file unchanged', async () => {
   const dir = tmp(shipped());
   fs.mkdirSync(path.join(dir, 'site'));
   fs.writeFileSync(path.join(dir, 'site/totals.json'), committed());
   const summary = path.join(dir, 'summary.md');
   const { fetch, calls } = stubFetch({});
   assert.equal(await main({ cwd: dir, out: quiet(), fetch, today: TODAY, env: { GITHUB_STEP_SUMMARY: summary } }), 1);
-  assert.equal(calls.length, 8);
-  assert.equal(fs.readFileSync(summary, 'utf8'), 'Totals: the wall is unchanged, because none of the 8 listed repositories had a readable numbers file.\n');
+  assert.equal(calls.length, 9);
+  assert.equal(fs.readFileSync(summary, 'utf8'), 'Totals: the wall is unchanged, because none of the 9 listed repositories had a readable numbers file.\n');
   assert.equal(fs.readFileSync(path.join(dir, 'site/totals.json'), 'utf8'), committed());
 });
 
@@ -219,8 +219,9 @@ test('a config that is not valid exits 2: bad repository, unknown threshold, thr
   assert.equal(await main({ cwd: fs.mkdtempSync(path.join(os.tmpdir(), 'footfall-totals-')), out: quiet() }), 2, 'no config file');
 });
 
-test('the shipped config lists the eight repositories with the default thresholds', () => {
+test('the shipped config lists the eight repositories and Footfall itself with the default thresholds', () => {
   const cfg = loadTotalsConfig(JSON.parse(fs.readFileSync(`${root}totals.config.json`, 'utf8')));
-  assert.equal(cfg.repositories.length, 8);
+  assert.equal(cfg.repositories.length, 9);
+  assert.equal(cfg.repositories.at(-1), 'oficiallyAkshay/footfall');
   assert.deepEqual(cfg.thresholds, { contributors: 5, watchers: 10, page_views: 50, stars: 50, referenced_by: 10 });
 });

@@ -57,6 +57,7 @@ section{padding:88px 0}
 .totals[hidden]{display:none}
 .totals{margin:0;display:grid;justify-items:center;text-align:center}
 .totals .t{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.empty{text-align:center;font-size:var(--f2)}
 .failed{text-align:center;color:var(--grey);margin:-32px 0 32px}
 .totals svg{display:inline-block;width:18px;height:18px;vertical-align:-4px;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .totals svg *{vector-effect:non-scaling-stroke}
@@ -77,10 +78,10 @@ section{padding:88px 0}
 
 /* data and bar */
 .duo{display:grid;align-items:center;position:relative}
-.duo.a{grid-template-columns:minmax(0,1fr) 380px;min-height:380px}
-.duo.a .crate{position:relative;justify-self:end;width:230px;margin-right:96px}
-.duo.a .txt{grid-column:2}
-.duo.b{margin-top:24px;min-height:900px;align-items:start}
+.duo.a{grid-template-columns:minmax(0,420px) minmax(0,1fr);margin-top:120px}
+.duo.a .crate{position:relative;grid-column:2;grid-row:1;justify-self:center;width:230px}
+.duo.a .txt{grid-column:1;grid-row:1}
+.duo.b{min-height:900px;align-items:start}
 .duo.b .txt{grid-column:1;position:relative;z-index:2;margin-top:80px}
 .duo.b .tower{right:calc((100vw - 100%)/-2 + 14px);top:0;width:min(26vw,340px)}
 .duo h3{margin-bottom:12px}
@@ -112,7 +113,7 @@ section{padding:88px 0}
 .bar .l{font-size:var(--f1);color:var(--mut);display:flex;align-items:flex-start;gap:7px;line-height:1.3;min-height:36px}
 .bar .l i{width:6px;height:6px;border-radius:50%;background:var(--dot);flex:none;margin-top:6px}
 .bar b{font:400 var(--f3)/1.2 var(--serif);color:var(--num)}
-.bar b.wait{font-size:var(--f2)}
+.bar b.fl{color:var(--dot)}
 
 /* matrix */
 .demo{position:relative}
@@ -127,7 +128,8 @@ th.corner,tbody th{position:sticky;left:0;z-index:1;text-align:left;background:v
 tbody th{font-weight:400;font-size:var(--f1);white-space:nowrap}
 .grp th{height:44px;padding-top:16px;color:var(--grey);font-size:var(--f1);font-weight:500;vertical-align:bottom;border-bottom:0;white-space:nowrap}
 .ck{display:inline-block;width:11px;height:6px;border-left:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(-45deg) translate(1px,-2px)}
-.tl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin:40px 0 0;padding:0;border:0;min-width:0}
+.ex{margin-top:40px}
+.tl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin:16px 0 0;padding:0;border:0;min-width:0}
 .tl label{position:relative;display:block;padding:20px 4px 0 0;cursor:pointer;color:var(--grey);font-size:var(--f1);line-height:1.4}
 .tl label b{display:block;font-weight:500}
 .tl label span{display:block}
@@ -174,7 +176,7 @@ footer{border-top:1px solid var(--hair);padding:14px 0 30px}
   .duo.a,.duo.b{display:block;min-height:0}
   .duo.a .crate{width:min(200px,60%);justify-self:auto;margin:0 auto 20px}
   .duo.b .tower{position:relative;right:auto;top:auto;width:min(62vw,300px);margin:0 8px 24px auto;display:block}
-  .duo.b{margin-top:56px}
+  .duo.a{margin-top:56px}
   .duo.b .txt{position:relative;z-index:2;margin-top:0}
   .steps{display:block}
   .step{display:block;margin-bottom:44px}
@@ -192,7 +194,15 @@ footer{border-top:1px solid var(--hair);padding:14px 0 30px}
   .bar{grid-template-columns:repeat(2,1fr)}
   .bar .m:nth-child(3){border-left:0}
   .bar .m:nth-child(n+3){border-top:1px solid var(--line)}
-  .card{flex-basis:130px}
+  table{min-width:0}
+  th.corner{width:23%}
+  th.corner,tbody th{min-width:0;white-space:normal;padding-right:4px;line-height:1.3;font-size:13px}
+  th,td{padding:0}
+  thead th{white-space:normal;line-height:1.3;padding:0 0 12px;font-size:11px;hyphens:manual}
+  .grp th{white-space:normal;height:auto;padding-top:24px;padding-bottom:4px}
+  .strip{flex-wrap:wrap;row-gap:20px;height:309px;align-content:flex-start;overflow:visible}
+  .card{flex:0 0 50%;padding:4px 12px}
+  .card:nth-child(odd){border-left:0;padding-left:0}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
@@ -219,6 +229,7 @@ footer{border-top:1px solid var(--hair);padding:14px 0 30px}
 <section class="s s-tot" aria-labelledby="h-totals">
   <div class="wrap">
     <h2 class="title" id="h-totals">What Footfall has counted.</h2>
+    <p class="note empty" hidden>Counting starts with the first run.</p>
     <p class="failed" role="alert" hidden>Could not load the totals. Reload the page to try again.</p>
     <dl class="totals main">
 <div class="t" data-total="clones_total"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="4" y="10" width="13" height="13" rx="2"/><path d="M10 10V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/></svg></span></dt><dd>&hellip;</dd></div>
@@ -242,13 +253,6 @@ footer{border-top:1px solid var(--hair);padding:14px 0 30px}
 <section class="s s-data" aria-labelledby="h-data">
   <div class="wrap">
     <h2 class="title" id="h-data">The bar ships out of the box. Or make it yours.</h2>
-    <div class="duo a">
-      <img class="cut crate" src="img/cut/v7/crate.webp" width="822" height="858" alt="An open wooden crate of neatly stacked parcels with a ledger board leaning on it.">
-      <div class="txt">
-        <h3>Or customize</h3>
-        <p class="grey">Change its colours, or take just the data and build your own.</p>
-      </div>
-    </div>
     <div class="duo b">
       <div class="txt">
         <h3>Out of the box</h3>
@@ -261,12 +265,19 @@ footer{border-top:1px solid var(--hair);padding:14px 0 30px}
             <div class="sw" role="group" aria-label="Accent colour"><label for="ac1"><span class="sr">Saffron</span></label><label for="ac2"><span class="sr">Coral</span></label><label for="ac3"><span class="sr">Sage</span></label><label for="ac4"><span class="sr">Slate</span></label></div>
           </div>
           <div class="bar" role="group" aria-label="Example bar">
-            <div class="m"><span class="l"><i></i>Clones</span><b data-value="clones_total">&hellip;</b></div>
-            <div class="m"><span class="l"><i></i>Unique cloners</span><b data-value="unique_cloners">&hellip;</b></div>
-            <div class="m"><span class="l"><i></i>Release downloads</span><b data-value="release_downloads">&hellip;</b></div>
-            <div class="m"><span class="l"><i></i>Stars</span><b data-value="stars">&hellip;</b></div>
+            <div class="m"><span class="l"><i></i>Clones</span><b data-value="clones_total" data-floor="&lt; 50">&hellip;</b></div>
+            <div class="m"><span class="l"><i></i>Unique cloners</span><b data-value="unique_cloners" data-floor="&lt; 50">&hellip;</b></div>
+            <div class="m"><span class="l"><i></i>Release downloads</span><b data-value="release_downloads" data-floor="&lt; 100">&hellip;</b></div>
+            <div class="m"><span class="l"><i></i>Stars</span><b data-value="stars" data-floor="&lt; 50">&hellip;</b></div>
           </div>
         </div>
+      </div>
+      <div class="duo a">
+        <div class="txt">
+          <h3>Or customize</h3>
+          <p class="grey">Change its colours, or take just the data and build your own.</p>
+        </div>
+        <img class="cut crate" src="img/cut/v7/crate.webp" width="822" height="858" alt="An open wooden crate of neatly stacked parcels with a ledger board leaning on it.">
       </div>
       <img class="cut tower" src="img/cut/v8/tower.webp" width="430" height="1133" alt="A tall glass tower pulled apart into floating floors, with a band of four symbols across it.">
     </div>
@@ -276,7 +287,7 @@ footer{border-top:1px solid var(--hair);padding:14px 0 30px}
 <section class="s s-mx" aria-labelledby="h-matrix">
   <div class="wrap">
     <h2 class="title" id="h-matrix">The right numbers, at the right age.</h2>
-    <div class="demo"><input type="radio" name="stage" id="t1" checked><input type="radio" name="stage" id="t2"><input type="radio" name="stage" id="t3"><input type="radio" name="stage" id="t4"><div class="mx" role="region" aria-label="Numbers by repository shape" tabindex="0"><table><caption class="sr">Which numbers Footfall shows for each repository shape</caption><thead><tr><th class="corner" scope="col"><span class="sr">Number</span></th><th scope="col">Library</th><th scope="col">Skill</th><th scope="col">GitHub Action</th><th scope="col">Prompt pack</th><th scope="col">Template</th><th scope="col">Command line</th><th scope="col">Custom</th></tr></thead><tbody><tr class="grp"><th scope="rowgroup" colspan="8">GitHub</th></tr><tr><th scope="row">Stars</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td></tr><tr><th scope="row">Forks</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td></tr><tr><th scope="row">Watchers</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td></tr><tr><th scope="row">Contributors</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td></tr><tr><th scope="row">Clones</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td></tr><tr><th scope="row">Page views</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td></tr><tr><th scope="row">Unique visitors</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td></tr><tr class="grp"><th scope="rowgroup" colspan="8">Releases</th></tr><tr><th scope="row">Release count</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td></tr><tr><th scope="row">Release downloads</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td></tr><tr class="grp"><th scope="rowgroup" colspan="8">Code search</th></tr><tr><th scope="row">Repositories referencing it</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td></tr><tr class="grp"><th scope="rowgroup" colspan="8">Clonometer ledger</th></tr><tr><th scope="row">Unique cloners</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td></tr><tr class="grp"><th scope="rowgroup" colspan="8">Package registry (ecosyste.ms)</th></tr><tr><th scope="row">Package downloads</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td><td><span class="sr">Not shown</span></td><td><span class="sr">Not shown</span></td><td><span class="sr">Not shown</span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td></tr><tr class="grp"><th scope="rowgroup" colspan="8">Your own JSON</th></tr><tr><th scope="row">Your own number</th><td><span class="sr">Not shown</span></td><td><span class="sr">Not shown</span></td><td><span class="sr">Not shown</span></td><td><span class="sr">Not shown</span></td><td><span class="sr">Not shown</span></td><td><span class="sr">Not shown</span></td><td><span class="ck"><span class="sr">Shown</span></span></td></tr></tbody></table></div><fieldset class="tl"><legend class="sr">One skill repository over twelve months</legend><label for="t1"><i class="dot"></i><b>Day 1</b><span>You publish the skill</span></label><label for="t2"><i class="dot"></i><b>Month 2</b><span>You add a package</span></label><label for="t3"><i class="dot"></i><b>Month 6</b><span>You add releases and pass 5,000 users</span></label><label for="t4"><i class="dot"></i><b>Month 12</b><span>You add your own JSON</span></label></fieldset><div class="strip s1" role="group" aria-label="Numbers shown at Day 1"><div class="card"><span class="nm">Unique cloners</span><b class="fl">&lt; 50</b></div><div class="card"><span class="nm">Repositories referencing it</span><b class="fl">&lt; 10</b></div><div class="card"><span class="nm">Stars</span><b class="fl">&lt; 50</b></div></div><div class="strip s2" role="group" aria-label="Numbers shown at Month 2"><div class="card"><span class="nm">Unique cloners</span><b class="fl">&lt; 50</b></div><div class="card"><span class="nm">Repositories referencing it</span><b class="fl">&lt; 10</b></div><div class="card"><span class="nm">Stars</span><b class="fl">&lt; 50</b></div><div class="card"><span class="nm">Package downloads</span><b class="fl">&lt; 5,000</b></div></div><div class="strip s3" role="group" aria-label="Numbers shown at Month 6"><div class="card"><span class="nm">Package downloads</span><b>5,400</b></div><div class="card"><span class="nm">Release count</span><b class="fl">&lt; 5</b></div><div class="card"><span class="nm">Unique cloners</span><b>71</b></div><div class="card"><span class="nm">Repositories referencing it</span><b>12</b></div><div class="card"><span class="nm">Stars</span><b class="fl">&lt; 50</b></div><div class="card"><span class="nm">Release downloads</span><b class="fl">&lt; 100</b></div></div><div class="strip s4" role="group" aria-label="Numbers shown at Month 12"><div class="card"><span class="nm">Package downloads</span><b>9,800</b></div><div class="card"><span class="nm">Release count</span><b>9</b></div><div class="card"><span class="nm">Release downloads</span><b>310</b></div><div class="card"><span class="nm">Unique cloners</span><b>1,260</b></div><div class="card"><span class="nm">Repositories referencing it</span><b>41</b></div><div class="card"><span class="nm">Contributors</span><b>12</b></div><div class="card"><span class="nm">Your own number</span><b class="fl">&lt; 25</b></div></div></div>
+    <div class="demo"><input type="radio" name="stage" id="t1" checked><input type="radio" name="stage" id="t2"><input type="radio" name="stage" id="t3"><input type="radio" name="stage" id="t4"><div class="mx" role="region" aria-label="Numbers by repository shape" tabindex="0"><table><caption class="sr">Which numbers Footfall shows for each repository shape</caption><thead><tr><th class="corner" scope="col"><span class="sr">Number</span></th><th scope="col">Library</th><th scope="col">Skill</th><th scope="col">GitHub Action</th><th scope="col">Prompt pack</th><th scope="col">Tem&shy;plate</th><th scope="col">Com&shy;mand line</th><th scope="col">Cus&shy;tom</th></tr></thead><tbody><tr class="grp"><th scope="rowgroup" colspan="8">GitHub</th></tr><tr><th scope="row">Stars</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td></tr><tr><th scope="row">Forks</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td></tr><tr><th scope="row">Watchers</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td></tr><tr><th scope="row">Contributors</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td></tr><tr><th scope="row">Clones</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td></tr><tr><th scope="row">Page views</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td></tr><tr><th scope="row">Unique visitors</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td></tr><tr class="grp"><th scope="rowgroup" colspan="8">Releases</th></tr><tr><th scope="row">Release count</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td></tr><tr><th scope="row">Release downloads</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td></tr><tr class="grp"><th scope="rowgroup" colspan="8">Code search</th></tr><tr><th scope="row">Repositories referencing it</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td></tr><tr class="grp"><th scope="rowgroup" colspan="8">Clonometer ledger</th></tr><tr><th scope="row">Unique cloners</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="ck"><span class="sr">Shown</span></span></td></tr><tr class="grp"><th scope="rowgroup" colspan="8">Package registry (ecosyste.ms)</th></tr><tr><th scope="row">Package downloads</th><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td><td><span class="sr">Not shown</span></td><td><span class="sr">Not shown</span></td><td><span class="sr">Not shown</span></td><td><span class="ck"><span class="sr">Shown</span></span></td><td><span class="sr">Not shown</span></td></tr><tr class="grp"><th scope="rowgroup" colspan="8">Your own JSON</th></tr><tr><th scope="row">Your own number</th><td><span class="sr">Not shown</span></td><td><span class="sr">Not shown</span></td><td><span class="sr">Not shown</span></td><td><span class="sr">Not shown</span></td><td><span class="sr">Not shown</span></td><td><span class="sr">Not shown</span></td><td><span class="ck"><span class="sr">Shown</span></span></td></tr></tbody></table></div><p class="note ex">An example: one skill repository over twelve months. These numbers are made up.</p><fieldset class="tl"><legend class="sr">One skill repository over twelve months</legend><label for="t1"><i class="dot"></i><b>Day 1</b><span>You publish the skill</span></label><label for="t2"><i class="dot"></i><b>Month 2</b><span>You add a package</span></label><label for="t3"><i class="dot"></i><b>Month 6</b><span>You add releases and pass 5,000 users</span></label><label for="t4"><i class="dot"></i><b>Month 12</b><span>You add your own JSON</span></label></fieldset><div class="strip s1" role="group" aria-label="Numbers shown at Day 1"><div class="card"><span class="nm">Unique cloners</span><b class="fl">&lt; 50</b></div><div class="card"><span class="nm">Repositories referencing it</span><b class="fl">&lt; 10</b></div><div class="card"><span class="nm">Stars</span><b class="fl">&lt; 50</b></div></div><div class="strip s2" role="group" aria-label="Numbers shown at Month 2"><div class="card"><span class="nm">Unique cloners</span><b class="fl">&lt; 50</b></div><div class="card"><span class="nm">Repositories referencing it</span><b class="fl">&lt; 10</b></div><div class="card"><span class="nm">Stars</span><b class="fl">&lt; 50</b></div><div class="card"><span class="nm">Package downloads</span><b class="fl">&lt; 5,000</b></div></div><div class="strip s3" role="group" aria-label="Numbers shown at Month 6"><div class="card"><span class="nm">Package downloads</span><b>5,400</b></div><div class="card"><span class="nm">Release count</span><b class="fl">&lt; 5</b></div><div class="card"><span class="nm">Unique cloners</span><b>71</b></div><div class="card"><span class="nm">Repositories referencing it</span><b>12</b></div><div class="card"><span class="nm">Stars</span><b class="fl">&lt; 50</b></div><div class="card"><span class="nm">Release downloads</span><b class="fl">&lt; 100</b></div></div><div class="strip s4" role="group" aria-label="Numbers shown at Month 12"><div class="card"><span class="nm">Package downloads</span><b>9,800</b></div><div class="card"><span class="nm">Release count</span><b>9</b></div><div class="card"><span class="nm">Release downloads</span><b>310</b></div><div class="card"><span class="nm">Unique cloners</span><b>1,260</b></div><div class="card"><span class="nm">Repositories referencing it</span><b>41</b></div><div class="card"><span class="nm">Contributors</span><b>12</b></div><div class="card"><span class="nm">Your own number</span><b class="fl">&lt; 25</b></div></div></div>
   </div>
 </section>
 
@@ -317,14 +328,18 @@ fetch('totals.json').then(function(res){if(!res.ok)throw new Error(res.status);r
   var collecting=!Object.keys(t).some(function(k){return 'value' in t[k]});
   var shown=function(x){return collecting?'collecting':x.display};
   document.querySelector('.asof').textContent=file.generated;
-  document.querySelector('.basis').hidden=false;
+  // Before the first run: one line in place of the cells.
+  document.querySelector('.empty').hidden=!collecting;
+  document.querySelector('.basis').hidden=collecting;
+  all('.totals').forEach(function(el){el.hidden=collecting});
   all('[data-total]').forEach(function(el){
     var x=t[el.getAttribute('data-total')],dd=el.querySelector('dd');
     var words=x.label.split(' '),last=words.pop();
     el.querySelector('dt>span').textContent=words.join(' ');el.querySelector('.end>span').textContent=last;el.title=x.rule;
     dd.textContent=shown(x);dd.classList.toggle('fl',collecting||x.display.charAt(0)==='<');
   });
-  all('[data-value]').forEach(function(el){el.textContent=shown(t[el.getAttribute('data-value')]);el.classList.toggle('wait',collecting)});
+  // The example bar shows each number's floor while no value exists, as the real bar does.
+  all('[data-value]').forEach(function(el){var x=t[el.getAttribute('data-value')];el.textContent=collecting?el.getAttribute('data-floor'):x.display;el.classList.toggle('fl',collecting||x.display.charAt(0)==='<')});
 }).catch(function(){
   document.querySelector('.failed').hidden=false;
   all('.totals').forEach(function(el){el.hidden=true});

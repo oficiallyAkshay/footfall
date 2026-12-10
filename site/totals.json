@@ -1,61 +1,89 @@
 {
   "version": "1.0",
-  "generated": "2026-12-05",
+  "generated": "2026-12-10",
   "totals": {
     "repositories": {
       "label": "Repositories",
       "window": "now",
-      "rule": "non-fork public repositories listed in the totals config"
+      "rule": "non-fork public repositories listed in the totals config",
+      "display": "1",
+      "exact": true,
+      "value": 1
     },
     "clones_total": {
       "label": "Clones since tracking began",
       "window": "from the start of each ledger",
-      "rule": "sum of each ledger's total; includes CI and bot clones"
+      "rule": "sum of each ledger's total; includes CI and bot clones",
+      "display": "259",
+      "exact": true,
+      "value": 259
     },
     "clones_7d": {
       "label": "Clones, last 7 days",
       "window": "last 7 days",
-      "rule": "sum of each ledger's last 7 days; includes CI and bot clones"
+      "rule": "sum of each ledger's last 7 days; includes CI and bot clones",
+      "display": "259",
+      "exact": true,
+      "value": 259
     },
     "unique_cloners": {
       "label": "Unique cloners, last 14 days",
       "window": "last 14 days",
-      "rule": "per-repository sum, not de-duplicated"
+      "rule": "per-repository sum, not de-duplicated",
+      "display": "46",
+      "exact": true,
+      "value": 46
     },
     "release_downloads": {
       "label": "Release downloads",
       "window": "all time",
-      "rule": "sum of release asset download counts"
+      "rule": "sum of release asset download counts",
+      "display": "0",
+      "exact": true,
+      "value": 0
     },
     "releases": {
       "label": "Releases",
       "window": "all time",
-      "rule": "sum of release counts"
+      "rule": "sum of release counts",
+      "display": "0",
+      "exact": false,
+      "value": 0
     },
     "contributors": {
       "label": "Contributors counted",
       "window": "all time",
-      "rule": "per-repository sum, not de-duplicated; the owner and bots are left out"
+      "rule": "per-repository sum, not de-duplicated; the owner and bots are left out",
+      "display": "< 5",
+      "exact": false
     },
     "watchers": {
       "label": "Watchers counted",
       "window": "now",
-      "rule": "sum of watchers; a repository under its own floor adds zero"
+      "rule": "sum of watchers; a repository under its own floor adds zero",
+      "display": "< 10",
+      "exact": false
     },
     "page_views": {
       "label": "Page views counted, last 14 days",
       "window": "last 14 days",
-      "rule": "sum of GitHub traffic page views; a repository under its own floor adds zero"
+      "rule": "sum of GitHub traffic page views; a repository under its own floor adds zero",
+      "display": "< 50",
+      "exact": false
     },
     "stars": {
       "label": "Stars counted",
       "window": "now",
-      "rule": "sum of stars; a repository under its own floor adds zero"
+      "rule": "sum of stars; a repository under its own floor adds zero",
+      "display": "< 50",
+      "exact": false
     },
     "referenced_by": {
       "label": "Referenced by, counted",
       "window": "now",
-      "rule": "code search hits outside the owner accounts; a lower bound; a repository under its own floor adds zero"
+      "rule": "code search hits outside the owner accounts; a lower bound; a repository under its own floor adds zero",
+      "display": "< 10",
+      "exact": false
     }
   }
 }

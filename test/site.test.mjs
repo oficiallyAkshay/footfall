@@ -24,9 +24,9 @@ const node = (attrs = {}) => {
 // Runs the wall script on `file` (null: the answer is a failure) and returns the fake page's parts.
 async function draw(file) {
   const tiles = TOTALS.map((t) => node({ 'data-total': t.key }));
-  const bar = [node({ 'data-value': 'clones_total' }), node({ 'data-value': 'stars' })];
+  const bar = [node({ 'data-value': 'clones_total', 'data-floor': '< 50' }), node({ 'data-value': 'stars', 'data-floor': '< 50' })];
   const walls = [node(), node()];
-  const one = { '.failed': { ...node(), hidden: true }, '.basis': { ...node(), hidden: true }, '.asof': node() };
+  const one = { '.failed': { ...node(), hidden: true }, '.basis': { ...node(), hidden: true }, '.empty': { ...node(), hidden: true }, '.asof': node() };
   const lists = { '[data-total]': tiles, '[data-value]': bar, '.totals': walls };
   vm.runInNewContext(script, {
     document: { querySelector: (s) => one[s], querySelectorAll: (s) => lists[s] },
@@ -36,12 +36,13 @@ async function draw(file) {
   return { values: tiles.map((t) => t.querySelector('dd').textContent), tiles, bar, walls, one };
 }
 
-test('a totals file with no value shows collecting, the generated date, the rules and no figure', async () => {
+test('a totals file with no value shows one counting line in place of the wall, and floors in the example bar', async () => {
   const page = await draw(collecting);
-  assert.deepEqual(page.values, TOTALS.map(() => 'collecting'));
-  assert.deepEqual(page.bar.map((b) => b.textContent), ['collecting', 'collecting']);
+  assert.equal(page.one['.empty'].hidden, false);
+  assert.deepEqual(page.walls.map((w) => w.hidden), [true, true]);
+  assert.equal(page.one['.basis'].hidden, true);
+  assert.deepEqual(page.bar.map((b) => b.textContent), ['< 50', '< 50']);
   assert.deepEqual(page.tiles.map((t) => t.title), TOTALS.map((t) => t.rule));
-  assert.equal(page.one['.basis'].hidden, false);
   assert.equal(page.one['.asof'].textContent, collecting.generated);
   assert.equal(page.one['.failed'].hidden, true);
 });
@@ -52,6 +53,8 @@ test('a totals file with values shows its figures and floors, and the rule line 
   assert.deepEqual(page.values, TOTALS.map((t) => file.totals[t.key].display));
   assert.equal(page.values[TOTALS.findIndex((t) => t.key === 'releases')], '7');
   assert.deepEqual(page.bar.map((b) => b.textContent), ['0', '< 50']);
+  assert.equal(page.one['.empty'].hidden, true);
+  assert.deepEqual(page.walls.map((w) => w.hidden), [false, false]);
   assert.equal(page.one['.basis'].hidden, false);
   assert.equal(page.one['.asof'].textContent, '2026-11-02');
 });
