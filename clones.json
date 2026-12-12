@@ -1,0 +1,18 @@
+{
+  "badge": "529 (7d) \u2022 529 (all-time)",
+  "last7": 529,
+  "last7_short": "529",
+  "metric": "clones",
+  "repo": "oficiallyAkshay/footfall",
+  "schema": 1,
+  "since": "2026-11-24",
+  "total": 529,
+  "total_short": "529",
+  "updated": "2026-12-12",
+  "window": {
+    "count": 529,
+    "days": 14,
+    "uniques": 138
+  },
+  "window_short": "529"
+}
