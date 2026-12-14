@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: oficiallyAkshay/clonometer@ef662b8e36a5d61eb35e552c48f00d11e4db480c
+      - uses: oficiallyAkshay/clonometer@3a6c68cae3a14c2409b6a05c2f197fe3dda8d087
         with:
           token: ${{ secrets.TRAFFIC_TOKEN }}
           runs-per-day: 1
