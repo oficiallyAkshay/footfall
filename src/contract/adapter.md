@@ -1,6 +1,6 @@
 # Adapter contract
 
-This document is the adapter side of Footfall and the config schema. The output side (numbers file, State, store operations) is in `output.md`. Contract version: `1.2`.
+This document is the adapter side of Footfall and the config schema. The output side (numbers file, State, store operations) is in `output.md`. Contract version: `1.3`.
 
 ## Version rule
 
