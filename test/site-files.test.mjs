@@ -35,3 +35,24 @@ test('the Pages workflow copies the bar files before it uploads site/', () => {
   assert.ok(copy > 0, 'no copy step');
   assert.ok(copy < wf.indexOf('actions/upload-pages-artifact'), 'copy runs after the upload');
 });
+
+test('a merge to main that changes the site or the bar files deploys the site', () => {
+  const wf = read('.github/workflows/pages.yml').toString();
+  assert.equal(/^on:\n((?: .*\n)+)/m.exec(wf)[1], [
+    '  push:',
+    '    branches: [main]',
+    '    paths:',
+    "      - 'site/**'",
+    "      - 'src/widget/**'",
+    "      - 'src/core/contract.js'",
+    "      - 'src/core/flip.js'",
+    "      - 'scripts/site.mjs'",
+    '  workflow_dispatch:',
+    '',
+  ].join('\n'));
+});
+
+test('every bar file is under a path that starts the Pages deploy', () => {
+  const wf = read('.github/workflows/pages.yml').toString();
+  for (const rel of barFiles()) assert.ok(rel.startsWith('widget/') || wf.includes(`- 'src/${rel}'`), rel);
+});
