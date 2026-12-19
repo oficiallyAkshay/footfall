@@ -14,7 +14,7 @@ For indie developers who want to market their work gently. The tool teaches what
 
 Footfall is a GitHub Action plus a library function, and no package is needed. Setup is a pair: [Clonometer](https://github.com/oficiallyAkshay/clonometer) and Footfall, in one consumer workflow.
 
-**1. Add the workflow** as `.github/workflows/footfall.yml` in your public repository. Store a fine-grained token for that repository, with Administration read and Contents write, as the secret `TRAFFIC_TOKEN`. Replace `RELEASE_COMMIT` with the full commit of a tagged Footfall release.
+**1. Add the workflow** as `.github/workflows/footfall.yml` in your public repository. Store a fine-grained token for that repository, with Administration read and Contents write, as the secret `TRAFFIC_TOKEN`. Replace `RELEASE_COMMIT` with the full commit of a tagged Footfall release, and `CLONOMETER_COMMIT` with the full commit of a tagged Clonometer release.
 
 ```yaml
 name: footfall
@@ -30,7 +30,7 @@ jobs:
   clonometer:
     runs-on: ubuntu-latest
     steps:
-      - uses: oficiallyAkshay/clonometer@ef662b8e36a5d61eb35e552c48f00d11e4db480c
+      - uses: oficiallyAkshay/clonometer@CLONOMETER_COMMIT
         with:
           token: ${{ secrets.TRAFFIC_TOKEN }}
           runs-per-day: 1

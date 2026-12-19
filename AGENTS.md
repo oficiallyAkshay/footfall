@@ -6,7 +6,7 @@ Footfall counts adoption numbers for a public repository and shows them in a bar
 
 Setup is a pair: Clonometer and Footfall, in one consumer workflow. Do all three steps.
 
-1. Add the workflow as `.github/workflows/footfall.yml`. Ask the owner to store a fine-grained token for that repository, with Administration read and Contents write, as the secret `TRAFFIC_TOKEN`. Replace `RELEASE_COMMIT` with the full commit of a tagged Footfall release.
+1. Add the workflow as `.github/workflows/footfall.yml`. Ask the owner to store a fine-grained token for that repository, with Administration read and Contents write, as the secret `TRAFFIC_TOKEN`. Replace `RELEASE_COMMIT` with the full commit of a tagged Footfall release, and `CLONOMETER_COMMIT` with the full commit of a tagged Clonometer release.
 
 ```yaml
 name: footfall
@@ -22,7 +22,7 @@ jobs:
   clonometer:
     runs-on: ubuntu-latest
     steps:
-      - uses: oficiallyAkshay/clonometer@ef662b8e36a5d61eb35e552c48f00d11e4db480c
+      - uses: oficiallyAkshay/clonometer@CLONOMETER_COMMIT
         with:
           token: ${{ secrets.TRAFFIC_TOKEN }}
           runs-per-day: 1
