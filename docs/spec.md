@@ -63,7 +63,7 @@ The interface itself is written in `src/contract/adapter.md` (Carve, adapter sid
 | Egress | What may pass | What may not |
 |---|---|---|
 | The repository's git history, commit messages and pull-request text (public once released) | code, plain-word documents, stage records | chat text, private names, local paths; a scan of all history runs before release and squashes it to one clean commit if it is not clean |
-| The Pages site (public once released) | the built site and the numbers file | anything before step 17: the Pages workflow runs by `workflow_dispatch` only until release; earlier previews go over the tailnet |
+| The Pages site (public once released) | the built site and the numbers file | anything before step 17: the Pages workflow ran by `workflow_dispatch` only until release, and since then also on a merge to main that changes the site or the bar files; earlier previews go over the tailnet |
 | Hosts the adapters declare (GitHub, optionally registries) | repository and package names, a secret to its own host | any below-threshold value, any planning or session text |
 | `test/fixtures/` (public once released) | recorded public responses | anything fetched with the maintainer's token, private repository text, third-party logins beyond those already public; the leak gate scans this folder |
 | The store branch (public for a public repository) | shown metrics, floors, labels, flip dates, source statuses | below-threshold values |
