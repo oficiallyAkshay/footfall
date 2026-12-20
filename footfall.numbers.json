@@ -1,11 +1,10 @@
 {
   "version": "1.1",
-  "generated": "2026-12-19",
+  "generated": "2026-12-20",
   "footfall_config": "1.1",
   "sources": {
     "github": {
-      "status": "partial",
-      "code": "RATE_LIMITED"
+      "status": "ok"
     },
     "clonometer": {
       "status": "ok"
@@ -13,33 +12,33 @@
   },
   "metrics": {
     "github.clones": {
-      "display": "857",
+      "display": "870",
       "label": "github.clones",
       "kind": "count",
       "exact": true,
-      "as_of": "2026-12-19",
+      "as_of": "2026-12-20",
       "stale_after_days": 7,
       "bound": "exact",
       "owner_excluded": false,
       "source": "github"
     },
     "clonometer.unique_cloners": {
-      "display": "251",
+      "display": "254",
       "label": "clonometer.unique_cloners",
       "kind": "count",
       "exact": true,
-      "as_of": "2026-12-19",
+      "as_of": "2026-12-20",
       "stale_after_days": 7,
       "bound": "exact",
       "owner_excluded": false,
       "source": "clonometer"
     },
     "clonometer.clones_7d": {
-      "display": "80",
+      "display": "85",
       "label": "clonometer.clones_7d",
       "kind": "count",
       "exact": true,
-      "as_of": "2026-12-19",
+      "as_of": "2026-12-20",
       "stale_after_days": 7,
       "bound": "exact",
       "owner_excluded": false,
@@ -47,11 +46,11 @@
       "hidden": true
     },
     "clonometer.clones_total": {
-      "display": "857",
+      "display": "870",
       "label": "clonometer.clones_total",
       "kind": "count",
       "exact": true,
-      "as_of": "2026-12-19",
+      "as_of": "2026-12-20",
       "stale_after_days": 7,
       "bound": "exact",
       "owner_excluded": false,
@@ -59,11 +58,11 @@
       "hidden": true
     },
     "github.last_commit": {
-      "display": "2026-12-18",
+      "display": "2026-12-20",
       "label": "github.last_commit",
       "kind": "label",
       "exact": true,
-      "as_of": "2026-12-18",
+      "as_of": "2026-12-20",
       "stale_after_days": 7,
       "bound": "exact",
       "owner_excluded": false,
@@ -75,7 +74,7 @@
       "label": "github.licence",
       "kind": "label",
       "exact": true,
-      "as_of": "2026-12-18",
+      "as_of": "2026-12-20",
       "stale_after_days": 7,
       "bound": "exact",
       "owner_excluded": false,
@@ -87,7 +86,7 @@
       "label": "github.version",
       "kind": "label",
       "exact": true,
-      "as_of": "2026-12-18",
+      "as_of": "2026-12-20",
       "stale_after_days": 7,
       "bound": "exact",
       "owner_excluded": false,
@@ -99,9 +98,53 @@
       "label": "github.references",
       "kind": "count",
       "exact": false,
-      "as_of": "2026-12-19",
+      "as_of": "2026-12-20",
       "stale_after_days": 7,
       "bound": "lower",
+      "owner_excluded": true,
+      "source": "github"
+    },
+    "github.stars": {
+      "display": "< 50",
+      "label": "github.stars",
+      "kind": "count",
+      "exact": false,
+      "as_of": "2026-12-20",
+      "stale_after_days": 7,
+      "bound": "exact",
+      "owner_excluded": false,
+      "source": "github"
+    },
+    "github.forks": {
+      "display": "< 10",
+      "label": "github.forks",
+      "kind": "count",
+      "exact": false,
+      "as_of": "2026-12-20",
+      "stale_after_days": 7,
+      "bound": "exact",
+      "owner_excluded": true,
+      "source": "github"
+    },
+    "github.watchers": {
+      "display": "< 10",
+      "label": "github.watchers",
+      "kind": "count",
+      "exact": false,
+      "as_of": "2026-12-20",
+      "stale_after_days": 7,
+      "bound": "exact",
+      "owner_excluded": false,
+      "source": "github"
+    },
+    "github.contributors": {
+      "display": "< 5",
+      "label": "github.contributors",
+      "kind": "count",
+      "exact": false,
+      "as_of": "2026-12-20",
+      "stale_after_days": 7,
+      "bound": "exact",
       "owner_excluded": true,
       "source": "github"
     },
@@ -110,7 +153,7 @@
       "label": "github.page_views",
       "kind": "count",
       "exact": false,
-      "as_of": "2026-12-19",
+      "as_of": "2026-12-20",
       "stale_after_days": 7,
       "bound": "exact",
       "owner_excluded": false,
@@ -121,7 +164,18 @@
       "label": "github.unique_visitors",
       "kind": "count",
       "exact": false,
-      "as_of": "2026-12-19",
+      "as_of": "2026-12-20",
+      "stale_after_days": 7,
+      "bound": "exact",
+      "owner_excluded": false,
+      "source": "github"
+    },
+    "github.releases": {
+      "display": "< 10",
+      "label": "github.releases",
+      "kind": "count",
+      "exact": false,
+      "as_of": "2026-12-20",
       "stale_after_days": 7,
       "bound": "exact",
       "owner_excluded": false,
