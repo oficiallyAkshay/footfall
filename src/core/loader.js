@@ -2,12 +2,10 @@
 
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { AdapterError, BUILT_IN, KINDS, METRIC_NAME, checkVersion } from './contract.js';
+import { AdapterError, BUILT_IN, DEFAULT_STORE_BRANCH, KINDS, METRIC_NAME, REPO_PATTERN, checkVersion, isWholeNumber } from './contract.js';
 import { SHAPES } from '../presets/index.js';
 
-const REPO = /^[\w.-]+\/[\w.-]+$/;
 const METRIC = /^[\w.-]+$/;
-const posInt = (v) => Number.isInteger(v) && v >= 1;
 
 const bad = (message) => new AdapterError('CONFIG_INVALID', message);
 
@@ -15,7 +13,7 @@ const bad = (message) => new AdapterError('CONFIG_INVALID', message);
 export function loadConfig(raw, { branch } = {}) {
   if (!raw || typeof raw !== 'object') throw bad('config is not an object');
   if (!checkVersion(raw.version)) throw bad('config version is missing, unreadable or of another major');
-  if (!REPO.test(raw.repository ?? '')) throw bad('repository must be owner/name');
+  if (!REPO_PATTERN.test(raw.repository ?? '')) throw bad('repository must be owner/name');
   const owners = raw.owner_accounts ?? [raw.repository.split('/')[0]];
   if (!Array.isArray(owners) || owners.some((o) => typeof o !== 'string')) throw bad('owner_accounts must be a list of names');
   if (raw.shape !== undefined && !SHAPES.includes(raw.shape)) throw bad(`shape must be one of ${SHAPES.join(', ')}`);
@@ -30,7 +28,7 @@ export function loadConfig(raw, { branch } = {}) {
     order,
     repository: raw.repository,
     owner_accounts: owners,
-    store_branch: branch ?? raw.store_branch ?? 'footfall',
+    store_branch: branch ?? raw.store_branch ?? DEFAULT_STORE_BRANCH,
     clonometer_branch: raw.clonometer_branch ?? 'badges',
     clonometer_file: raw.clonometer_file ?? 'clones.json',
     sources: raw.sources,
@@ -56,7 +54,7 @@ export function loadConfig(raw, { branch } = {}) {
   }
   for (const [name, m] of Object.entries(config.metrics)) {
     if (m.label !== undefined && !(typeof m.label === 'string' && m.label)) throw bad(`metric ${name}: label must be a non-empty string`);
-    for (const key of ['show_at', 'stale_after_days']) if (m[key] !== undefined && !posInt(m[key])) throw bad(`metric ${name}: ${key} must be a whole number of 1 or more`);
+    for (const key of ['show_at', 'stale_after_days']) if (m[key] !== undefined && !isWholeNumber(m[key])) throw bad(`metric ${name}: ${key} must be a whole number of 1 or more`);
   }
   return config;
 }

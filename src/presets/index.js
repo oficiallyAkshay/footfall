@@ -3,6 +3,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { HIDEABLE, isFloor } from '../core/contract.js';
 import { createFileReader } from '../core/files.js';
 
 export const SHAPES = Object.freeze(['library', 'skill', 'github-action', 'prompt-pack', 'template', 'cli', 'custom']);
@@ -113,10 +114,10 @@ export function arrange({ shape = 'custom', order = [], sources = [] }) {
   const adapters = new Map(sources.map((s) => [s.id, s.adapter]));
   const known = new Set(listed(shape));
   return {
-    hidden: (metric, source) => shape !== 'custom' && !known.has(metric) && ['github', 'clonometer', 'ecosystems'].includes(adapters.get(source)),
+    hidden: (metric, source) => shape !== 'custom' && !known.has(metric) && HIDEABLE.includes(adapters.get(source)),
     // Real numbers (and labels) first, then floors; each part in the display order, then by name.
     compare([a, x], [b, y]) {
-      const floor = (e) => Number(e.kind !== 'label' && e.display.startsWith('< '));
+      const floor = (e) => Number(e.kind !== 'label' && isFloor(e.display));
       const rank = (name) => (ranked.includes(name) ? ranked.indexOf(name) : ranked.length);
       return floor(x) - floor(y) || rank(a) - rank(b) || (a < b ? -1 : 1);
     },

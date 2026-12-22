@@ -6,13 +6,11 @@
 // and again only after a refused push. A push that is not a fast-forward is retried once on the new tip; any other refusal,
 // or a second one, fails the write (exit 3) with the first line git gave as the reason.
 
-import { AdapterError, STATE_VERSION, checkVersion } from '../core/contract.js';
+import { AdapterError, DEFAULT_STORE_BRANCH, NUMBERS_FILE, STATE_VERSION, checkVersion } from '../core/contract.js';
 import { buildNumbers, emptiedSources, parseNumbers, parseState } from './build.js';
 import { git as realGit } from './git.js';
 
-export const NUMBERS_FILE = 'footfall.numbers.json';
 export const STATE_FILE = 'footfall.state.json';
-export const DEFAULT_BRANCH = 'footfall';
 const BOT = 'footfall';
 const IDENTITY = { GIT_AUTHOR_NAME: BOT, GIT_AUTHOR_EMAIL: `${BOT}@users.noreply.github.com`, GIT_COMMITTER_NAME: BOT, GIT_COMMITTER_EMAIL: `${BOT}@users.noreply.github.com` };
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
@@ -67,13 +65,13 @@ export function createWriter({ dir, git = realGit }) {
 
   return {
     // The previous State, or null on a first run. A State that cannot be read comes back without a version, so the run halts.
-    async readState(branch = DEFAULT_BRANCH) {
+    async readState(branch = DEFAULT_STORE_BRANCH) {
       const text = await file(await tip(branch, true), STATE_FILE);
       return text === null ? null : parseState(text);
     },
 
     // The previous numbers file, or null when none can be read. `run` uses it to tell a first run from a later one.
-    async readNumbers(branch = DEFAULT_BRANCH) {
+    async readNumbers(branch = DEFAULT_STORE_BRANCH) {
       return parseNumbers(await file(await tip(branch), NUMBERS_FILE));
     },
 
@@ -91,7 +89,7 @@ export function createWriter({ dir, git = realGit }) {
     },
 
     // Deletes the flip key of one metric. The next run drops its entry while the value is under its threshold.
-    async forgetFlip(metric, { branch = DEFAULT_BRANCH } = {}) {
+    async forgetFlip(metric, { branch = DEFAULT_STORE_BRANCH } = {}) {
       const text = await file(await tip(branch, true), STATE_FILE);
       if (text === null) return { changed: false };
       const state = parseState(text);
@@ -104,7 +102,7 @@ export function createWriter({ dir, git = realGit }) {
     },
 
     // Replaces an unreadable or wrong State with an empty one. The numbers file stays, so the next run uses the two-run rule while that file is readable.
-    async resetState({ branch = DEFAULT_BRANCH } = {}) {
+    async resetState({ branch = DEFAULT_STORE_BRANCH } = {}) {
       await tip(branch, true);
       await commit(branch, async () => ({ [STATE_FILE]: json({ version: STATE_VERSION, flips: {} }) }), 'Footfall: reset State');
     },

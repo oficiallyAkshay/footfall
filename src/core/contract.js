@@ -29,6 +29,19 @@ export function defaultLabel(metric) {
 // The State file version: `run` writes it and the writer's resetState writes it.
 export const STATE_VERSION = '1.0';
 export const BUILT_IN = Object.freeze(['github', 'clonometer', 'json', 'ecosystems']);
+// The built-in adapters whose metrics a shape may hide: every one but `json`, whose metric is the maker's own.
+export const HIDEABLE = Object.freeze(BUILT_IN.filter((id) => id !== 'json'));
+// The store branch a config, the widget and the totals script use when they name none.
+export const DEFAULT_STORE_BRANCH = 'footfall';
+// The numbers file on the store branch: the writer writes it, the widget and the totals script read it.
+export const NUMBERS_FILE = 'footfall.numbers.json';
+// A repository as `owner/name`, in the config and the totals config.
+export const REPO_PATTERN = /^[\w.-]+\/[\w.-]+$/;
+// A threshold, a stale age: a whole number of 1 or more.
+export const isWholeNumber = (v) => Number.isInteger(v) && v >= 1;
+// The floor text of a count under its threshold, and the test that a display is one.
+export const floorText = (showAt) => `< ${showAt}`;
+export const isFloor = (display) => display.startsWith('< ');
 
 // `log` is info for a code that leaves the run green and error for every other; `scope` is run for the codes that end the
 // whole run (exit 1, 2, 3) and source for the codes that end one source only (exit 0 and 4).

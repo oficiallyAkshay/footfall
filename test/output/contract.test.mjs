@@ -50,13 +50,19 @@ test('every built-in metric has a plain default label, with no dot or underscore
   assert.equal(defaultLabel('custom.weekly_signups'), 'Weekly signups');
 });
 
-test('each default is defined one time: STATE_VERSION and the default thresholds live only in contract.js', () => {
+test('each default is defined one time: STATE_VERSION, the thresholds, the store branch, the numbers file, the floor text, the repository pattern, the whole-number check and the adapter list live only in contract.js', () => {
   const src = new URL('../../src/', import.meta.url);
   const files = fs.readdirSync(src, { recursive: true }).filter((f) => /\.(js|json)$/.test(f) && f !== 'core/contract.js');
   for (const f of files) {
     const text = fs.readFileSync(new URL(f, src), 'utf8');
     assert.doesNotMatch(text, /\bconst STATE_VERSION\s*=/, `${f} defines its own STATE_VERSION`);
     assert.doesNotMatch(text, /"show_at"\s*:\s*\{/, `${f} repeats the default thresholds`);
+    assert.doesNotMatch(text, /(\?\?|branch\w*\s*=)\s*'footfall'/i, `${f} spells the default store branch`);
+    assert.doesNotMatch(text, /footfall\.numbers\.json/, `${f} spells the numbers file name`);
+    assert.doesNotMatch(text, /`< \$\{|startsWith\('< '\)/, `${f} writes or reads the floor text`);
+    assert.doesNotMatch(text, /\[\\w\.-\]\+\\\/\[\\w\.-\]\+/, `${f} has its own repository pattern`);
+    assert.doesNotMatch(text, /Number\.isInteger\(v\) && v >= 1/, `${f} has its own whole-number check`);
+    assert.doesNotMatch(text, /\['github', 'clonometer'/, `${f} keeps its own adapter list`);
   }
   assert.equal(STATE_VERSION, '1.0');
 });

@@ -129,7 +129,7 @@ The Pages workflow (`.github/workflows/pages.yml`, once a week, on each deploy a
 
 Collecting shape: until a run has written the file, the committed file holds `version`, `generated` (the date the file was made) and, for each total, `label`, `window` and `rule` only: no `display`, `exact` or `value`. A reader treats a file in which no total has a `value` as collecting and shows no figure. The wall in `site/index.html` then shows "collecting", and shows the `generated` date in both cases.
 
-Config keys: `version`, `repositories` (unique `owner/name` list), `store_branch` (default `footfall`) and `thresholds`, one key per floor total, each a whole number of 1 or more: `contributors` 5, `watchers` 10, `page_views` 50, `stars` 50, `referenced_by` 10 (the defaults).
+Config keys: `version`, `repositories` (unique `owner/name` list), `store_branch` (default `footfall`) and `thresholds`, one key per floor total, each a whole number of 1 or more: `contributors` 5, `watchers` 10, `page_views` 50, `stars` 50, `referenced_by` 10 (the defaults). A key left out takes its default, so the shipped config holds none.
 
 | Rule | Detail |
 |---|---|
