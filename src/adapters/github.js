@@ -10,7 +10,11 @@ const API = 'https://api.github.com';
 const PAGE_LIMIT = 10;
 const SEARCH_PAUSE_MS = 65000;
 
-async function pages(ctx, path, opts) {
+// The token goes on every call when one is set: anonymous calls share 60 an hour with every job on the runner's address.
+const auth = (ctx) => (ctx.secrets.token ? { secret: 'token' } : undefined);
+
+async function pages(ctx, path) {
+  const opts = auth(ctx);
   const all = [];
   for (let page = 1; page <= PAGE_LIMIT; page++) {
     const batch = await ctx.http.getJson(`${API}${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`, opts);
@@ -21,14 +25,29 @@ async function pages(ctx, path, opts) {
 }
 
 async function repository(ctx) {
-  const r = await ctx.http.getJson(`${API}/repos/${ctx.repository}`);
+  const r = await ctx.http.getJson(`${API}/repos/${ctx.repository}`, auth(ctx));
   const out = [
     observe('github.stars', r.stargazers_count, 'count', ctx),
     observe('github.watchers', r.subscribers_count, 'count', ctx),
-    observe('github.last_commit', String(r.pushed_at).slice(0, 10), 'label', ctx),
   ];
   if (r.license?.spdx_id) out.push(observe('github.licence', r.license.spdx_id, 'label', ctx));
   return { out, forksCount: r.forks_count };
+}
+
+// The last commit comes from the default branch: pushed_at moves on a push to any branch, the store branch included.
+async function lastCommit(ctx) {
+  let list;
+  try {
+    list = await ctx.http.getJson(`${API}/repos/${ctx.repository}/commits?per_page=1`, auth(ctx));
+  } catch (e) {
+    // GitHub answers 409 for a repository with no commits; that loses the last commit only.
+    if (e.code === 'BAD_RESPONSE' && /status 409 /.test(e.message)) throw new AdapterError('NOT_FOUND', 'the repository has no commits');
+    throw e;
+  }
+  if (Array.isArray(list) && list.length === 0) throw new AdapterError('NOT_FOUND', 'the default branch has no commits');
+  const date = list?.[0]?.commit?.committer?.date;
+  if (typeof date !== 'string') throw new AdapterError('BAD_RESPONSE', 'the last commit carries no date');
+  return { out: [observe('github.last_commit', date.slice(0, 10), 'label', ctx)] };
 }
 
 async function releases(ctx) {
@@ -60,7 +79,7 @@ async function contributors(ctx) {
 async function references(ctx) {
   const q = encodeURIComponent(`"${ctx.repository}" path:.github/workflows`);
   const url = `${API}/search/code?q=${q}&per_page=100`;
-  const opts = ctx.secrets.token ? { secret: 'token' } : undefined;
+  const opts = auth(ctx);
   let res;
   try {
     try {
@@ -114,6 +133,7 @@ export default {
     };
     const repo = await group(() => repository(ctx));
     if (repo) await group(() => forks(ctx, repo.forksCount));
+    await group(() => lastCommit(ctx));
     await group(() => releases(ctx));
     await group(() => contributors(ctx));
     await group(() => references(ctx));

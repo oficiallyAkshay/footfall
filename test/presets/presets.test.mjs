@@ -42,6 +42,7 @@ const fake = (world = {}) => createFetch((u) => {
   if (u.hostname === 'packages.ecosyste.ms') return world.package ? { body: world.package } : undefined;
   if (u.pathname === '/repos/o/r') return { body: { stargazers_count: world.stars ?? 3, subscribers_count: world.watchers ?? 1, forks_count: 0, pushed_at: '2026-11-01T00:00:00Z' } };
   if (u.pathname === '/repos/o/r/releases') return { body: world.releases ?? [] };
+  if (u.pathname === '/repos/o/r/commits') return { body: [{ commit: { committer: { date: '2026-11-01T00:00:00Z' } } }] };
   if (u.pathname === '/search/code') return { body: { items: [] } };
   return { body: [] };
 });
