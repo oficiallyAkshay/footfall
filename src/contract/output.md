@@ -225,9 +225,9 @@ A source-level code gives exit 0 or 4 only when at least one source returned an 
 | the flip rules and the keep rule | Stable |
 | exit codes 0 to 4, the error-code rows and the result-status rows | Stable |
 | the repair functions `forgetFlip` and `resetState` (consumers: the Action input `repair` and a library caller) | Stable |
-| the store operations `readState`, `readNumbers`, `write` and the types `State`, `NumbersFile`, `WriteInput`, `Status`, `Entry`, `RunResult` (each has one consumer, `run` or the Action) | Experimental until the first release, then Stable; a change before the release needs no bump |
+| the store operations `readState`, `readNumbers`, `write` and the types `State`, `NumbersFile`, `WriteInput`, `Status`, `Entry`, `RunResult` (each has one consumer, `run` or the Action) | Stable |
 | the Action inputs `config`, `branch`, `repair` | Stable |
-| `run`, `createWriter`, `render`, `footer`, `mount`, `collectTotals` and `main` as library entry points | Experimental until the first release, then Stable; a change before the release needs no bump |
-| the default `show_at` values, the contributors count and the totals file | Experimental until the first release, then Stable; a change before the release needs no bump |
+| `run`, `createWriter`, `render`, `footer`, `mount`, `collectTotals` and `main` as library entry points | Stable |
+| the default `show_at` values, the contributors count and the totals file | Stable |
 
 The freeze rule is the one in `adapter.md`: one freeze covers both documents. After it, a change to a Stable member bumps its version and runs the contract-lock review again on this document, and an unknown major is skipped or halts.

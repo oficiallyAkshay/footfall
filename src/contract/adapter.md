@@ -219,13 +219,13 @@ A `count` under `show_at` becomes the floor `< N`, with no value. A zero is the 
 | Member | Mark |
 |---|---|
 | config file `footfall.config.json` and its schema, the `shape` names included | Stable |
-| the preset files, their format and the shape detection rules (consumers: `run` and the writer) | Experimental until the first release, then Stable; a change before the release needs no bump |
+| the preset files, their format and the shape detection rules (consumers: `run` and the writer) | Stable |
 | exit codes 0 to 4 and their order | Stable |
 | kinds `count` and `label` | Stable |
 | the version format `major.minor` | Stable |
 | the store branch name and the Action input `branch` that overrides it | Stable |
 | adapter file, context, typed operations, observation fields, result statuses and the error table | Stable |
-| the `auth` member of a secret declaration (version 1: `'bearer'` only) | Experimental until the first release, then Stable; a change before the release needs no bump |
+| the `auth` member of a secret declaration (version 1: `'bearer'` only) | Stable |
 
 The freeze rule: one freeze covers this document and `output.md` together, and it passes when the contract-lock review finds no major in either. Before the freeze each document changes in its own ticket. After it, a change to a Stable member bumps its version and runs the review again on the changed document, and an unknown major is skipped or halts: no two majors are supported side by side. The version bumped is the contract version at the top of the changed document, and also the version field of a file whose keys or key meanings change. Before the first release the bump is a minor one, a new default or a new refusal included. A new error code is a minor change: the `code` in the numbers file is information only, and a reader ignores a code it does not know.
 
