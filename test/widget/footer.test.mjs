@@ -1,7 +1,7 @@
-// The footer shape's pure function: the four fields, their floors, the credit switch and the escaping.
+// The footer shape's pure function: the four fields, the could-not-load line, the credit switch and the escaping.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { footer, FLOORS } from '../../src/widget/footer.js';
+import { footer } from '../../src/widget/footer.js';
 
 const entry = (display, over = {}) => ({ display, label: 'x', kind: 'count', as_of: '2026-11-02', stale_after_days: 7, ...over });
 const doc = (metrics, version = '1.0') => ({ version, generated: '2026-11-02', footfall_config: '1.0', sources: {}, metrics });
@@ -27,19 +27,23 @@ test('the footer draws its four fields from clones_total, page_views, forks and 
   assert.match(html, /^<style>.*\.footfall-footer.*--k-ink.*@media \(max-width:760px\).*<\/style><div class="footfall-footer">/s);
 });
 
-test('the footer shows the fixed floor for a missing, stale or unshowable metric', () => {
-  const html = footer(doc({ 'github.page_views': entry('640'), 'github.forks': entry('12', { as_of: '2026-10-01' }), 'github.stars': entry(undefined) }), TODAY, { repo: 'o/r' });
-  assert.equal(field(html, 'Clones'), '&lt; 50');
+test('the footer shows a floor only when the file gives it, and leaves out a missing, stale or unshowable metric', () => {
+  const html = footer(doc({ 'clonometer.clones_total': entry('< 50'), 'github.page_views': entry('640'), 'github.forks': entry('12', { as_of: '2026-10-01' }), 'github.stars': entry(undefined) }), TODAY, { repo: 'o/r' });
+  assert.equal(field(html, 'Clones'), '&lt; 50', 'the floor the file gives');
   assert.equal(field(html, 'Views'), '640');
-  assert.equal(field(html, 'Forks'), '&lt; 3', 'a stale metric falls back');
-  assert.equal(stars(html), '&lt; 50', 'a metric with no display falls back');
+  assert.equal(field(html, 'Forks'), undefined, 'a stale metric is left out');
+  assert.equal(stars(html), undefined, 'a metric with no display shows no star count');
+  assert.match(html, /<a class="k-star" href="https:\/\/github\.com\/o\/r">/);
+  assert.doesNotMatch(footer(doc({}), TODAY), /&lt; |could not load/, 'a readable file with no metric shows no floor and no error');
 });
 
-test('the footer shows every floor for an unreadable file, never an empty footer', () => {
-  assert.deepEqual(FLOORS, { clones: '< 50', views: '< 50', forks: '< 3', stars: '< 50' });
+test('the footer shows "could not load" for an unreadable file, with no number and no star count', () => {
   for (const bad of [null, undefined, 'text', {}, doc(FULL.metrics, '2.0'), { version: '1.0', metrics: null }]) {
     const html = footer(bad, TODAY, { name: 'Example', repo: 'o/r' });
-    assert.deepEqual([field(html, 'Clones'), field(html, 'Views'), field(html, 'Forks'), stars(html)], ['&lt; 50', '&lt; 50', '&lt; 3', '&lt; 50'], JSON.stringify(bad));
+    assert.match(html, /Numbers: could not load/, JSON.stringify(bad));
+    assert.doesNotMatch(html, /&lt; |<dd>|<em>/, JSON.stringify(bad));
+    assert.match(html, /<span class="k-n">Example<\/span>/);
+    assert.match(html, /<a class="k-star" href="https:\/\/github\.com\/o\/r">.*Star on GitHub<\/span><\/a>/s);
   }
 });
 

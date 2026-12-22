@@ -8,7 +8,7 @@ import { footer } from './footer.js';
 
 // Also: data-theme (light, dark or custom; none follows the page's colour scheme) and data-show-date (any value prints the dates).
 // data-shape="footer" draws the footer instead, with data-name (the product name) and data-credit="off" (no credit link);
-// the footer draws its fixed floors when the file cannot be read, where the strip shows nothing.
+// the footer says "Numbers: could not load" when the file cannot be read, where the strip shows nothing.
 export async function mount(doc, fetchFn, today) {
   await Promise.all([...doc.querySelectorAll('[data-footfall]')].map((el) => draw(el, fetchFn, today)));
 }
