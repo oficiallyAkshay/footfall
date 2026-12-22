@@ -1,13 +1,13 @@
 // The footer shape's pure part: the numbers file (or null when it could not be read) in, an HTML string out.
 // The approved family footer: the product name, Clones all-time, Views, Forks, a star button and a small "Powered by Footfall" credit.
-// Each field shows its metric's display while it is fresh (the bar's rule), else its fixed floor, so the footer is never empty.
+// Each field shows its metric's display while it is fresh (the bar's rule), a floor only when the file gives one; a missing or stale field is left out.
+// When the file cannot be read, the numbers give way to one line, "Numbers: could not load", and the star button shows no count.
 // Colours and type come from the page through --k-ink, --k-mute, --k-line, --k-panel and --k-font. Everything it prints is escaped.
 
 import { checkVersion } from '../core/contract.js';
 import { isFresh } from '../core/flip.js';
 import { escape } from './render.js';
 
-export const FLOORS = Object.freeze({ clones: '< 50', views: '< 50', forks: '< 3', stars: '< 50' });
 // Clones is the all-time Clonometer count; github.clones is a 14-day count and is never used here.
 const SOURCES = { clones: 'clonometer.clones_total', views: 'github.page_views', forks: 'github.forks', stars: 'github.stars' };
 const SITE = 'https://oficiallyakshay.github.io/footfall/';
@@ -29,6 +29,7 @@ const CSS = [
   '.footfall-footer .k-l{font-size:12px;color:var(--k-mute)}',
   '.footfall-footer .k-nums{display:flex;gap:32px;margin:0;flex:1}',
   '.footfall-footer .k-nums div{display:flex;flex-direction:column-reverse}',
+  '.footfall-footer p.k-nums{font-size:12px;color:var(--k-mute)}',
   '.footfall-footer dt{font-size:12px;color:var(--k-mute)}',
   '.footfall-footer dd{margin:0;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}',
   '.footfall-footer .k-end{display:flex;flex-direction:column;align-items:flex-end;gap:8px}',
@@ -47,17 +48,21 @@ const CSS = [
 // options.name: the product name. options.repo: owner/name, the star button's GitHub link (none: no link).
 // options.credit: false drops the "Powered by Footfall" link; it shows by default.
 export function footer(numbers, today, { name = '', repo, credit = true } = {}) {
-  const metrics = checkVersion(numbers?.version) && numbers.metrics && typeof numbers.metrics === 'object' ? numbers.metrics : {};
+  const read = checkVersion(numbers?.version) && numbers.metrics && typeof numbers.metrics === 'object';
   const n = {};
   for (const [field, metric] of Object.entries(SOURCES)) {
-    const m = metrics[metric];
-    n[field] = escape(m && typeof m.display === 'string' && isFresh(m.as_of, m.stale_after_days, today) ? m.display : FLOORS[field]);
+    const m = read ? numbers.metrics[metric] : undefined;
+    if (m && typeof m.display === 'string' && isFresh(m.as_of, m.stale_after_days, today)) n[field] = escape(m.display);
   }
-  const num = (word, value) => `<div><dt>${word}</dt><dd>${value}</dd></div>`;
+  const num = (word, value) => (value === undefined ? '' : `<div><dt>${word}</dt><dd>${value}</dd></div>`);
+  const nums = read
+    ? `<dl class="k-nums">${num('Clones', n.clones)}${num('Views', n.views)}${num('Forks', n.forks)}</dl>`
+    : '<p class="k-nums">Numbers: could not load</p>';
+  const count = n.stars === undefined ? '' : `<em>${STAR}${n.stars}</em>`;
   const href = repo ? ` href="https://github.com/${escape(repo)}"` : '';
   const pow = credit ? `<a class="k-pow" href="${SITE}">Powered by ${WORDMARK}</a>` : '';
   return `<style>${CSS}</style><div class="footfall-footer">` +
     `<div class="k-who"><span class="k-n">${escape(name)}</span><span class="k-l">Free and open source</span></div>` +
-    `<dl class="k-nums">${num('Clones', n.clones)}${num('Views', n.views)}${num('Forks', n.forks)}</dl>` +
-    `<div class="k-end"><a class="k-star"${href}>${GH}<span>Star on GitHub</span><em>${STAR}${n.stars}</em></a>${pow}</div></div>`;
+    nums +
+    `<div class="k-end"><a class="k-star"${href}>${GH}<span>Star on GitHub</span>${count}</a>${pow}</div></div>`;
 }
