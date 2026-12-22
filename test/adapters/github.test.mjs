@@ -14,6 +14,7 @@ const routes = (over = {}) => (u) => {
   const r = {
     '/': { body: repo },
     '/releases': { body: releases },
+    '/commits': { body: [{ sha: 'c0ffee', commit: { committer: { date: '2026-10-30T09:00:00Z' } } }] },
     '/forks': { body: fixture('forks.json') },
     '/contributors': { body: [{ login: 'oficiallyAkshay' }, { login: 'someone' }, { login: 'someone-else' }] },
     '/traffic/clones': { body: { count: 527, uniques: 226 } },
@@ -80,13 +81,40 @@ test('aggregate observations carry owner_excluded false', async () => {
   for (const m of ['stars', 'watchers', 'releases', 'clones', 'page_views', 'unique_visitors', 'version', 'licence', 'last_commit']) assert.equal(by[`github.${m}`].owner_excluded, false, m);
 });
 
-test('traffic metrics need the token, and the token goes only on the traffic and search calls', async () => {
+test('traffic metrics need the token', async () => {
   const none = await collect();
   assert.equal(none.by['github.clones'], undefined);
+  assert.ok(none.fetch.calls.every((c) => !c.headers.authorization), 'no token, no header');
   const withToken = await collect({ env: { T: 'tok-1' }, secrets: { token: 'T' } });
   assert.equal(withToken.by['github.clones'].display, '527');
-  const authorised = withToken.fetch.calls.filter((c) => c.headers.authorization).map((c) => new URL(c.url).pathname);
-  assert.deepEqual(authorised.sort(), [`${P}/traffic/clones`, `${P}/traffic/views`, '/search/code']);
+});
+
+test('with a token set, every call carries it, so an anonymous rate limit loses no metric', async () => {
+  const limited = { status: 403, headers: { 'x-ratelimit-remaining': '0' }, body: {} };
+  const fetch = createFetch((u, init) => (init.headers?.authorization ? routes()(u) : limited));
+  const r = await run({ config: { version: '1.0', repository: REPO, owner_accounts: ['oficiallyAkshay'], sources: [{ id: 'gh', adapter: 'github', secrets: { token: 'T' } }] }, writer: createStubWriter(), fetch, today: '2026-11-02', env: { T: 'tok' }, sleep: async () => {} });
+  assert.ok(fetch.calls.length > 0);
+  const bare = fetch.calls.filter((c) => !c.headers.authorization).map((c) => new URL(c.url).pathname);
+  assert.deepEqual(bare, [], 'calls made with no token');
+  assert.deepEqual([r.statuses[0].status, r.statuses[0].code], ['ok', undefined]);
+  const metrics = new Set(r.entries.map((e) => e.metric));
+  for (const m of ['stars', 'forks', 'watchers', 'contributors', 'releases', 'last_commit', 'clones']) assert.ok(metrics.has(`github.${m}`), m);
+});
+
+test('the last commit is the newest commit of the default branch, not pushed_at', async () => {
+  const pushed = { ...repo, pushed_at: '2026-11-02T23:08:34Z' };
+  const { by, fetch } = await collect({ over: { '/': { body: pushed }, '/commits': { body: [{ commit: { committer: { date: '2026-10-21T08:00:00Z' } } }] } } });
+  assert.equal(by['github.last_commit'].display, '2026-10-21');
+  const call = fetch.calls.find((c) => new URL(c.url).pathname === `${P}/commits`);
+  assert.equal(new URL(call.url).searchParams.get('sha'), null, 'no branch named: GitHub reads the default branch');
+  assert.equal(new URL(call.url).searchParams.get('per_page'), '1');
+});
+
+test('a repository with no commits loses only the last commit', async () => {
+  const { by, status } = await collect({ over: { '/commits': { status: 409, body: {} } } });
+  assert.deepEqual([status.status, status.code], ['partial', 'NOT_FOUND']);
+  assert.equal(by['github.last_commit'], undefined);
+  assert.ok(by['github.stars']);
 });
 
 test('traffic values pass the flip rule', async () => {
@@ -154,7 +182,7 @@ test('a missing repository payload makes the source partial and skips forks', as
 
 test('a source with every call refused softly is skipped', async () => {
   const gone = { status: 404, body: {} };
-  const { status } = await collect({ over: { '/': gone, '/releases': gone, '/contributors': gone, search: gone } });
+  const { status } = await collect({ over: { '/': gone, '/commits': gone, '/releases': gone, '/contributors': gone, search: gone } });
   assert.deepEqual([status.status, status.code, status.hard], ['skipped', 'NOT_FOUND', false]);
 });
 
