@@ -1,6 +1,6 @@
 # Deploys the static folder site/, with the bar files copied in from src/, to GitHub Pages. The release workflow starts it
 # after each release (a release made with GITHUB_TOKEN starts no workflow by its event), a merge to main that changes
-# the site or the bar files starts it, or run it by hand.
+# the site, the bar files or this workflow starts it, or run it by hand.
 # Every step after the checkout is skipped unless site/index.html exists (hashFiles needs the checkout and is not
 # available in a job-level if, so the guard sits on each step). No secret, no publish.
 # Adapted from the package Pages template. Every action is pinned to the full
@@ -16,6 +16,7 @@ on:
       - 'src/core/contract.js'
       - 'src/core/flip.js'
       - 'scripts/site.mjs'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
