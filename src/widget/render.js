@@ -2,7 +2,7 @@
 // It shows floors (in the accent colour) and real numbers, each as a value over its label, hides a metric older than its stale_after_days at view time,
 // and shows nothing for a file of an unknown schema major. Everything it prints is escaped.
 
-import { checkVersion } from '../core/contract.js';
+import { checkVersion, defaultLabel } from '../core/contract.js';
 import { isFresh } from '../core/flip.js';
 import { css } from './themes.js';
 
@@ -17,8 +17,10 @@ export function render(numbers, today, { theme, showDate = false } = {}) {
     .filter(([, m]) => m && typeof m.display === 'string' && !m.hidden && isFresh(m.as_of, m.stale_after_days, today))
     .map(([name, m]) => {
       const floor = m.kind !== 'label' && m.display.startsWith('< ');
+      // A label equal to its metric name is the old default (a file written before the default labels): it shows the plain name too.
+      const label = m.label && m.label !== name ? m.label : defaultLabel(name);
       const date = showDate ? `<time datetime="${escape(m.as_of)}">${escape(m.as_of)}</time>` : '';
-      return `<li${floor ? ' class="floor"' : ''}><strong>${escape(m.display)}</strong><span>${escape(m.label ?? name)}</span>${date}</li>`;
+      return `<li${floor ? ' class="floor"' : ''}><strong>${escape(m.display)}</strong><span>${escape(label)}</span>${date}</li>`;
     });
   return items.length ? `<style>${css(theme)}</style><ul class="footfall">${items.join('')}</ul>` : '';
 }
