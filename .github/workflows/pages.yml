@@ -1,6 +1,9 @@
-# Deploys the static folder site/, with the bar files copied in from src/, to GitHub Pages. The release workflow starts it
-# after each release (a release made with GITHUB_TOKEN starts no workflow by its event), a merge to main that changes
-# the site, the bar files or this workflow starts it, or run it by hand.
+# Deploys the static folder site/, with the bar files copied in from src/ and the totals refreshed, to GitHub Pages.
+# It runs once a week, on Monday after the consumer's daily run, so the totals wall shows new numbers with no pull
+# request. The release workflow starts it after each release (a release made with GITHUB_TOKEN starts no workflow by its
+# event), a merge to main that changes the site, the bar files, the totals or this workflow starts it, or run it by hand.
+# The deployed site/totals.json is the one the totals step writes in this job; the committed file is only its fallback
+# when no listed repository can be read. Nothing is committed or pushed.
 # Every step after the checkout is skipped unless site/index.html exists (hashFiles needs the checkout and is not
 # available in a job-level if, so the guard sits on each step). No secret, no publish.
 # Adapted from the package Pages template. Every action is pinned to the full
@@ -8,6 +11,7 @@
 name: pages
 
 on:
+  schedule: [{cron: "47 4 * * 1"}]
   push:
     branches: [main]
     paths:
@@ -16,6 +20,9 @@ on:
       - 'src/core/contract.js'
       - 'src/core/flip.js'
       - 'scripts/site.mjs'
+      - 'src/totals.js'
+      - 'scripts/totals.mjs'
+      - 'totals.config.json'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -41,6 +48,16 @@ jobs:
       # The bar files come from src/ at deploy; site/ keeps no copy of them.
       - run: node scripts/site.mjs
         if: hashFiles('site/index.html') != ''
+      # Exit 1 with the "unchanged" line in the summary means no listed repository could be read: the committed file
+      # ships and the run stays green. Every other failure, a crash included, turns it red and nothing deploys.
+      - name: Refresh the totals
+        if: hashFiles('site/index.html') != ''
+        run: |
+          set -euo pipefail
+          code=0
+          node scripts/totals.mjs || code=$?
+          if [ "$code" -eq 1 ] && grep -q 'the wall is unchanged' "$GITHUB_STEP_SUMMARY"; then exit 0; fi
+          exit "$code"
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
         if: hashFiles('site/index.html') != ''
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

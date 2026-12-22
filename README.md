@@ -225,7 +225,7 @@ A field shows a floor only when the numbers file gives it. A field whose metric 
 
 The totals script, [scripts/totals.mjs](scripts/totals.mjs), adds the numbers files of the repositories listed in [totals.config.json](totals.config.json) and writes `site/totals.json`. A floor adds zero, and a total under its threshold shows as a floor. Until a run has read a numbers file, the site shows "collecting" and no figure. The rules are in [the output contract](src/contract/output.md).
 
-The totals workflow runs the script once a week, on Monday, and can also be run by hand. A changed file goes to the branch `totals-wall`, never to `main`. Open a pull request from the link in the job summary, and merge it when `ci` passes.
+The Pages workflow runs the script before each deploy: once a week, on Monday, on each merge that changes the site or the totals, and by hand. The site gets the file that run writes, with no pull request; the committed file ships only when no listed repository can be read.
 
 ## Security and limits
 
