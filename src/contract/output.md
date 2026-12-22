@@ -1,6 +1,6 @@
 # Output contract
 
-This document is the output side of Footfall: the numbers file, State, the exit-code table, the store operations and the library entry points. The adapter side and the config schema are in `adapter.md`. Contract version: `1.3`. The version rule is in `adapter.md`: a version field is a string `major.minor`, a higher or lower minor is accepted, unknown fields are ignored, any other major stops that member.
+This document is the output side of Footfall: the numbers file, State, the exit-code table, the store operations and the library entry points. The adapter side and the config schema are in `adapter.md`. Contract version: `1.4`. The version rule is in `adapter.md`: a version field is a string `major.minor`, a higher or lower minor is accepted, unknown fields are ignored, any other major stops that member.
 
 ## Files on the store branch
 

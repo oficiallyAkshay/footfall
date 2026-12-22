@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
@@ -26,5 +27,20 @@ test("no document says the spec marks the Action inputs Experimental", () => {
     const text = read(p);
     assert.doesNotMatch(text, /spec\.md` marks the Action inputs Experimental/, p);
     assert.doesNotMatch(text, /Action inputs[^|\n]*\|\s*Experimental/, p);
+  }
+});
+
+test("the freeze record lists every contract file with its current content id", () => {
+  const listed = new Map();
+  for (const line of read("docs/freeze.md").split("\n")) {
+    const m = line.match(/^\|\s*`(src\/contract\/[^`]+)`\s*\|\s*`([0-9a-f]{40})`\s*\|\s*$/);
+    if (m) listed.set(m[1], m[2]);
+  }
+  const files = readdirSync(join(root, "src", "contract")).map((f) => `src/contract/${f}`).sort();
+  assert.deepEqual([...listed.keys()].sort(), files, "every contract file is listed once in docs/freeze.md");
+  for (const [file, id] of listed) {
+    const body = readFileSync(join(root, file));
+    const blobId = createHash("sha1").update(`blob ${body.length}\0`).update(body).digest("hex");
+    assert.equal(blobId, id, `${file} differs from its id in docs/freeze.md: update the record by the freeze rule in src/contract/adapter.md`);
   }
 });
