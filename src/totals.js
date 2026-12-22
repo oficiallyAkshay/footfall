@@ -14,7 +14,7 @@ const HOST = 'https://raw.githubusercontent.com';
 
 // One row per total: its metric in the numbers file, its label, window and rule. `threshold` is the config key (a floor total).
 export const TOTALS = Object.freeze([
-  { key: 'repositories', label: 'Repositories', window: 'now', rule: 'non-fork public repositories listed in the totals config' },
+  { key: 'repositories', label: 'Repositories', window: 'now', rule: 'repositories read with a fresh count, of {listed} listed in the totals config' },
   { key: 'clones_total', metric: 'clonometer.clones_total', label: 'Clones since tracking began', window: 'from the start of each ledger', rule: "sum of each ledger's total; includes CI and bot clones" },
   { key: 'clones_7d', metric: 'clonometer.clones_7d', label: 'Clones, last 7 days', window: 'last 7 days', rule: "sum of each ledger's last 7 days; includes CI and bot clones" },
   { key: 'unique_cloners', metric: 'clonometer.unique_cloners', label: 'Unique cloners, last 14 days', window: 'last 14 days', rule: 'per-repository sum, not de-duplicated' },
@@ -26,6 +26,9 @@ export const TOTALS = Object.freeze([
   { key: 'stars', metric: 'github.stars', threshold: true, label: 'Stars counted', window: 'now', rule: 'sum of stars; a repository under its own floor adds zero' },
   { key: 'referenced_by', metric: 'github.references', threshold: true, label: 'Referenced by, counted', window: 'now', rule: 'code search hits outside the owner accounts; a lower bound; a repository under its own floor adds zero' },
 ]);
+
+// A rule as the totals file states it: `{listed}` becomes the number of repositories the config lists.
+export const ruleFor = (t, config) => t.rule.replace('{listed}', String(config.repositories.length));
 
 const posInt = (v) => Number.isInteger(v) && v >= 1;
 
@@ -73,7 +76,7 @@ export function sumTotals(files, config, today) {
     const floor = t.threshold ? config.thresholds[t.key] : 0;
     const shown = sum >= floor; // a total with no threshold has floor 0 and always shows
     totals[t.key] = {
-      label: t.label, window: t.window, rule: t.rule,
+      label: t.label, window: t.window, rule: ruleFor(t, config),
       display: shown ? compact(sum) : `< ${floor}`,
       exact: shown && exact,
       ...(shown && { value: sum }),

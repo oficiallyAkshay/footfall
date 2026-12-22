@@ -1,11 +1,11 @@
 {
   "version": "1.0",
-  "generated": "2026-12-10",
+  "generated": "2026-12-22",
   "totals": {
     "repositories": {
       "label": "Repositories",
       "window": "now",
-      "rule": "non-fork public repositories listed in the totals config",
+      "rule": "repositories read with a fresh count, of 9 listed in the totals config",
       "display": "1",
       "exact": true,
       "value": 1
@@ -14,25 +14,25 @@
       "label": "Clones since tracking began",
       "window": "from the start of each ledger",
       "rule": "sum of each ledger's total; includes CI and bot clones",
-      "display": "259",
+      "display": "964",
       "exact": true,
-      "value": 259
+      "value": 964
     },
     "clones_7d": {
       "label": "Clones, last 7 days",
       "window": "last 7 days",
       "rule": "sum of each ledger's last 7 days; includes CI and bot clones",
-      "display": "259",
+      "display": "137",
       "exact": true,
-      "value": 259
+      "value": 137
     },
     "unique_cloners": {
       "label": "Unique cloners, last 14 days",
       "window": "last 14 days",
       "rule": "per-repository sum, not de-duplicated",
-      "display": "46",
+      "display": "276",
       "exact": true,
-      "value": 46
+      "value": 276
     },
     "release_downloads": {
       "label": "Release downloads",
@@ -47,7 +47,7 @@
       "window": "all time",
       "rule": "sum of release counts",
       "display": "0",
-      "exact": false,
+      "exact": true,
       "value": 0
     },
     "contributors": {
