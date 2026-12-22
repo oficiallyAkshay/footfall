@@ -146,3 +146,23 @@ test('the accent choices leave the Tab order unless Your colours is picked, and 
     assert.match(css, new RegExp(`\\.barwrap:has\\(#${id}:focus-visible\\) label\\[for=${id}\\][,{]`));
   }
 });
+
+// The twelve-month example under the matrix.
+test('the timeline example changes stage only when the reader picks one', () => {
+  assert.doesNotMatch(html, /setInterval|name=stage\]/);
+});
+
+test('the four stages share one grid cell, so the section keeps the height of the tallest, and their cards wrap', () => {
+  assert.match(html, /<div class="strips">(<div class="strip s\d" role="group" aria-label="Numbers shown at [^"]+">.*?<\/div><\/div>){4}<\/div>/);
+  assert.match(css, /\.strips\{display:grid\}/);
+  assert.match(css, /\.strip\{display:flex;flex-wrap:wrap;grid-area:1\/1;visibility:hidden;/);
+  assert.match(css, /\.demo:has\(#t1:checked\) \.s1,.*?\{visibility:visible\}/);
+  assert.doesNotMatch(css, /\.strip\{[^}]*(height:|overflow)/);
+});
+
+test('with forced colours on, the picked style, accent and stage are marked with Highlight', () => {
+  const forced = /@media \(forced-colors:active\)\{([\s\S]*?)\n\}/.exec(css)[1];
+  assert.match(forced, /label\[for=th-c\]\{forced-color-adjust:none;background:Highlight;color:HighlightText;text-decoration:underline\}/);
+  assert.match(forced, /label\[for=ac4\]\{outline:3px solid Highlight;outline-offset:2px\}/);
+  assert.match(forced, /label\[for=t4\] \.dot\{forced-color-adjust:none;background:Highlight;border-color:Highlight\}/);
+});
