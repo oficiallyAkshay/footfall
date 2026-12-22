@@ -217,7 +217,7 @@ To hide the credit link, add `data-credit="off"`:
 | Forks | `github.forks` |
 | Star count | `github.stars` |
 
-A field whose metric is missing or stale shows its fixed floor (`< 50`, or `< 3` for Forks). When the numbers file cannot be read, every field shows its floor, so the footer is never empty. The footer takes its colours and type from the page through `--k-ink`, `--k-mute`, `--k-line`, `--k-panel` and `--k-font`.
+A field shows a floor only when the numbers file gives it. A field whose metric is missing or stale is left out. When the numbers file cannot be read, the footer shows `Numbers: could not load`, with no number and no star count. The footer takes its colours and type from the page through `--k-ink`, `--k-mute`, `--k-line`, `--k-panel` and `--k-font`.
 
 `data-shape` is only this widget attribute. It is not the repository shape of `footfall.config.json`.
 

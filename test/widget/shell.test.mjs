@@ -64,17 +64,18 @@ test('the shell shows nothing on an unknown schema, a failed answer or a network
   assert.deepEqual(none.urls, []);
 });
 
-test('data-shape="footer" draws the footer with the real numbers, and the floors when the file cannot be read', async () => {
+test('data-shape="footer" draws the footer with the real numbers, and "could not load" when the file cannot be read', async () => {
   const real = stubDoc({ repo: 'o/r', shape: 'footer', name: 'Example' });
   await mount(real.doc, stubFetch({ version: '1.0', metrics: { 'github.forks': { display: '12', as_of: '2026-11-02', stale_after_days: 7 } } }), '2026-11-02');
   assert.match(real.el.innerHTML, /<div class="footfall-footer">/);
   assert.match(real.el.innerHTML, /<span class="k-n">Example<\/span>/);
   assert.match(real.el.innerHTML, /<dt>Forks<\/dt><dd>12<\/dd>/);
-  assert.match(real.el.innerHTML, /<dt>Clones<\/dt><dd>&lt; 50<\/dd>/);
+  assert.doesNotMatch(real.el.innerHTML, /<dt>Clones<\/dt>/, 'a metric the file left out shows no floor');
   for (const fetch of [stubFetch(numbers, false), async () => { throw new Error('offline'); }]) {
     const down = stubDoc({ repo: 'o/r', shape: 'footer' });
     await mount(down.doc, fetch, '2026-11-02');
-    assert.match(down.el.innerHTML, /<dt>Forks<\/dt><dd>&lt; 3<\/dd>/);
+    assert.match(down.el.innerHTML, /Numbers: could not load/);
+    assert.doesNotMatch(down.el.innerHTML, /&lt; 50|&lt; 3|<dd>/);
   }
 });
 
