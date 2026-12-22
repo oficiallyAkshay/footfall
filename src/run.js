@@ -2,7 +2,7 @@
 // Exit codes: 0 ok, 1 nothing collected, 2 invalid input or state, 3 store failure, 4 published with hard failures.
 // When several apply the most severe ends the run, in the order 2, 3, 1, 4, 0.
 
-import { AdapterError, DEFAULT_SHOW_AT, DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STALE_AFTER_DAYS, ERRORS, EXIT, STATE_VERSION, STATUS, checkVersion, isHard } from './core/contract.js';
+import { AdapterError, DEFAULT_SHOW_AT, DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STALE_AFTER_DAYS, ERRORS, defaultLabel, EXIT, STATE_VERSION, STATUS, checkVersion, isHard } from './core/contract.js';
 import { createClient, schemeOf } from './core/client.js';
 import { createFileReader } from './core/files.js';
 import { createLedger } from './core/ledger.js';
@@ -80,7 +80,7 @@ function toEntries(observed, cfg, state, firstRun, today) {
     if (f.pending) nextPending[o.metric] = f.pending;
     else delete nextPending[o.metric];
     entries.push({
-      metric: o.metric, label: m.label ?? o.metric, kind: o.kind, display: f.display, exact: f.shown && o.bound === 'exact',
+      metric: o.metric, label: m.label ?? defaultLabel(o.metric), kind: o.kind, display: f.display, exact: f.shown && o.bound === 'exact',
       ...(f.shown && { value: f.value }), ...(o.kind === 'count' && { show_at: showAt }), ...(f.flipped_at && { flipped_at: f.flipped_at }),
       as_of: o.as_of, stale_after_days: m.stale_after_days ?? DEFAULT_STALE_AFTER_DAYS, bound: o.bound, owner_excluded: o.owner_excluded, scope: o.scope, source,
     });

@@ -1,6 +1,7 @@
 // Feature strip-widget (enrich.json): the pure render function.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { render } from '../../src/widget/render.js';
 
 const entry = (over = {}) => ({ display: '50', label: 'Stars', kind: 'count', exact: true, as_of: '2026-11-02', stale_after_days: 7, bound: 'exact', owner_excluded: false, source: 'gh', ...over });
@@ -42,9 +43,6 @@ test('widget skips an entry it cannot show and escapes what it prints', () => {
   assert.equal((html.match(/<li>/g) ?? []).length, 1);
 });
 
-test('widget falls back to the metric name when the label is missing', () => {
-  assert.match(render(doc({ 'a.b': entry({ label: undefined }) }), TODAY), /a\.b/);
-});
 
 const strip = (html) => html.replace(/<style>.*?<\/style>/s, '');
 const style = (html) => /<style>(.*?)<\/style>/s.exec(html)[1];
@@ -89,4 +87,19 @@ test('a metric shows its value over its label, and no date unless asked for', ()
   assert.match(render(SAMPLE, TODAY), /<li><strong>50<\/strong><span>Stars<\/span><\/li>/);
   assert.doesNotMatch(render(SAMPLE, TODAY), /<time/);
   assert.match(render(SAMPLE, TODAY, { showDate: true }), /<span>Stars<\/span><time datetime="2026-11-02">/);
+});
+
+// Live shape: the numbers file of this repository's footfall branch, captured on 2026-12-22. Its labels are the metric names.
+const LIVE = JSON.parse(fs.readFileSync(new URL('../fixtures/footfall-numbers.json', import.meta.url), 'utf8'));
+
+test('the bar drawn from this repository\'s numbers file shows plain names, with no dot or underscore in any label', () => {
+  const labels = [...strip(render(LIVE, LIVE.generated)).matchAll(/<span>([^<]*)<\/span>/g)].map((m) => m[1]);
+  assert.equal(labels.length, Object.values(LIVE.metrics).filter((m) => !m.hidden).length);
+  for (const label of labels) assert.doesNotMatch(label, /[._]/, label);
+  assert.deepEqual(labels, ['Clones, 14 days', 'Unique cloners, 14 days', 'Referenced by', 'Page views, 14 days', 'Unique visitors, 14 days']);
+});
+
+test('a label the owner set shows as written; a missing one shows the plain name', () => {
+  assert.match(render(doc({ 'github.stars': entry({ label: 'Stargazers' }) }), TODAY), /<span>Stargazers<\/span>/);
+  assert.match(render(doc({ 'custom.weekly_signups': entry({ label: undefined }) }), TODAY), /<span>Weekly signups<\/span>/);
 });

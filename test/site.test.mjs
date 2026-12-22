@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { TOTALS, sumTotals } from '../src/totals.js';
+import { render } from '../src/widget/render.js';
+import { css as themeCss } from '../src/widget/themes.js';
 
 const html = fs.readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
 const script = /\(function\(\)\{\nvar all=[\s\S]*?\n\}\)\(\);/.exec(html)[0];
@@ -71,11 +73,21 @@ test('the rule line on the page says what the counts are', () => {
 const barwrap = /<div class="barwrap">[\s\S]*?<\/div>\n {6}<\/div>/.exec(html)[0];
 const css = /<style>([\s\S]*?)<\/style>/.exec(html)[1];
 
-test('the example bar shows fixed sample numbers that say they are made up, and reads no totals file', () => {
-  const bar = /<div class="bar"[\s\S]*?\n {10}<\/div>/.exec(barwrap)[0];
-  assert.deepEqual([...bar.matchAll(/<b[^>]*>([^<]*)<\/b>/g)].map((m) => m[1]), ['1,840', '212', '640', '&lt; 50']);
+test('the example bar is the shipped bar, drawn from a sample file in each theme, with no hand-written copy of its markup', () => {
+  const drawn = [...barwrap.matchAll(/<div class="ex ex-(\w)" data-footfall data-address="example\.numbers\.json" data-theme="(\w+)"><\/div>/g)].map((m) => m[2]);
+  assert.deepEqual(drawn, ['light', 'dark', 'custom']);
+  assert.doesNotMatch(barwrap, /<b[\s>]|<strong|<li|class="(bar|m|l)"/);
+  assert.doesNotMatch(css, /\.bar[\s{.]/);
   assert.doesNotMatch(html, /data-value|data-floor/);
   assert.match(barwrap, /<p class="note">Sample numbers for one repository\. They are made up\.<\/p>/);
+});
+
+test('the sample file draws four made-up numbers with plain names, the floor last', () => {
+  const sample = JSON.parse(fs.readFileSync(new URL('../site/example.numbers.json', import.meta.url), 'utf8'));
+  const bar = render(sample, '2099-01-01').replace(/<style>.*?<\/style>/s, '');
+  assert.deepEqual([...bar.matchAll(/<strong>([^<]*)<\/strong><span>([^<]*)<\/span>/g)].map((m) => [m[1], m[2]]),
+    [['1840', 'Clones, all time'], ['212', 'Unique cloners, 14 days'], ['640', 'Release downloads'], ['&lt; 50', 'Stars']]);
+  assert.match(bar, /<li class="floor"><strong>&lt; 50/);
 });
 
 // WCAG 2 contrast ratio of two #rrggbb colours.
@@ -85,12 +97,18 @@ const lum = (hex) => {
 };
 const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
 
-test('the floor in the light example bar has a contrast of at least 4.5 to 1 against its background', () => {
-  assert.match(css, /\.bar b\.fl\{color:var\(--dot\)\}/);
-  const light = /\.barwrap\{([^}]*)\}/.exec(css)[1];
-  const prop = (name) => new RegExp(`${name}:(#[0-9a-f]{6})`).exec(light)[1];
-  assert.equal(prop('--bg'), '#fffdf8');
-  assert.ok(ratio(prop('--dot'), prop('--bg')) >= 4.5, `${prop('--dot')} on ${prop('--bg')} is ${ratio(prop('--dot'), prop('--bg')).toFixed(2)} to 1`);
+// The floor is the bar's 24 px semibold number, large text: WCAG asks 4.5 to 1 of the shipped themes here, and 3 to 1 of the page's own colours.
+test('the floor of the example bar keeps its contrast in every theme and accent', () => {
+  for (const theme of ['light', 'dark']) {
+    const own = /^\.footfall\{([^}]*)\}/.exec(themeCss(theme))[1];
+    const prop = (name) => new RegExp(`--ff-${name}:var\\(--footfall-${name},(#[0-9a-f]{6})\\)`).exec(own)[1];
+    assert.ok(ratio(prop('accent'), prop('surface')) >= 4.5, `${theme}: ${prop('accent')} on ${prop('surface')}`);
+  }
+  const custom = /\n\.ex-c\{([^}]*)\}/.exec(css)[1];
+  const surface = /--footfall-surface:(#[0-9a-f]{6})/.exec(custom)[1];
+  const accents = [...css.matchAll(/--footfall-accent:(#[0-9a-f]{6})/g)].map((m) => m[1]);
+  assert.equal(accents.length, 4);
+  for (const accent of accents) assert.ok(ratio(accent, surface) >= 3, `${accent} on ${surface}`);
 });
 
 test('the accent choices leave the Tab order unless Your colours is picked, and each has a name and a focus ring', () => {

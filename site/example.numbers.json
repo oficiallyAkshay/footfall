@@ -1,0 +1,12 @@
+{
+  "version": "1.1",
+  "generated": "2026-12-22",
+  "footfall_config": "1.1",
+  "sources": { "github": { "status": "ok" }, "clonometer": { "status": "ok" } },
+  "metrics": {
+    "clonometer.clones_total": { "display": "1840", "label": "Clones, all time", "kind": "count", "exact": true, "as_of": "2026-12-22", "stale_after_days": 36500, "bound": "exact", "owner_excluded": false, "source": "clonometer" },
+    "clonometer.unique_cloners": { "display": "212", "label": "Unique cloners, 14 days", "kind": "count", "exact": true, "as_of": "2026-12-22", "stale_after_days": 36500, "bound": "exact", "owner_excluded": false, "source": "clonometer" },
+    "github.release_downloads": { "display": "640", "label": "Release downloads", "kind": "count", "exact": true, "as_of": "2026-12-22", "stale_after_days": 36500, "bound": "exact", "owner_excluded": false, "source": "github" },
+    "github.stars": { "display": "< 50", "label": "Stars", "kind": "count", "exact": false, "as_of": "2026-12-22", "stale_after_days": 36500, "bound": "exact", "owner_excluded": false, "source": "github" }
+  }
+}

@@ -187,6 +187,11 @@ test('a count at its threshold flips, and the flip date goes to State', async ()
   assert.deepEqual(writer.writes[0].state, { version: '1.0', flips: { 'stub.n': '2026-11-02' } });
 });
 
+test('a metric with no label in the config gets its plain name, never its metric name', async () => {
+  const { r } = await go(cfg(src('a', 'count-from-config', { config: { value: 3 } })));
+  assert.equal(r.entries[0].label, 'N');
+});
+
 test('a flipped count stays shown after it falls under the threshold', async () => {
   const state = { version: '1.1', flips: { 'stub.n': '2026-10-01' } };
   const config = { ...cfg(src('a', 'count-from-config', { config: { value: 3 } })), metrics: { 'stub.n': { show_at: 5000 } } };

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { DEFAULT_SHOW_AT, DEFAULT_SHOW_AT_BY_METRIC, ERRORS, EXIT, STATE_VERSION, STATUS } from '../../src/core/contract.js';
+import { DEFAULT_LABELS, DEFAULT_SHOW_AT, DEFAULT_SHOW_AT_BY_METRIC, ERRORS, defaultLabel, EXIT, STATE_VERSION, STATUS } from '../../src/core/contract.js';
 
 const doc = fs.readFileSync(new URL('../../src/contract/output.md', import.meta.url), 'utf8');
 const rows = doc.split('\n');
@@ -36,6 +36,17 @@ test('output.md names the store operations, the files and the default thresholds
   for (const name of ['readState', 'write', 'forgetFlip', 'resetState', 'footfall.numbers.json', 'footfall.state.json', 'render', 'FOOTFALL_STORE_DIR']) assert.match(doc, new RegExp(name));
   for (const [metric, n] of Object.entries(DEFAULT_SHOW_AT_BY_METRIC)) assert.match(doc, new RegExp(`\`${metric}\` ${n}[,\\s]`), metric);
   assert.match(doc, new RegExp(`any other count ${DEFAULT_SHOW_AT}`));
+});
+
+test('every built-in metric has a plain default label, with no dot or underscore, and output.md lists each one', async () => {
+  const builtIn = [];
+  for (const id of ['github', 'clonometer', 'ecosystems']) builtIn.push(...Object.keys((await import(`../../src/adapters/${id}.js`)).default.metrics));
+  assert.deepEqual(Object.keys(DEFAULT_LABELS).sort(), builtIn.sort());
+  for (const [metric, label] of Object.entries(DEFAULT_LABELS)) {
+    assert.doesNotMatch(label, /[._]/, metric);
+    assert.ok(doc.includes(`\`${metric}\` ${label};`) || doc.includes(`\`${metric}\` ${label}.`), metric);
+  }
+  assert.equal(defaultLabel('custom.weekly_signups'), 'Weekly signups');
 });
 
 test('each default is defined one time: STATE_VERSION and the default thresholds live only in contract.js', () => {

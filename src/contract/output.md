@@ -1,6 +1,6 @@
 # Output contract
 
-This document is the output side of Footfall: the numbers file, State, the exit-code table, the store operations and the library entry points. The adapter side and the config schema are in `adapter.md`. Contract version: `1.4`. The version rule is in `adapter.md`: a version field is a string `major.minor`, a higher or lower minor is accepted, unknown fields are ignored, any other major stops that member.
+This document is the output side of Footfall: the numbers file, State, the exit-code table, the store operations and the library entry points. The adapter side and the config schema are in `adapter.md`. Contract version: `1.5`. The version rule is in `adapter.md`: a version field is a string `major.minor`, a higher or lower minor is accepted, unknown fields are ignored, any other major stops that member.
 
 ## Files on the store branch
 
@@ -23,7 +23,7 @@ A metric entry:
 | Key | Type | Meaning |
 |---|---|---|
 | `display` | string | the text to show: the real number (`"57"`), the floor (`"< 50"`) or the label text (`"v1.2"`) |
-| `label` | string | the display label (config `metrics.<name>.label`, default the metric name) |
+| `label` | string | the display label (config `metrics.<name>.label`, default the plain name below) |
 | `kind` | `count` or `label` | the metric kind |
 | `exact` | boolean | `true` when `display` is the real value and its bound is exact; `false` for a floor and for a lower bound |
 | `as_of` | string | the date of the observation, `YYYY-MM-DD` |
@@ -32,6 +32,8 @@ A metric entry:
 | `owner_excluded` | boolean | `true` only when the adapter left the owner's accounts out |
 | `source` | string | the id of the source that gave it |
 | `hidden` | `true`, optional | the preset of the shape does not list the metric, so the bar leaves it out (never under `custom`, and never for a `json` source or an adapter loaded by path); the footer and the totals still read it. The preset file format and the rule are in `adapter.md` (Shapes and presets) |
+
+Default labels: `github.stars` Stars; `github.forks` Forks; `github.watchers` Watchers; `github.contributors` Contributors; `github.releases` Releases; `github.release_downloads` Release downloads; `github.references` Referenced by; `github.clones` Clones, 14 days; `github.page_views` Page views, 14 days; `github.unique_visitors` Unique visitors, 14 days; `github.version` Version; `github.licence` Licence; `github.last_commit` Last commit; `clonometer.clones_7d` Clones, 7 days; `clonometer.clones_total` Clones, all time; `clonometer.unique_cloners` Unique cloners, 14 days; `package.downloads` Downloads; `package.dependent_repos` Dependent repositories; `package.dependent_packages` Dependent packages; `package.latest_version` Latest version. Any other metric takes the part of its name after the last dot, with a space for each underscore and a capital first letter (`custom.weekly_signups` gives Weekly signups). No default label holds a dot or an underscore.
 
 A floor carries no value. No file, log line or State key holds a count that is under its threshold.
 
@@ -113,7 +115,7 @@ A field of these types that is written to the numbers file or to State follows t
 | `run(opts)` | `src/run.js` | loads the config, runs every source, applies the flip rules, hands the entries to the writer. Options: `config`, `env`, `root`, `fetch`, `timeoutMs`, `branch` (the Action input), `today`, `sleep`, `writer`. Returns a `RunResult` |
 | `createWriter(opts)` | `src/output/index.js` | the writer for the checkout in `opts.dir`: `readState`, `readNumbers`, `write`, `forgetFlip`, `resetState` |
 | `readState`, `readNumbers`, `write`, `forgetFlip`, `resetState` | `src/output/index.js` | the same operations on the checkout named by the environment variable `FOOTFALL_STORE_DIR`. Without it they throw: a store is chosen on purpose, and `run` without a `writer` ends with exit 3 |
-| `render(numbers, today, options?)` | `src/widget/render.js` | the bar's pure part: the numbers file in, an HTML string out. Options: `theme` (`light`, `dark`, `custom`; none follows the page's colour scheme) and `showDate`. Empty for an unknown schema major, and it leaves out a metric marked `hidden` and a metric older than its `stale_after_days` |
+| `render(numbers, today, options?)` | `src/widget/render.js` | the bar's pure part: the numbers file in, an HTML string out. Options: `theme` (`light`, `dark`, `custom`; none follows the page's colour scheme) and `showDate`. A metric with no `label`, or with a label equal to its metric name (a file written before the default labels), shows its default label. Empty for an unknown schema major, and it leaves out a metric marked `hidden` and a metric older than its `stale_after_days` |
 | `footer(numbers, today, options?)` | `src/widget/footer.js` | the footer shape's pure part: the numbers file (or `null` when it could not be read) in, an HTML string out. Clones from `clonometer.clones_total`, Views from `github.page_views`, Forks from `github.forks`, stars from `github.stars`; a field shows a floor only when the file gives it, and a missing or stale field is left out; an unreadable file shows `Numbers: could not load`, with no number and no star count. Options: `name`, `repo` (the star link) and `credit` (`false` drops the credit link) |
 | `main(env, cwd, out)` | `src/action.js` | the Action script; returns the exit code |
 | `mount(doc, fetchFn, today)` | `src/widget/shell.js` | the page shell: `(Document, fetch, string) => Promise<void>`. It reads the NumbersFile from the element's one address and draws it with `render`, or with `footer` for `data-shape="footer"`; a file that cannot be read gives `render` nothing to show and `footer` `null` |

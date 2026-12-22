@@ -2,7 +2,7 @@
 
 Date: 2026-12-05
 
-Contract version: `1.3` for `adapter.md`, `1.4` for `output.md`.
+Contract version: `1.3` for `adapter.md`, `1.5` for `output.md`.
 
 Result: no major. A fresh reader ran the contract-lock review on `src/contract/adapter.md` and `src/contract/output.md` together and found no major.
 
@@ -11,7 +11,7 @@ The ids below are the current texts (see the dated notes). Each id is the `git h
 | Document | Content id |
 |---|---|
 | `src/contract/adapter.md` | `0adf966229b00a6019c8abbb29eddc35994ec486` |
-| `src/contract/output.md` | `261393fabf8759b4b6c5b3d219f42f629ce5a4f5` |
+| `src/contract/output.md` | `6e12a2970dd72c797cfc78fec02fe11e702365bf` |
 
 2026-12-19, version `1.3`: after the release of 2026-12-07 the preset files and the default `show_at` values are Stable, so the changes made after the freeze raise the contract version of both documents to `1.3`. A preset holds no threshold: the preset `show_at` key is gone, and every shape uses the default `show_at` values of `output.md`, which equal the removed preset values, so no output changes. The totals workflow runs once a week and by hand. Config schema, numbers file and State keep their versions (`1.1`, `1.1`, `1.0`). A fresh reader ran the contract-lock review again on the changes since `1.2` and found no major.
 
@@ -19,7 +19,9 @@ The ids below are the current texts (see the dated notes). Each id is the `git h
 
 2026-12-21, `output.md` version `1.4`: the `Repositories` row of the totals file changed. The totals file has been Stable since the release of 2026-12-07, so `output.md` raises its contract version to `1.4`. The `rule` text of the `repositories` total now names how many repositories the config lists ("of 9 listed"); the count, the keys and their meanings do not change, so the totals file stays version `1.0`. `adapter.md` stays `1.3`. A fresh reader ran the contract-lock review on this change and found no major. A test now fails when a contract file differs from its id here.
 
-2026-12-22, still version `1.4`: the totals paragraph of `output.md` names the workflow that publishes the totals file. The Pages workflow now runs the totals script before each deploy and the totals workflow is gone; the file, its keys and its exit codes do not change.
+2026-12-22, `output.md` still version `1.4`: the totals paragraph of `output.md` names the workflow that publishes the totals file. The Pages workflow now runs the totals script before each deploy and the totals workflow is gone; the file, its keys and its exit codes do not change.
+
+2026-12-22, `output.md` version `1.5`: the default of the `label` key of the numbers file changed. A metric with no `label` in the config is now written with its plain name (the Default labels list of `output.md`, for example `Page views, 14 days`), not with its metric name, and `render` shows that plain name for a metric whose label is missing or equal to its metric name. The keys and the meaning of `label` (the text the bar shows) do not change, so the numbers file stays version `1.1`. `adapter.md` stays `1.3`.
 
 Version `1.2` changes these members of `1.1`. Config schema `1.1`: the keys `shape` and `order`; a `metrics` entry that is not an object and a `label` that is not a non-empty string are refused. Numbers file `1.1`: the optional key `hidden`; real numbers and labels are written ahead of floors in display order; a kept entry takes `hidden` and its place from the run that keeps it. Adapters: the optional `repository` key of the `ecosystems` slice; `github.release_downloads` only when a published release carries files. New and Experimental: the preset files and the shape detection rules. State stays `1.0`.
 

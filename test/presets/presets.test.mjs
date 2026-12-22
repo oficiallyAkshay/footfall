@@ -260,7 +260,7 @@ suite('presets', { concurrency: true }, () => {
     assert.ok(shown(store).includes('custom.n'), 'your own JSON is in every preset');
     const bar = render(file, '2026-11-02');
     assert.doesNotMatch(bar, /clonometer\.clones_total|github\.last_commit/);
-    assert.match(bar, /custom\.n/);
+    assert.match(bar, /<strong>12<\/strong><span>N<\/span>/, 'your own metric shows on the bar with its plain name');
     assert.match(footer(file, '2026-11-02'), />900</);
   });
 
