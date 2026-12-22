@@ -63,7 +63,10 @@ test('every error row has a log level and a scope that fit its exit code', () =>
 
 test('adapter.md marks each member Stable or Experimental and states the freeze rule', () => {
   assert.match(doc, /^## Stability$/m);
-  for (const word of ['Stable', 'Experimental', 'freeze']) assert.match(doc, new RegExp(word));
+  const table = doc.slice(doc.indexOf('## Stability')).split('\n\n')[1].split('\n').slice(2);
+  assert.ok(table.length > 0);
+  for (const row of table) assert.match(row, /\| (Stable|Experimental) \|$/, row);
+  assert.match(doc, /freeze/);
   assert.match(doc, /bumps its version/);
 });
 
