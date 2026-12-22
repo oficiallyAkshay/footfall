@@ -67,6 +67,7 @@ section{padding:88px 0}
 .totals dd.fl{color:var(--accent)}
 .totals.main{grid-template-columns:repeat(3,1fr);gap:24px;padding-bottom:56px;border-bottom:1px solid var(--hair)}
 .totals.main dd{font-size:var(--f4)}
+.totals dd.rule{order:3;font:400 var(--f1)/1.35 var(--sans);color:var(--grey);max-width:30ch}
 .totals.rest{grid-template-columns:repeat(4,1fr);gap:48px 24px;padding-top:56px}
 .basis{text-align:center;margin-top:48px}
 
@@ -207,6 +208,7 @@ footer{border-top:1px solid var(--hair);padding:14px 0 30px}
 .wm{height:22px;width:auto;display:block}
 .bar-top .wrap a:last-child{background:rgba(255,253,248,.82);padding:6px 14px;border-radius:999px}
 </style>
+<noscript><style>.totals{display:none}</style></noscript>
 </head>
 <body>
 
@@ -229,20 +231,21 @@ footer{border-top:1px solid var(--hair);padding:14px 0 30px}
     <h2 class="title" id="h-totals">What Footfall has counted.</h2>
     <p class="note empty" hidden>Counting starts with the first run.</p>
     <p class="failed" role="alert" hidden>Could not load the totals. Reload the page to try again.</p>
+    <noscript><p class="note empty">The totals need JavaScript to load.</p></noscript>
     <dl class="totals main">
-<div class="t" data-total="clones_total"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="4" y="10" width="13" height="13" rx="2"/><path d="M10 10V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/></svg></span></dt><dd>&hellip;</dd></div>
-<div class="t" data-total="unique_cloners"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><circle cx="12" cy="10" r="4"/><path d="M4 24c0-4.4 3.6-7 8-7s8 2.6 8 7"/><path d="M22 5v6M19 8h6"/></svg></span></dt><dd>&hellip;</dd></div>
-<div class="t" data-total="release_downloads"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><path d="M4 17v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5"/><path d="M14 4v13M9 12l5 5 5-5"/></svg></span></dt><dd>&hellip;</dd></div>
+<div class="t" data-total="clones_total"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="4" y="10" width="13" height="13" rx="2"/><path d="M10 10V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/></svg></span></dt><dd>&hellip;</dd><dd class="rule"></dd></div>
+<div class="t" data-total="unique_cloners"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><circle cx="12" cy="10" r="4"/><path d="M4 24c0-4.4 3.6-7 8-7s8 2.6 8 7"/><path d="M22 5v6M19 8h6"/></svg></span></dt><dd>&hellip;</dd><dd class="rule"></dd></div>
+<div class="t" data-total="release_downloads"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><path d="M4 17v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5"/><path d="M14 4v13M9 12l5 5 5-5"/></svg></span></dt><dd>&hellip;</dd><dd class="rule"></dd></div>
 </dl>
     <dl class="totals rest">
-<div class="t" data-total="repositories"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><path d="M7 3.5h14a1 1 0 0 1 1 1V20H8a2 2 0 0 0-2 2V4.5a1 1 0 0 1 1-1z"/><path d="M6 22a2 2 0 0 0 2 2h14"/><path d="M11 8h7"/></svg></span></dt><dd>&hellip;</dd></div>
-<div class="t" data-total="clones_7d"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="4" y="10" width="13" height="13" rx="2"/><path d="M10 10V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/></svg></span></dt><dd>&hellip;</dd></div>
-<div class="t" data-total="releases"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><path d="M4 5v9.2a1 1 0 0 0 .3.7l9.8 9.8a1 1 0 0 0 1.4 0l8.8-8.8a1 1 0 0 0 0-1.4L14.5 4.3A1 1 0 0 0 13.8 4H5a1 1 0 0 0-1 1z"/><circle cx="9.5" cy="9.5" r="1.5"/></svg></span></dt><dd>&hellip;</dd></div>
-<div class="t" data-total="contributors"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="3.5"/><path d="M3 23c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/><circle cx="19" cy="9" r="3"/><path d="M19.5 15.5c3 .3 5.5 2.5 5.5 6.5"/></svg></span></dt><dd>&hellip;</dd></div>
-<div class="t" data-total="watchers"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><path d="M2 14s4.5-8 12-8 12 8 12 8-4.5 8-12 8S2 14 2 14z"/><circle cx="14" cy="14" r="3.5"/></svg></span></dt><dd>&hellip;</dd></div>
-<div class="t" data-total="page_views"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><path d="M6 3h11l5 5v17H6z"/><path d="M17 3v5h5"/><path d="M9 18s1.8-3 5-3 5 3 5 3-1.8 3-5 3-5-3-5-3z"/><circle cx="14" cy="18" r="1.1"/></svg></span></dt><dd>&hellip;</dd></div>
-<div class="t" data-total="stars"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><path d="M14 3l3.3 6.9 7.6 1-5.5 5.3 1.4 7.5L14 20l-6.8 3.7 1.4-7.5L3.1 10.9l7.6-1z"/></svg></span></dt><dd>&hellip;</dd></div>
-<div class="t" data-total="referenced_by"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><path d="M12 16a4.5 4.5 0 0 0 6.4 0l4-4a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M16 12a4.5 4.5 0 0 0-6.4 0l-4 4a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg></span></dt><dd>&hellip;</dd></div>
+<div class="t" data-total="repositories"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><path d="M7 3.5h14a1 1 0 0 1 1 1V20H8a2 2 0 0 0-2 2V4.5a1 1 0 0 1 1-1z"/><path d="M6 22a2 2 0 0 0 2 2h14"/><path d="M11 8h7"/></svg></span></dt><dd>&hellip;</dd><dd class="rule"></dd></div>
+<div class="t" data-total="clones_7d"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="4" y="10" width="13" height="13" rx="2"/><path d="M10 10V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/></svg></span></dt><dd>&hellip;</dd><dd class="rule"></dd></div>
+<div class="t" data-total="releases"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><path d="M4 5v9.2a1 1 0 0 0 .3.7l9.8 9.8a1 1 0 0 0 1.4 0l8.8-8.8a1 1 0 0 0 0-1.4L14.5 4.3A1 1 0 0 0 13.8 4H5a1 1 0 0 0-1 1z"/><circle cx="9.5" cy="9.5" r="1.5"/></svg></span></dt><dd>&hellip;</dd><dd class="rule"></dd></div>
+<div class="t" data-total="contributors"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="3.5"/><path d="M3 23c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/><circle cx="19" cy="9" r="3"/><path d="M19.5 15.5c3 .3 5.5 2.5 5.5 6.5"/></svg></span></dt><dd>&hellip;</dd><dd class="rule"></dd></div>
+<div class="t" data-total="watchers"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><path d="M2 14s4.5-8 12-8 12 8 12 8-4.5 8-12 8S2 14 2 14z"/><circle cx="14" cy="14" r="3.5"/></svg></span></dt><dd>&hellip;</dd><dd class="rule"></dd></div>
+<div class="t" data-total="page_views"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><path d="M6 3h11l5 5v17H6z"/><path d="M17 3v5h5"/><path d="M9 18s1.8-3 5-3 5 3 5 3-1.8 3-5 3-5-3-5-3z"/><circle cx="14" cy="18" r="1.1"/></svg></span></dt><dd>&hellip;</dd><dd class="rule"></dd></div>
+<div class="t" data-total="stars"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><path d="M14 3l3.3 6.9 7.6 1-5.5 5.3 1.4 7.5L14 20l-6.8 3.7 1.4-7.5L3.1 10.9l7.6-1z"/></svg></span></dt><dd>&hellip;</dd><dd class="rule"></dd></div>
+<div class="t" data-total="referenced_by"><dt><span></span> <span class="end"><span></span> <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><path d="M12 16a4.5 4.5 0 0 0 6.4 0l4-4a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M16 12a4.5 4.5 0 0 0-6.4 0l-4 4a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg></span></dt><dd>&hellip;</dd><dd class="rule"></dd></div>
 </dl>
     <p class="note basis" hidden>Counts are lower bounds, not de-duplicated. CI and bot clones are included. Generated <span class="asof"></span>.</p>
   </div>
@@ -316,7 +319,11 @@ footer{border-top:1px solid var(--hair);padding:14px 0 30px}
 <script>
 (function(){
 var all=function(s){return [].slice.call(document.querySelectorAll(s))};
-fetch('totals.json').then(function(res){if(!res.ok)throw new Error(res.status);return res.json()}).then(function(file){
+// A request with no answer in 8 seconds ends as a failed one.
+Promise.race([
+  fetch('totals.json').then(function(res){if(!res.ok)throw new Error(res.status);return res.json()}),
+  new Promise(function(ok,no){setTimeout(function(){no(new Error('timeout'))},8000)})
+]).then(function(file){
   var t=file.totals;
   // No total has a value: no run has read a repository yet, so no figure shows.
   var collecting=!Object.keys(t).some(function(k){return 'value' in t[k]});
@@ -329,7 +336,7 @@ fetch('totals.json').then(function(res){if(!res.ok)throw new Error(res.status);r
   all('[data-total]').forEach(function(el){
     var x=t[el.getAttribute('data-total')],dd=el.querySelector('dd');
     var words=x.label.split(' '),last=words.pop();
-    el.querySelector('dt>span').textContent=words.join(' ');el.querySelector('.end>span').textContent=last;el.title=x.rule;
+    el.querySelector('dt>span').textContent=words.join(' ');el.querySelector('.end>span').textContent=last;el.querySelector('dd.rule').textContent=x.rule;
     dd.textContent=shown(x);dd.classList.toggle('fl',collecting||x.display.charAt(0)==='<');
   });
 }).catch(function(){

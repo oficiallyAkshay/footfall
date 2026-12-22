@@ -23,18 +23,22 @@ const node = (attrs = {}) => {
   };
 };
 
-// Runs the wall script on `file` (null: the answer is a failure) and returns the fake page's parts.
+// Runs the wall script on `file` (null: the answer is a failure; 'hang': no answer comes) and returns the fake page's parts.
+// The page's timers run at once and are recorded with their delay.
 async function draw(file) {
+  const timers = [];
   const tiles = TOTALS.map((t) => node({ 'data-total': t.key }));
   const walls = [node(), node()];
   const one = { '.failed': { ...node(), hidden: true }, '.basis': { ...node(), hidden: true }, '.empty': { ...node(), hidden: true }, '.asof': node() };
   const lists = { '[data-total]': tiles, '.totals': walls };
   vm.runInNewContext(script, {
     document: { querySelector: (s) => one[s], querySelectorAll: (s) => lists[s] },
-    fetch: async () => ({ ok: file !== null, status: file ? 200 : 404, json: async () => file }),
+    fetch: file === 'hang' ? () => new Promise(() => {}) : async () => ({ ok: file !== null, status: file ? 200 : 404, json: async () => file }),
+    setTimeout: (fn, ms) => { timers.push(ms); if (file === 'hang') setImmediate(fn); },
   });
   await new Promise((resolve) => setImmediate(resolve));
-  return { values: tiles.map((t) => t.querySelector('dd').textContent), tiles, walls, one };
+  await new Promise((resolve) => setImmediate(resolve));
+  return { values: tiles.map((t) => t.querySelector('dd').textContent), rules: tiles.map((t) => t.querySelector('dd.rule').textContent), tiles, walls, one, timers };
 }
 
 test('a totals file with no value shows one counting line in place of the wall', async () => {
@@ -42,7 +46,8 @@ test('a totals file with no value shows one counting line in place of the wall',
   assert.equal(page.one['.empty'].hidden, false);
   assert.deepEqual(page.walls.map((w) => w.hidden), [true, true]);
   assert.equal(page.one['.basis'].hidden, true);
-  assert.deepEqual(page.tiles.map((t) => t.title), TOTALS.map((t) => t.rule));
+  assert.deepEqual(page.rules, TOTALS.map((t) => t.rule));
+  assert.deepEqual(page.tiles.map((t) => t.title), TOTALS.map(() => ''));
   assert.equal(page.one['.asof'].textContent, collecting.generated);
   assert.equal(page.one['.failed'].hidden, true);
 });
@@ -63,6 +68,27 @@ test('a totals file that cannot be read says so and shows no rule line', async (
   assert.equal(page.one['.failed'].hidden, false);
   assert.equal(page.one['.basis'].hidden, true);
   assert.deepEqual(page.walls.map((w) => w.hidden), [true, true]);
+});
+
+test('a totals request with no answer in 8 seconds ends in the error line', async () => {
+  const page = await draw('hang');
+  assert.deepEqual(page.timers, [8000]);
+  assert.equal(page.one['.failed'].hidden, false);
+  assert.deepEqual(page.walls.map((w) => w.hidden), [true, true]);
+  assert.deepEqual(page.values, TOTALS.map(() => ''));
+});
+
+test('each of the 11 totals prints its rule as text under its label, with no hover title', async () => {
+  const cells = [...html.matchAll(/<div class="t" data-total="(\w+)">.*?<\/div>/g)];
+  assert.equal(cells.length, 11);
+  for (const [cell] of cells) assert.match(cell, /<dd>&hellip;<\/dd><dd class="rule"><\/dd><\/div>$/);
+  assert.doesNotMatch(script, /\.title\s*=/);
+  assert.match(css, /\.totals dd\.rule\{order:3;/);
+});
+
+test('with scripts off the totals cells are hidden and a note shows in their place', () => {
+  assert.match(html, /<noscript><style>\.totals\{display:none\}<\/style><\/noscript>/);
+  assert.match(html, /<noscript><p class="note empty">The totals need JavaScript to load\.<\/p><\/noscript>/);
 });
 
 test('the rule line on the page says what the counts are', () => {
