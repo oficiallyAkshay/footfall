@@ -11,13 +11,15 @@ The ids below are the current texts (see the dated notes). Each id is the `git h
 | Document | Content id |
 |---|---|
 | `src/contract/adapter.md` | `0adf966229b00a6019c8abbb29eddc35994ec486` |
-| `src/contract/output.md` | `dee6b18ec2a26d044439e51bd1ec5cfea03af3c7` |
+| `src/contract/output.md` | `261393fabf8759b4b6c5b3d219f42f629ce5a4f5` |
 
 2026-12-19, version `1.3`: after the release of 2026-12-07 the preset files and the default `show_at` values are Stable, so the changes made after the freeze raise the contract version of both documents to `1.3`. A preset holds no threshold: the preset `show_at` key is gone, and every shape uses the default `show_at` values of `output.md`, which equal the removed preset values, so no output changes. The totals workflow runs once a week and by hand. Config schema, numbers file and State keep their versions (`1.1`, `1.1`, `1.0`). A fresh reader ran the contract-lock review again on the changes since `1.2` and found no major.
 
 2026-12-21, still version `1.3`: the `footer` row of `output.md` changed, an Experimental member. On a numbers file that cannot be read, the footer shows `Numbers: could not load` in place of fixed floors.
 
 2026-12-21, `output.md` version `1.4`: the `Repositories` row of the totals file changed. The totals file has been Stable since the release of 2026-12-07, so `output.md` raises its contract version to `1.4`. The `rule` text of the `repositories` total now names how many repositories the config lists ("of 9 listed"); the count, the keys and their meanings do not change, so the totals file stays version `1.0`. `adapter.md` stays `1.3`. A fresh reader ran the contract-lock review on this change and found no major. A test now fails when a contract file differs from its id here.
+
+2026-12-22, still version `1.4`: the totals paragraph of `output.md` names the workflow that publishes the totals file. The Pages workflow now runs the totals script before each deploy and the totals workflow is gone; the file, its keys and its exit codes do not change.
 
 Version `1.2` changes these members of `1.1`. Config schema `1.1`: the keys `shape` and `order`; a `metrics` entry that is not an object and a `label` that is not a non-empty string are refused. Numbers file `1.1`: the optional key `hidden`; real numbers and labels are written ahead of floors in display order; a kept entry takes `hidden` and its place from the run that keeps it. Adapters: the optional `repository` key of the `ecosystems` slice; `github.release_downloads` only when a published release carries files. New and Experimental: the preset files and the shape detection rules. State stays `1.0`.
 
