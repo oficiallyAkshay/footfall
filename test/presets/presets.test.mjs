@@ -7,6 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { run } from '../../src/run.js';
 import { loadConfig } from '../../src/core/loader.js';
+import { BUILT_IN } from '../../src/core/contract.js';
+import { SHAPES, arrange } from '../../src/presets/index.js';
 import { render } from '../../src/widget/render.js';
 import { footer } from '../../src/widget/footer.js';
 import { createStubWriter } from '../stubs/writer.js';
@@ -289,4 +291,14 @@ suite('presets', { concurrency: true }, () => {
       assert.deepEqual(Object.keys(preset), ['groups'], `${name}: a preset holds no threshold; the defaults live in src/core/contract.js`);
     }
   });
+});
+
+test('every shape but custom hides an unlisted metric of each built-in adapter but json, so a new built-in adapter is never left out', () => {
+  for (const shape of SHAPES) {
+    for (const adapter of BUILT_IN) {
+      const { hidden } = arrange({ shape, sources: [{ id: 's', adapter, config: { metric: 'own.metric' } }] });
+      assert.equal(hidden('nobody.lists_this', 's'), shape !== 'custom' && adapter !== 'json', `${shape} ${adapter}`);
+    }
+    assert.equal(arrange({ shape, sources: [{ id: 'p', adapter: './mine.js' }] }).hidden('nobody.lists_this', 'p'), false, `${shape} path adapter`);
+  }
 });

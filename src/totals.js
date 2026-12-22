@@ -4,12 +4,11 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_SHOW_AT_BY_METRIC, EXIT, checkVersion } from './core/contract.js';
+import { DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STORE_BRANCH, EXIT, NUMBERS_FILE, REPO_PATTERN, checkVersion, floorText, isWholeNumber } from './core/contract.js';
 import { isFresh } from './core/flip.js';
 import { parseNumbers } from './output/build.js';
 
 export const TOTALS_VERSION = '1.0';
-const REPO = /^[\w.-]+\/[\w.-]+$/;
 const HOST = 'https://raw.githubusercontent.com';
 
 // One row per total: its metric in the numbers file, its label, window and rule. `threshold` is the config key (a floor total).
@@ -30,21 +29,19 @@ export const TOTALS = Object.freeze([
 // A rule as the totals file states it: `{listed}` becomes the number of repositories the config lists.
 export const ruleFor = (t, config) => t.rule.replace('{listed}', String(config.repositories.length));
 
-const posInt = (v) => Number.isInteger(v) && v >= 1;
-
 // Returns { repositories, store_branch, thresholds } or throws an Error that says what is wrong.
 export function loadTotalsConfig(raw) {
   if (!raw || typeof raw !== 'object' || !checkVersion(raw.version)) throw new Error('totals config version is missing, unreadable or of another major');
   const repos = raw.repositories;
-  if (!Array.isArray(repos) || repos.length === 0 || repos.some((r) => !REPO.test(r)) || new Set(repos).size !== repos.length) {
+  if (!Array.isArray(repos) || repos.length === 0 || repos.some((r) => !REPO_PATTERN.test(r)) || new Set(repos).size !== repos.length) {
     throw new Error('repositories must be a non-empty list of unique owner/name');
   }
   const thresholds = Object.fromEntries(TOTALS.filter((t) => t.threshold).map((t) => [t.key, DEFAULT_SHOW_AT_BY_METRIC[t.metric]]));
   for (const [key, v] of Object.entries(raw.thresholds ?? {})) {
-    if (!Object.hasOwn(thresholds, key) || !posInt(v)) throw new Error(`threshold ${key} must be a whole number of 1 or more, for a total that has one`);
+    if (!Object.hasOwn(thresholds, key) || !isWholeNumber(v)) throw new Error(`threshold ${key} must be a whole number of 1 or more, for a total that has one`);
     thresholds[key] = v;
   }
-  return { repositories: repos, store_branch: raw.store_branch ?? 'footfall', thresholds };
+  return { repositories: repos, store_branch: raw.store_branch ?? DEFAULT_STORE_BRANCH, thresholds };
 }
 
 const compact = (n) => (n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1)}k` : String(n));
@@ -77,7 +74,7 @@ export function sumTotals(files, config, today) {
     const shown = sum >= floor; // a total with no threshold has floor 0 and always shows
     totals[t.key] = {
       label: t.label, window: t.window, rule: ruleFor(t, config),
-      display: shown ? compact(sum) : `< ${floor}`,
+      display: shown ? compact(sum) : floorText(floor),
       exact: shown && exact,
       ...(shown && { value: sum }),
     };
@@ -86,7 +83,7 @@ export function sumTotals(files, config, today) {
 }
 
 async function readNumbers(repo, branch, fetchFn) {
-  const res = await fetchFn(`${HOST}/${repo}/${branch}/footfall.numbers.json`, { signal: AbortSignal.timeout(15000) });
+  const res = await fetchFn(`${HOST}/${repo}/${branch}/${NUMBERS_FILE}`, { signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`answered ${res.status}`);
   const numbers = parseNumbers(await res.text());
   if (!numbers) throw new Error('not a numbers file of this major');

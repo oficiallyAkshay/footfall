@@ -229,9 +229,12 @@ test('a config that is not valid exits 2: bad repository, unknown threshold, thr
   assert.equal(await main({ cwd: fs.mkdtempSync(path.join(os.tmpdir(), 'footfall-totals-')), out: quiet() }), 2, 'no config file');
 });
 
-test('the shipped config lists the eight repositories and Footfall itself with the default thresholds', () => {
-  const cfg = loadTotalsConfig(JSON.parse(fs.readFileSync(`${root}totals.config.json`, 'utf8')));
+test('the shipped config lists the eight repositories and Footfall itself, and repeats no default threshold', () => {
+  const raw = JSON.parse(fs.readFileSync(`${root}totals.config.json`, 'utf8'));
+  const cfg = loadTotalsConfig(raw);
   assert.equal(cfg.repositories.length, 9);
   assert.equal(cfg.repositories.at(-1), 'oficiallyAkshay/footfall');
   assert.deepEqual(cfg.thresholds, { contributors: 5, watchers: 10, page_views: 50, stars: 50, referenced_by: 10 });
+  const defaults = loadTotalsConfig({ ...raw, thresholds: undefined }).thresholds;
+  for (const [key, v] of Object.entries(raw.thresholds ?? {})) assert.notEqual(v, defaults[key], `${key} repeats its default`);
 });
