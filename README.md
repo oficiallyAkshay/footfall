@@ -167,7 +167,7 @@ The two library functions are in [src/output/index.js](src/output/index.js). The
 
 ## The bar
 
-The bar shows each metric as a value over its name. A floor shows in the accent colour. A metric older than its `stale_after_days` is hidden. No date shows unless the element has `data-show-date`.
+The bar shows each metric as a value over its name. A floor shows in the accent colour. A metric older than its `stale_after_days` is hidden. When every metric is stale, the bar shows one line, `Numbers not updated since <generated>.`, with the date the numbers file was made. No date shows unless the element has `data-show-date`.
 
 Themes: `data-theme="light"`, `data-theme="dark"` or `data-theme="custom"`. With no `data-theme`, the bar follows the page's colour scheme. All themes print the same markup and differ only in colour values.
 
@@ -217,7 +217,7 @@ To hide the credit link, add `data-credit="off"`:
 | Forks | `github.forks` |
 | Star count | `github.stars` |
 
-A field shows a floor only when the numbers file gives it. A field whose metric is missing or stale is left out. When the numbers file cannot be read, the footer shows `Numbers: could not load`, with no number and no star count. The footer takes its colours and type from the page through `--k-ink`, `--k-mute`, `--k-line`, `--k-panel` and `--k-font`.
+A field shows a floor only when the numbers file gives it. A field whose metric is missing or stale is left out. When the numbers file cannot be read, the footer shows `Numbers: could not load`, with no number and no star count. When every field is stale, it shows `Numbers not updated since <generated>.` the same way. The footer takes its colours and type from the page through `--k-ink`, `--k-mute`, `--k-line`, `--k-panel` and `--k-font`.
 
 `data-shape` is only this widget attribute. It is not the repository shape of `footfall.config.json`.
 
@@ -231,7 +231,7 @@ The Pages workflow runs the script before each deploy: once a week, on Monday, o
 
 - Every number is a lower bound.
 - Stars and clones include the owner. Clone counts also include CI and bots.
-- A paused schedule is not a failed run. Nothing turns red, and numbers leave the bar once they are stale, after 7 days by default.
+- A paused schedule is not a failed run. Nothing turns red, and numbers leave the bar once they are stale, after 7 days by default, and the bar then says since when the numbers are not updated.
 - Footfall is for public repositories.
 
 Footfall is free to use under the [MIT licence](LICENSE).
