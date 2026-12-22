@@ -2,7 +2,7 @@
 
 Date: 2026-12-05
 
-Contract version: `1.3` for `adapter.md`, `1.6` for `output.md`.
+Contract version: `1.4` for `adapter.md`, `1.7` for `output.md`.
 
 Result: no major. A fresh reader ran the contract-lock review on `src/contract/adapter.md` and `src/contract/output.md` together and found no major.
 
@@ -10,8 +10,8 @@ The ids below are the current texts (see the dated notes). Each id is the `git h
 
 | Document | Content id |
 |---|---|
-| `src/contract/adapter.md` | `d91e69b19a287c27430db31633d03362570ffa64` |
-| `src/contract/output.md` | `bfe3e124c7cc79a0295ad187b8aa3ebd14d74137` |
+| `src/contract/adapter.md` | `415017d3d6d81ab17bca04826dce230e0880ab16` |
+| `src/contract/output.md` | `d3f3cba03ab7799dda8281835010f85802570fc0` |
 
 2026-12-19, version `1.3`: after the release of 2026-12-07 the preset files and the default `show_at` values are Stable, so the changes made after the freeze raise the contract version of both documents to `1.3`. A preset holds no threshold: the preset `show_at` key is gone, and every shape uses the default `show_at` values of `output.md`, which equal the removed preset values, so no output changes. The totals workflow runs once a week and by hand. Config schema, numbers file and State keep their versions (`1.1`, `1.1`, `1.0`). A fresh reader ran the contract-lock review again on the changes since `1.2` and found no major.
 
@@ -26,6 +26,8 @@ The ids below are the current texts (see the dated notes). Each id is the `git h
 2026-12-22, `output.md` version `1.6`: the `render` and `footer` rows changed. When every metric they could show is stale, they show `Numbers not updated since <generated>.` in place of nothing (the bar) or an empty row (the footer). The numbers file and State do not change, so they keep their versions; `adapter.md` stays `1.3`.
 
 2026-12-22, versions unchanged (`adapter.md` `1.3`, `output.md` `1.6`): the five Stability rows that said "Experimental until the first release, then Stable" now say Stable, with no before-release clause. The release of 2026-12-07 already made those members Stable, so no member, key or output changes.
+
+2026-12-22, `adapter.md` version `1.4` and `output.md` version `1.7`: the warning lines and the store operations changed. Every source whose status is not `ok` now gets a warning line `::warning::source <id>: <status> <code>` after the write, and the Action writes each one to the job summary; a skipped source that left no entry in the numbers file has `, no entry left` at the end of its line. `write` returns those skipped sources, so `run` reads no previous numbers file of its own. A run fetches the store branch once, and again only after a refused push; only a push that is not a fast-forward is retried, and the `STORE_FAILED` message holds the first line of the git error. The numbers file and State keep their versions (`1.1`, `1.0`).
 
 Version `1.2` changes these members of `1.1`. Config schema `1.1`: the keys `shape` and `order`; a `metrics` entry that is not an object and a `label` that is not a non-empty string are refused. Numbers file `1.1`: the optional key `hidden`; real numbers and labels are written ahead of floors in display order; a kept entry takes `hidden` and its place from the run that keeps it. Adapters: the optional `repository` key of the `ecosystems` slice; `github.release_downloads` only when a published release carries files. New and Experimental: the preset files and the shape detection rules. State stays `1.0`.
 

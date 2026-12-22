@@ -43,6 +43,9 @@ export async function main(env = process.env, cwd = process.cwd(), out = console
   }
   const result = await run({ config: raw, branch, env, root: cwd, writer });
   for (const line of result.log) out.log(line);
+  // Each warning also goes to the job summary, so a green run with a source that is not ok says so on its page.
+  const warned = result.log.filter((l) => l.startsWith('::warning::')).map((l) => `- ${l.slice('::warning::'.length)}`);
+  if (warned.length > 0 && env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `Footfall: ${warned.length} source(s) not ok\n\n${warned.join('\n')}\n`);
   for (const s of result.statuses) if (s.hard) out.error(`::error::source ${s.id}: ${s.code}`);
   if (result.exit !== EXIT.OK) out.error(`::error::exit ${result.exit}`);
   return result.exit;

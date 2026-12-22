@@ -1,4 +1,4 @@
-// A skipped source that leaves no entry in the numbers file gets one warning line; the exit code and the write do not change.
+// Every source that is not ok gets one warning line, and one that leaves no entry in the numbers file says so; the exit code and the write do not change.
 import { suite, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -34,7 +34,7 @@ async function warned(store) {
   const r = await go(store);
   assert.equal(r.exit, 0);
   assert.equal(r.published, true);
-  assert.deepEqual(warnings(r), ['::warning::source clono: skipped LEDGER_ABSENT']);
+  assert.deepEqual(warnings(r), ['::warning::source clono: skipped LEDGER_ABSENT, no entry left']);
   assert.equal(r.log.filter((l) => l.includes('LEDGER_ABSENT')).length, 2, 'the status line and the warning');
   return r;
 }
@@ -61,12 +61,12 @@ suite('the ledger warning', { concurrency: true }, () => {
     assert.equal(numbers(store).metrics[METRIC], undefined);
   });
 
-  test('a flipped earlier entry inside its stale limit stays and gives no warning', async () => {
+  test('a flipped earlier entry inside its stale limit stays, and the warning does not say no entry is left', async () => {
     const store = makeStore();
     seed(store, '2026-11-05', { [METRIC]: '2026-10-20' });
     const r = await go(store);
     assert.equal(r.exit, 0);
-    assert.deepEqual(warnings(r), []);
+    assert.deepEqual(warnings(r), ['::warning::source clono: skipped LEDGER_ABSENT']);
     assert.equal(numbers(store).metrics[METRIC].as_of, '2026-11-05');
   });
 
@@ -75,7 +75,7 @@ suite('the ledger warning', { concurrency: true }, () => {
     const hard = { ...config, sources: [{ id: 'g', adapter: 'github', secrets: { token: 'NO_SUCH_VAR' } }, config.sources[1]] };
     const r = await run({ config: hard, root, writer: store.writer, today: TODAY, env: {}, fetch: missing });
     assert.equal(r.exit, 4);
-    assert.deepEqual(warnings(r), ['::warning::source g: skipped SECRET_MISSING']);
+    assert.deepEqual(warnings(r), ['::warning::source g: skipped SECRET_MISSING, no entry left']);
   });
 
   test('a writer with no readNumbers gives each skipped source the warning', () => {

@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { run } from '../../src/run.js';
+import { createWriter } from '../../src/output/index.js';
+import { git as realGit } from '../../src/output/git.js';
 import { makeRoot } from '../stubs/adapters.js';
 import { makeStore } from '../stubs/store.js';
 
@@ -39,6 +41,23 @@ suite('the writer', { concurrency: true }, () => {
     assert.equal(n.metrics['custom.tag'].display, 'v1.2');
     assert.equal(n.metrics['custom.tag'].kind, 'label');
     assert.deepEqual(state(store), { version: '1.0', flips: { 'stub.n': '2026-11-02' } });
+  });
+
+  test('a run reads the store branch once: one ls-remote and one fetch before the commit, and run.js reads no numbers file of its own', async () => {
+    const store = makeStore();
+    await go(store, cfg([stub(60), keep], { 'stub.n': { show_at: 50 } }));
+    const calls = [];
+    const git = (dir, args, opts) => (calls.push(args[0]), realGit(dir, args, opts));
+    const real = createWriter({ dir: store.dir, git });
+    let reads = 0;
+    const writer = { ...real, readNumbers: (...a) => (reads++, real.readNumbers(...a)) };
+    const r = await go(store, cfg([gone, keep], { 'stub.n': { show_at: 50 } }), '2026-11-03', { writer });
+    assert.equal(r.exit, 0);
+    const before = calls.slice(0, calls.indexOf('push'));
+    assert.equal(before.filter((c) => c === 'ls-remote').length, 1);
+    assert.equal(before.filter((c) => c === 'fetch').length, 1);
+    assert.equal(numbers(store).metrics['stub.n'].display, '60', 'the kept entry is in the file');
+    assert.equal(reads, 0, 'State holds a flip, so run reads no numbers file');
   });
 
   test('the numbers file and State go to the store branch in one commit', async () => {

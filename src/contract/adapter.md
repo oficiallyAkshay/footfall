@@ -1,6 +1,6 @@
 # Adapter contract
 
-This document is the adapter side of Footfall and the config schema. The output side (numbers file, State, store operations) is in `output.md`. Contract version: `1.3`.
+This document is the adapter side of Footfall and the config schema. The output side (numbers file, State, store operations) is in `output.md`. Contract version: `1.4`.
 
 ## Version rule
 
@@ -101,7 +101,7 @@ Four shapes worked through the contract. Each member each one needs is in the co
 
 One row per code. `Log` is the level of the log line: `info` for a code that leaves the run green, `error` (a job annotation) for every other. `Scope` is how far a code reaches: `source` ends that source only and the other sources go on; `run` ends the whole run. `Exit` is the exit code the code causes (4 is a hard failure; 0 leaves the run green; 1, 2, 3 are run-level codes). `Attempts` is the number of tries the core counts for the source when the code is raised: 1 when the core has already taken one try (a request answered, a file path checked, an adapter result checked, which covers `PATH_ESCAPE`, `BAD_KIND` and `BAD_OBSERVATION`), 0 where the core refuses before it takes any try (a host, a URL, a secret, a version, an adapter load or a run-level check). A retry inside an adapter (the GitHub adapter retries code search once after a 429) or inside the writer (a push that is not a fast-forward, in `output.md`) is not counted here.
 
-Whatever its code, in a run that writes the files, a skipped source that leaves no entry in the numbers file (none kept from the previous file, none from this run) also gets one warning line in the run log, `::warning::source <id>: skipped <code>`. The Action prints it as a job warning. The exit code and the write do not change.
+Whatever its code, in a run that writes the files, every source whose status is not `ok` also gets one warning line in the run log, `::warning::source <id>: <status> <code>`; a skipped source that leaves no entry in the numbers file (none kept from the previous file, none from this run) has `, no entry left` at the end of its line. The Action prints each as a job warning and writes it to the job summary. The exit code and the write do not change.
 
 The `Status` column is the status when the code is raised as an error. A `partial` result that `collect` returns with one of the codes that leave the run green keeps the status `partial`, and the source is not skipped. Whether the run writes the files is the `Written` column of the matching table in `output.md`; the exit values of the two tables are the same. `STORE_FAILED` writes nothing, as the files go in one commit. A bad Action `repair` value is refused by the Action with exit 2: it is not an error code, so it has no row and gives no `RunResult`.
 
@@ -231,4 +231,4 @@ The freeze rule: one freeze covers this document and `output.md` together, and i
 
 ## Handoff to the writer
 
-`run` loads the writer from `src/output/index.js`. The writer exports `readState(branch)` (the previous State, or `null` on a first run), optionally `readNumbers(branch)` (the previous numbers file, or `null`; `run` uses it to tell a first run from a later one) and `write({ date, config, statuses, entries, state })`. The entries already carry the flip result: a floor has no `value`. State read by `run` is `{ version, flips: { metric: 'YYYY-MM-DD' }, pending?: { metric: 'YYYY-MM-DD' } }`; `run` always passes the resolved store branch (config `store_branch` after the `branch` override) to `readState` and `readNumbers`, and `write` goes to that same branch; `run` halts with exit 2 on a State of another major. The numbers file, State and store operations are defined in `output.md`.
+`run` loads the writer from `src/output/index.js`. The writer exports `readState(branch)` (the previous State, or `null` on a first run), optionally `readNumbers(branch)` (the previous numbers file, or `null`; `run` uses it to tell a first run from a later one) and `write({ date, config, statuses, entries, state })`, which returns the skipped sources that left no entry in the file it wrote. The entries already carry the flip result: a floor has no `value`. State read by `run` is `{ version, flips: { metric: 'YYYY-MM-DD' }, pending?: { metric: 'YYYY-MM-DD' } }`; `run` always passes the resolved store branch (config `store_branch` after the `branch` override) to `readState` and `readNumbers`, and `write` goes to that same branch; `run` halts with exit 2 on a State of another major. The numbers file, State and store operations are defined in `output.md`.
