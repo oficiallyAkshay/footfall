@@ -88,25 +88,29 @@ section{padding:88px 0}
 .duo .grey{max-width:420px}
 
 /* bar demo */
-.barwrap{--bg:#fffdf8;--fg:#1c1915;--mut:#6a645a;--line:#e6e0d4;--dot:#c9801a;--num:#1c1915;margin-top:28px;max-width:560px}
+.barwrap{--bg:#fffdf8;--fg:#1c1915;--mut:#6a645a;--line:#e6e0d4;--dot:#a65d00;--num:#1c1915;margin-top:28px;max-width:560px}
 .barwrap:has(#th-d:checked){--bg:#2a2622;--fg:#f4eee3;--mut:#b9b1a4;--line:#4a443c;--dot:#d9a24f;--num:#f4eee3}
 .barwrap:has(#th-c:checked){--bg:#f4ead6;--fg:#2b2418;--mut:#665a43;--line:#d9c9a6;--dot:#a65d00;--num:#a65d00}
 .barwrap:has(#th-c:checked):has(#ac2:checked){--dot:#b4422b;--num:#b4422b}
 .barwrap:has(#th-c:checked):has(#ac3:checked){--dot:#2f6b4f;--num:#2f6b4f}
 .barwrap:has(#th-c:checked):has(#ac4:checked){--dot:#3a5a8a;--num:#3a5a8a}
 .barwrap>input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+/* the accent choices are out of the Tab order until Your colours shows them */
+.barwrap>input[name=acc]{visibility:hidden}
+.barwrap:has(#th-c:checked)>input[name=acc]{visibility:visible}
 .ctl{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px;min-height:34px}
 .seg{display:inline-flex;border:1px solid var(--hair);border-radius:8px;overflow:hidden}
 .seg label{padding:7px 14px;font-size:var(--f1);color:var(--grey);cursor:pointer;border-left:1px solid var(--hair)}
 .seg label:first-child{border-left:0}
 .barwrap:has(#th-l:checked) label[for=th-l],.barwrap:has(#th-d:checked) label[for=th-d],.barwrap:has(#th-c:checked) label[for=th-c]{background:var(--ink);color:var(--paper)}
-.barwrap:has(#th-l:focus-visible) label[for=th-l],.barwrap:has(#th-d:focus-visible) label[for=th-d],.barwrap:has(#th-c:focus-visible) label[for=th-c],
-.barwrap:has(#ac1:focus-visible) label[for=ac1],.barwrap:has(#ac2:focus-visible) label[for=ac2],.barwrap:has(#ac3:focus-visible) label[for=ac3],.barwrap:has(#ac4:focus-visible) label[for=ac4]{outline:2px solid var(--ink);outline-offset:2px}
+.barwrap:has(#th-l:focus-visible) label[for=th-l],.barwrap:has(#th-d:focus-visible) label[for=th-d],.barwrap:has(#th-c:focus-visible) label[for=th-c]{outline:2px solid var(--ink);outline-offset:2px}
 .sw{display:none;gap:10px;align-items:center}
 .barwrap:has(#th-c:checked) .sw{display:flex}
 .sw label{width:20px;height:20px;border-radius:50%;cursor:pointer;border:2px solid var(--paper);outline:1px solid var(--hair)}
 .sw label[for=ac1]{background:#a65d00}.sw label[for=ac2]{background:#b4422b}.sw label[for=ac3]{background:#2f6b4f}.sw label[for=ac4]{background:#3a5a8a}
 .barwrap:has(#ac1:checked) label[for=ac1],.barwrap:has(#ac2:checked) label[for=ac2],.barwrap:has(#ac3:checked) label[for=ac3],.barwrap:has(#ac4:checked) label[for=ac4]{outline:2px solid var(--ink);outline-offset:1px}
+/* focus sits further out than the picked ring, so a focused choice looks different from a picked one */
+.barwrap:has(#ac1:focus-visible) label[for=ac1],.barwrap:has(#ac2:focus-visible) label[for=ac2],.barwrap:has(#ac3:focus-visible) label[for=ac3],.barwrap:has(#ac4:focus-visible) label[for=ac4]{outline:2px solid var(--ink);outline-offset:4px}
 .bar{display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px}
 .bar .m{padding:14px 14px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:0}
 .bar .m:first-child{border-left:0}
@@ -114,6 +118,7 @@ section{padding:88px 0}
 .bar .l i{width:6px;height:6px;border-radius:50%;background:var(--dot);flex:none;margin-top:6px}
 .bar b{font:400 var(--f3)/1.2 var(--serif);color:var(--num)}
 .bar b.fl{color:var(--dot)}
+.barwrap .note{margin:10px 0 0}
 
 /* matrix */
 .demo{position:relative}
@@ -265,11 +270,12 @@ footer{border-top:1px solid var(--hair);padding:14px 0 30px}
             <div class="sw" role="group" aria-label="Accent colour"><label for="ac1"><span class="sr">Saffron</span></label><label for="ac2"><span class="sr">Coral</span></label><label for="ac3"><span class="sr">Sage</span></label><label for="ac4"><span class="sr">Slate</span></label></div>
           </div>
           <div class="bar" role="group" aria-label="Example bar">
-            <div class="m"><span class="l"><i></i>Clones</span><b data-value="clones_total" data-floor="&lt; 50">&hellip;</b></div>
-            <div class="m"><span class="l"><i></i>Unique cloners</span><b data-value="unique_cloners" data-floor="&lt; 50">&hellip;</b></div>
-            <div class="m"><span class="l"><i></i>Release downloads</span><b data-value="release_downloads" data-floor="&lt; 100">&hellip;</b></div>
-            <div class="m"><span class="l"><i></i>Stars</span><b data-value="stars" data-floor="&lt; 50">&hellip;</b></div>
+            <div class="m"><span class="l"><i></i>Clones</span><b>1,840</b></div>
+            <div class="m"><span class="l"><i></i>Unique cloners</span><b>212</b></div>
+            <div class="m"><span class="l"><i></i>Release downloads</span><b>640</b></div>
+            <div class="m"><span class="l"><i></i>Stars</span><b class="fl">&lt; 50</b></div>
           </div>
+          <p class="note">Sample numbers for one repository. They are made up.</p>
         </div>
       </div>
       <div class="duo a">
@@ -338,12 +344,9 @@ fetch('totals.json').then(function(res){if(!res.ok)throw new Error(res.status);r
     el.querySelector('dt>span').textContent=words.join(' ');el.querySelector('.end>span').textContent=last;el.title=x.rule;
     dd.textContent=shown(x);dd.classList.toggle('fl',collecting||x.display.charAt(0)==='<');
   });
-  // The example bar shows each number's floor while no value exists, as the real bar does.
-  all('[data-value]').forEach(function(el){var x=t[el.getAttribute('data-value')];el.textContent=collecting?el.getAttribute('data-floor'):x.display;el.classList.toggle('fl',collecting||x.display.charAt(0)==='<')});
 }).catch(function(){
   document.querySelector('.failed').hidden=false;
   all('.totals').forEach(function(el){el.hidden=true});
-  all('[data-value]').forEach(function(el){el.textContent='could not load'});
 });
 })();
 (function(){
