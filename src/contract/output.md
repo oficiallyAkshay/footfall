@@ -134,7 +134,7 @@ Config keys: `version`, `repositories` (unique `owner/name` list), `store_branch
 | Add | A fresh numeric `display` adds at face value. A floor (`< N`) adds zero. An entry past its `stale_after_days` is dropped |
 | Floor | A floor total whose sum is under its threshold is written as `display: "< N"`, `exact: false`, with no `value` |
 | Fields | Each total: `label`, `window`, `rule`, `display` (`1.0k` style from 1000 up), `exact` and, when shown, `value`. `exact` is false when a floor or a lower bound went into the sum |
-| Repositories | The count of listed repositories that had at least one fresh count |
+| Repositories | The count of listed repositories that had at least one fresh count; its `rule` names how many the config lists ("of 9 listed") |
 | Contributors | A per-repository sum, not de-duplicated across repositories; the owner and bots are left out, and no login appears |
 
 | Total key | Metric added | Label |

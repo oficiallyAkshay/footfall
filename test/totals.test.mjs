@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { TOTALS, loadTotalsConfig, sumTotals, main } from '../src/totals.js';
+import { TOTALS, loadTotalsConfig, ruleFor, sumTotals, main } from '../src/totals.js';
 
 const root = new URL('..', import.meta.url).pathname;
 const TODAY = '2026-11-02';
@@ -71,7 +71,7 @@ test('the concept-page figures are the first fixture, and their run writes to a 
 
 // The committed file is what the site shows: the collecting shape until a run has read a repository, then the
 // output of a run, which .github/workflows/totals.yml puts forward. It never holds the fixture figures.
-const collecting = () => Object.fromEntries(TOTALS.map(({ key, label, window, rule }) => [key, { label, window, rule }]));
+const collecting = () => Object.fromEntries(TOTALS.map((t) => [t.key, { label: t.label, window: t.window, rule: ruleFor(t, shipped()) }]));
 function assertCommittable(file) {
   assert.deepEqual(Object.keys(file), ['version', 'generated', 'totals']);
   assert.equal(file.version, '1.0');
@@ -80,12 +80,13 @@ function assertCommittable(file) {
     assert.deepEqual(file.totals, collecting());
     return;
   }
-  assert.notDeepEqual(file.totals, sum(FIXTURE.map(fixtureFile)), 'the fixture figures');
+  assert.notDeepEqual(file.totals, sum(FIXTURE.map(fixtureFile), loadTotalsConfig(shipped())), 'the fixture figures');
   assert.deepEqual(Object.keys(file.totals), TOTALS.map((t) => t.key));
   const { thresholds } = loadTotalsConfig(shipped());
-  for (const { key, label, window, rule, threshold } of TOTALS) {
+  for (const t of TOTALS) {
+    const { key, label, window, threshold } = t;
     const { display, exact, value, ...rest } = file.totals[key];
-    assert.deepEqual(rest, { label, window, rule }, key);
+    assert.deepEqual(rest, { label, window, rule: ruleFor(t, shipped()) }, key);
     assert.equal(typeof exact, 'boolean', key);
     if (value === undefined) {
       assert.ok(threshold, `${key} has no value`);
@@ -103,10 +104,10 @@ test('the committed site/totals.json is the collecting shape or the shape a run 
 
 test('the check of the committed file passes a run and refuses the fixture figures, a part file and a value under its floor', () => {
   const wrap = (totals) => ({ version: '1.0', generated: TODAY, totals });
-  const run = () => sum([fixtureFile(FIXTURE[0])]);
+  const run = () => sum([fixtureFile(FIXTURE[0])], loadTotalsConfig(shipped()));
   assertCommittable(wrap(collecting()));
   assertCommittable(wrap(run()));
-  assert.throws(() => assertCommittable(wrap(sum(FIXTURE.map(fixtureFile)))), /fixture figures/);
+  assert.throws(() => assertCommittable(wrap(sum(FIXTURE.map(fixtureFile), loadTotalsConfig(shipped())))), /fixture figures/);
   assert.throws(() => assertCommittable(wrap({ ...collecting(), releases: run().releases })));
   assert.throws(() => assertCommittable(wrap({ ...run(), stars: { ...run().stars, display: '3', value: 3 } })), /under its floor/);
 });
@@ -130,6 +131,15 @@ test('the totals script hands the job summary of its environment to main', () =>
   const run = spawnSync(process.execPath, ['--import', stub, `${root}scripts/totals.mjs`], { cwd: dir, env: { ...process.env, GITHUB_STEP_SUMMARY: summary }, encoding: 'utf8' });
   assert.equal(run.status, 1, run.stderr);
   assert.match(fs.readFileSync(summary, 'utf8'), /the wall is unchanged/);
+});
+
+test('the Repositories rule says how many are read of how many listed, and the committed value fits it', () => {
+  const rule = JSON.parse(committed()).totals.repositories;
+  const listedN = shipped().repositories.length;
+  assert.match(rule.rule, new RegExp(`^repositories read with a fresh count, of ${listedN} listed in the totals config$`));
+  if (rule.value !== undefined) assert.ok(rule.value <= listedN, 'more repositories counted than listed');
+  const two = sumTotals([fixtureFile(FIXTURE[0]), fixtureFile(FIXTURE[1])].map((f) => JSON.parse(f)), config(), TODAY).totals.repositories;
+  assert.deepEqual([two.value, two.rule], [2, 'repositories read with a fresh count, of 8 listed in the totals config']);
 });
 
 test('every total states its window and its rule; the floor-prone ones say counted', () => {
