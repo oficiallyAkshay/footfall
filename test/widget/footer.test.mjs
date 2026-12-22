@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { footer } from '../../src/widget/footer.js';
+import { LIGHT, DARK } from '../../src/widget/themes.js';
 
 const entry = (display, over = {}) => ({ display, label: 'x', kind: 'count', as_of: '2026-11-02', stale_after_days: 7, ...over });
 const doc = (metrics, version = '1.0') => ({ version, generated: '2026-11-02', footfall_config: '1.0', sources: {}, metrics });
@@ -59,4 +60,34 @@ test('the footer escapes what it prints and has no star link without a repositor
   assert.match(html, /href="https:\/\/github\.com\/&quot;o\/r"/);
   assert.match(footer(FULL, TODAY), /<a class="k-star">/);
   assert.match(footer(FULL, TODAY), /<span class="k-n"><\/span>/, 'no name gives an empty name, not "undefined"');
+});
+
+test('the footer shows a stale line with the generated date when every field has aged out', () => {
+  const old = { as_of: '2026-10-01' };
+  const stale = { ...doc({ 'clonometer.clones_total': entry('1.2k', old), 'github.page_views': entry('640', old), 'github.stars': entry('88', old) }), generated: '2026-10-01' };
+  const html = footer(stale, TODAY, { name: 'Example', repo: 'o/r' });
+  assert.match(html, /<p class="k-nums">Numbers not updated since 2026-10-01\.<\/p>/);
+  assert.doesNotMatch(html, /<dd>|<em>|could not load/, 'no stale number and no star count');
+  assert.doesNotMatch(footer(FULL, TODAY), /not updated/, 'a fresh file shows no stale line');
+  assert.doesNotMatch(footer(doc({ 'github.clones': entry('99', old) }), TODAY), /not updated/, 'a stale metric the footer does not show is no stale line');
+});
+
+// WCAG relative luminance and contrast of two #rrggbb colours.
+const lum = (rgb) => rgb.map((c) => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, share) => a.map((c, i) => c * share + b[i] * (1 - share));
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+test('the credit text reads at 4.5:1 or more on the light and dark themes', () => {
+  const css = /<style>(.*?)<\/style>/s.exec(footer(FULL, TODAY))[1];
+  const share = Number(/--k-mute:color-mix\(in srgb,currentColor (\d+)%,transparent\)/.exec(css)[1]) / 100;
+  const pow = /\.k-pow\{([^}]*)\}/.exec(css)[1];
+  const opacity = Number(/opacity:([\d.]+)/.exec(pow)?.[1] ?? 1);
+  assert.equal(opacity, 1, 'the credit sets no opacity below 1');
+  assert.match(pow, /color:var\(--k-mute\)/);
+  for (const [theme, { ink, surface }] of Object.entries({ light: LIGHT, dark: DARK })) {
+    const bg = hex(surface);
+    const text = mix(mix(hex(ink), bg, share), bg, opacity);
+    assert.ok(ratio(text, bg) >= 4.5, `${theme}: ${ratio(text, bg).toFixed(2)}:1`);
+  }
 });

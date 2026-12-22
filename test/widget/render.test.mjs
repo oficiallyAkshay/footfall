@@ -23,7 +23,17 @@ test('widget hides stale', () => {
   const html = render(doc(metrics), TODAY);
   assert.doesNotMatch(html, /Old/);
   assert.match(html, /Edge/);
-  assert.equal(render(doc({ 'a.old': entry({ as_of: '2026-10-01' }) }), TODAY), '', 'nothing left to show gives nothing');
+  assert.equal(render(doc({}), TODAY), '', 'a file with no metric gives nothing');
+});
+
+test('widget shows a stale line with the generated date when every metric has aged out', () => {
+  const metrics = { 'a.old': entry({ label: 'Old', as_of: '2026-10-01' }), 'a.older': entry({ label: 'Older', as_of: '2026-09-01' }), 'a.gone': entry({ hidden: true }) };
+  const html = render({ ...doc(metrics), generated: '2026-10-01' }, TODAY);
+  assert.match(html, /^<style>.*<\/style><ul class="footfall"><li class="stale">Numbers not updated since 2026-10-01\.<\/li><\/ul>$/s);
+  assert.doesNotMatch(html, /Old|<strong>/, 'no stale number shows');
+  assert.match(render({ ...doc(metrics), generated: '<b>' }, TODAY), /since &lt;b&gt;\./, 'the date is escaped');
+  assert.match(render({ ...doc(metrics), generated: undefined }, TODAY), /<li class="stale">Numbers not updated\.<\/li>/, 'no generated date: the line without one');
+  assert.equal(render(doc({ 'a.gone': entry({ hidden: true, as_of: '2026-10-01' }) }), TODAY), '', 'a file of hidden metrics only gives nothing');
 });
 
 test('widget ignores unknown schema', () => {

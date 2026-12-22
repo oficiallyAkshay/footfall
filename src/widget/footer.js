@@ -2,11 +2,12 @@
 // The approved family footer: the product name, Clones all-time, Views, Forks, a star button and a small "Powered by Footfall" credit.
 // Each field shows its metric's display while it is fresh (the bar's rule), a floor only when the file gives one; a missing or stale field is left out.
 // When the file cannot be read, the numbers give way to one line, "Numbers: could not load", and the star button shows no count.
+// When every field the file gives is stale, they give way to "Numbers not updated since <generated>." the same way.
 // Colours and type come from the page through --k-ink, --k-mute, --k-line, --k-panel and --k-font. Everything it prints is escaped.
 
 import { checkVersion } from '../core/contract.js';
 import { isFresh } from '../core/flip.js';
-import { escape } from './render.js';
+import { escape, staleLine } from './render.js';
 
 // Clones is the all-time Clonometer count; github.clones is a 14-day count and is never used here.
 const SOURCES = { clones: 'clonometer.clones_total', views: 'github.page_views', forks: 'github.forks', stars: 'github.stars' };
@@ -38,8 +39,8 @@ const CSS = [
   '.footfall-footer .k-star span{display:flex;align-items:center;padding:0 10px 0 7px}',
   '.footfall-footer .k-star em{display:flex;align-items:center;gap:4px;padding:0 10px;border-left:1px solid var(--k-line);font-style:normal;font-weight:400;color:var(--k-mute);font-variant-numeric:tabular-nums}',
   '.footfall-footer .k-star em svg{width:11px;height:11px}',
-  '.footfall-footer .k-pow{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--k-mute);opacity:.75;transition:opacity .2s;white-space:nowrap}',
-  '.footfall-footer .k-pow:hover{opacity:1}',
+  '.footfall-footer .k-pow{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--k-mute);transition:color .2s;white-space:nowrap}',
+  '.footfall-footer .k-pow:hover{color:var(--k-ink)}',
   '.footfall-footer .k-pow svg.k-wm{width:auto;height:8px}',
   '@media (prefers-reduced-motion:reduce){.footfall-footer .k-pow{transition:none}}',
   '@media (max-width:760px){.footfall-footer{flex-direction:column;align-items:flex-start;gap:16px}.footfall-footer .k-nums{gap:28px}.footfall-footer .k-end{align-items:flex-start}}',
@@ -50,14 +51,19 @@ const CSS = [
 export function footer(numbers, today, { name = '', repo, credit = true } = {}) {
   const read = checkVersion(numbers?.version) && numbers.metrics && typeof numbers.metrics === 'object';
   const n = {};
+  let given = 0;
   for (const [field, metric] of Object.entries(SOURCES)) {
     const m = read ? numbers.metrics[metric] : undefined;
-    if (m && typeof m.display === 'string' && isFresh(m.as_of, m.stale_after_days, today)) n[field] = escape(m.display);
+    if (!m || typeof m.display !== 'string') continue;
+    given += 1;
+    if (isFresh(m.as_of, m.stale_after_days, today)) n[field] = escape(m.display);
   }
   const num = (word, value) => (value === undefined ? '' : `<div><dt>${word}</dt><dd>${value}</dd></div>`);
-  const nums = read
-    ? `<dl class="k-nums">${num('Clones', n.clones)}${num('Views', n.views)}${num('Forks', n.forks)}</dl>`
-    : '<p class="k-nums">Numbers: could not load</p>';
+  const nums = !read
+    ? '<p class="k-nums">Numbers: could not load</p>'
+    : given && !Object.keys(n).length
+      ? `<p class="k-nums">${staleLine(numbers)}</p>`
+      : `<dl class="k-nums">${num('Clones', n.clones)}${num('Views', n.views)}${num('Forks', n.forks)}</dl>`;
   const count = n.stars === undefined ? '' : `<em>${STAR}${n.stars}</em>`;
   const href = repo ? ` href="https://github.com/${escape(repo)}"` : '';
   const pow = credit ? `<a class="k-pow" href="${SITE}">Powered by ${WORDMARK}</a>` : '';
