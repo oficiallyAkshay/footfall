@@ -44,3 +44,9 @@ test("the freeze record lists every contract file with its current content id", 
     assert.equal(blobId, id, `${file} differs from its id in docs/freeze.md: update the record by the freeze rule in src/contract/adapter.md`);
   }
 });
+
+test("no contract row waits for the first release", () => {
+  for (const f of readdirSync(join(root, "src", "contract"))) {
+    assert.doesNotMatch(read(`src/contract/${f}`), /Experimental until the first release/, f);
+  }
+});

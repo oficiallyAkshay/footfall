@@ -44,7 +44,7 @@ jobs:
           TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
 ```
 
-**2. Add the config** as `footfall.config.json` at the root, with your own `owner/name`.
+**2. Add the config** as `footfall.config.json` at the root, with your own `owner/name`. The numbers go to the `footfall` branch. To use another, set `store_branch` in the config and `data-branch` to the same name on the bar; `main` and `badges` (the Clonometer branch) are refused.
 
 ```json
 {

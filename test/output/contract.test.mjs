@@ -26,8 +26,9 @@ test('output.md has a row for every result status and every exit code', () => {
 test('output.md types the write input, the run result, the entries and the statuses, and marks each member Stable or Experimental', () => {
   for (const type of ['State', 'WriteInput', 'Status', 'Entry', 'RunResult']) assert.ok(rows.some((l) => l.startsWith(`| \`${type}\` |`)), type);
   const stability = doc.slice(doc.indexOf('## Stability'));
-  assert.match(stability, /\| Stable \|/);
-  assert.match(stability, /\| Experimental until the first release/);
+  const table = stability.split('\n\n')[1].split('\n').slice(2);
+  assert.ok(table.length > 0);
+  for (const row of table) assert.match(row, /\| (Stable|Experimental) \|$/, row);
   assert.match(stability, /freeze rule/);
   assert.match(doc, /defaults to `footfall`, never to the config's `store_branch`/);
 });

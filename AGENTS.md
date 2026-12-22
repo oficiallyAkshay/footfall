@@ -4,9 +4,9 @@ Footfall counts adoption numbers for a public repository and shows them in a bar
 
 ## Set it up in the target repository
 
-Setup is a pair: Clonometer and Footfall, in one consumer workflow. Do all three steps.
+Setup is a pair: Clonometer and Footfall, in one consumer workflow. Do all four steps.
 
-1. Add the workflow as `.github/workflows/footfall.yml`. Ask the owner to store a fine-grained token for that repository, with Administration read and Contents write, as the secret `TRAFFIC_TOKEN`. Replace `RELEASE_COMMIT` with the full commit of a tagged Footfall release, and `CLONOMETER_COMMIT` with the full commit of a tagged Clonometer release.
+1. Add the workflow as `.github/workflows/footfall.yml`. Ask the owner to store a fine-grained token for that repository, with Administration read and Contents write, as the secret `TRAFFIC_TOKEN`. Replace `RELEASE_COMMIT` with the full commit of a tagged Footfall release, and `CLONOMETER_COMMIT` with the full commit of a tagged Clonometer release. Take each commit from its release page: the Footfall release page (https://github.com/oficiallyAkshay/footfall/releases) and the Clonometer release page (https://github.com/oficiallyAkshay/clonometer/releases) name the commit of each tag (`RELEASING.md`).
 
 ```yaml
 name: footfall
@@ -36,7 +36,7 @@ jobs:
           TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
 ```
 
-2. Create `footfall.config.json` at the root, with the target's own `owner/name`. The config rules are in `src/contract/adapter.md` and `src/contract/output.md`. The store branch is `footfall` unless the config sets `store_branch`, and it must not be `main`.
+2. Create `footfall.config.json` at the root, with the target's own `owner/name`. The config rules are in `src/contract/adapter.md` and `src/contract/output.md`. The store branch is `footfall` unless the config sets `store_branch`. The run refuses `main` and the Clonometer branch (`badges` unless the config sets `clonometer_branch`) as the store branch, so never use `badges` or `main`. With another store branch, set `data-branch` to the same name on the bar in step 3: the bar reads the `footfall` branch unless `data-branch` is set.
 
 ```json
 {
@@ -51,6 +51,8 @@ jobs:
 
 3. Show the bar. Copy `src/widget/`, `src/core/contract.js` and `src/core/flip.js` into the site, keeping the two folders side by side. Without the two `src/core/` files the bar does not load. Then put `<div data-footfall data-repo="owner/name"></div>` where the bar goes and load the copied `src/widget/shell.js` as a module. Pick `data-theme="light"`, `"dark"` or `"custom"`; custom colours use the four `--footfall-*` properties in `README.md`.
 
+4. Check the first run. Ask the owner to run the `footfall` workflow once by hand (Actions tab, `footfall`, Run workflow). Setup is done when that run is green and `footfall.numbers.json` exists on the store branch.
+
 ## Action inputs
 
 | Input | Meaning |
@@ -61,4 +63,4 @@ jobs:
 
 ## Work on this repository
 
-Run `node --test` before a change is done. Do not add a runtime dependency, a skill folder or an LLM call.
+Run `npm test` before a change is done; a bare `node --test` also runs the stubs under `test/`. The rules for a change, the changed-line rule among them, are in `CONTRIBUTING.md`. Do not add a runtime dependency, a skill folder or an LLM call.
