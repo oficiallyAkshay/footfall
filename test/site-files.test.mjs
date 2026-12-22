@@ -66,3 +66,26 @@ test('every bar file is under a path that starts the Pages deploy', () => {
   const wf = read('.github/workflows/pages.yml').toString();
   for (const rel of barFiles()) assert.ok(rel.startsWith('widget/') || wf.includes(`- 'src/${rel}'`), rel);
 });
+
+test('the page head has a share card, a canonical address and a tab icon', () => {
+  const head = /<head>([\s\S]*?)<\/head>/.exec(read('site/index.html').toString())[1];
+  for (const p of ['og:title', 'og:description', 'og:image', 'og:url']) assert.match(head, new RegExp(`<meta property="${p}" content="[^"]+">`), p);
+  assert.match(head, /<meta name="twitter:card" content="summary_large_image">/);
+  assert.match(head, /<link rel="canonical" href="https:\/\/[^"]+\/">/);
+  assert.match(head, /<link rel="icon" href="favicon\.ico" sizes="any">/);
+  const image = /<meta property="og:image" content="https:\/\/[^/]+\/footfall\/([^"]+)">/.exec(head);
+  assert.ok(image && fs.existsSync(new URL(`site/${image[1]}`, root)), 'the share image is a file of site/');
+});
+
+test('site/ holds the tab icon and the crawl files', () => {
+  assert.deepEqual([...read('site/favicon.ico').subarray(0, 4)], [0, 0, 1, 0]);
+  assert.match(read('site/robots.txt').toString(), /^User-agent: \*\nAllow: \/\nSitemap: https:\/\/\S+\/sitemap\.xml\n$/);
+  assert.match(read('site/sitemap.xml').toString(), /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">\s*<url><loc>https:\/\/\S+\/<\/loc><\/url>\s*<\/urlset>/);
+});
+
+test('step 01 names the workflow and the token, and Get started opens the setup section', () => {
+  const page = read('site/index.html').toString();
+  assert.match(page, /<p class="n">01<\/p><h3>[^<]*<\/h3><p class="grey">[^<]*workflow[^<]*token[^<]*<\/p>/);
+  assert.match(page, /<a class="pill solid" href="https:\/\/github\.com\/[^"]+#set-it-up">Set it up in your repository<\/a>/);
+  assert.match(read('README.md').toString(), /^## Set it up$/m);
+});
