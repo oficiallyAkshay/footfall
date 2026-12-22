@@ -36,9 +36,10 @@ test('the Pages workflow copies the bar files before it uploads site/', () => {
   assert.ok(copy < wf.indexOf('actions/upload-pages-artifact'), 'copy runs after the upload');
 });
 
-test('a merge to main that changes the site, the bar files or this workflow deploys the site', () => {
+test('a merge to main that changes the site, the bar files, the totals or this workflow deploys the site', () => {
   const wf = read('.github/workflows/pages.yml').toString();
   assert.equal(/^on:\n((?: .*\n)+)/m.exec(wf)[1], [
+    '  schedule: [{cron: "47 4 * * 1"}]',
     '  push:',
     '    branches: [main]',
     '    paths:',
@@ -47,6 +48,9 @@ test('a merge to main that changes the site, the bar files or this workflow depl
     "      - 'src/core/contract.js'",
     "      - 'src/core/flip.js'",
     "      - 'scripts/site.mjs'",
+    "      - 'src/totals.js'",
+    "      - 'scripts/totals.mjs'",
+    "      - 'totals.config.json'",
     "      - '.github/workflows/pages.yml'",
     '  workflow_dispatch:',
     '',

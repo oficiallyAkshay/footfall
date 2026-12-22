@@ -69,8 +69,8 @@ test('the concept-page figures are the first fixture, and their run writes to a 
   assert.equal(calls.length, 9, 'one read per listed repository, Footfall itself included');
 });
 
-// The committed file is what the site shows: the collecting shape until a run has read a repository, then the
-// output of a run, which .github/workflows/totals.yml puts forward. It never holds the fixture figures.
+// The committed file ships when the totals step of .github/workflows/pages.yml reads no repository: the collecting
+// shape until a run has read a repository, then the output of a run. It never holds the fixture figures.
 const collecting = () => Object.fromEntries(TOTALS.map((t) => [t.key, { label: t.label, window: t.window, rule: ruleFor(t, shipped()) }]));
 function assertCommittable(file) {
   assert.deepEqual(Object.keys(file), ['version', 'generated', 'totals']);
