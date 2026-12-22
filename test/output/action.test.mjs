@@ -60,6 +60,16 @@ suite('the Action', { concurrency: true }, () => {
     assert.ok(lines.some((l) => l.startsWith('::error::source s: ADAPTER_LOAD')));
   });
 
+  test('the Action writes each warning of a green run to the job summary', async () => {
+    const { store, act, lines } = setup({ sources: [{ id: 's', adapter: 'json', config: { file: 'data.json', path: 'n', metric: 'custom.n', kind: 'count', show_at: 50 } }, { id: 'gone', adapter: 'json', config: { file: 'absent.json', path: 'x', metric: 'custom.m', kind: 'count' } }] });
+    const summary = path.join(store.base, 'summary.md');
+    const act2 = () => main({ GITHUB_STEP_SUMMARY: summary }, store.dir, { log: (l) => lines.push(l), error: (l) => lines.push(l) });
+    assert.equal(await act2(), 0);
+    assert.ok(lines.includes('::warning::source gone: skipped FILE_ABSENT, no entry left'));
+    assert.equal(fs.readFileSync(summary, 'utf8'), 'Footfall: 1 source(s) not ok\n\n- source gone: skipped FILE_ABSENT, no entry left\n');
+    assert.equal(await act(), 0, 'no summary file named, no summary written');
+  });
+
   test('repair forget:<metric> and reset-state run once and exit 0; a bad repair or a bad State exits 2', async () => {
     const { store, act } = setup();
     await act();

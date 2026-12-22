@@ -1,6 +1,7 @@
 // One test per exit code, each against the real writer and a real (local) git remote.
 import { suite, test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { run } from '../../src/run.js';
 import { createWriter } from '../../src/output/index.js';
@@ -79,8 +80,22 @@ suite('exit codes', { concurrency: true }, () => {
     const r = await go(store, cfg(src('a', 'fine')), { writer });
     assert.equal(r.exit, 3);
     assert.equal(pushes.length, 2, 'one retry, no more');
+    assert.match(r.log.at(-1), /^STORE_FAILED: the push to the store branch footfall was refused twice: ! \[rejected\]/);
     assert.equal(r.published, false);
     assert.equal(store.read('footfall', NUMBERS), null);
+  });
+
+  test('exit 3 against the real writer: a push refused for another reason is not retried, and the git error is in the STORE_FAILED line', async () => {
+    const store = makeStore();
+    const hook = path.join(store.remote, 'hooks', 'pre-receive');
+    fs.writeFileSync(hook, '#!/bin/sh\necho "protected branch: footfall may not be pushed" >&2\nexit 1\n');
+    fs.chmodSync(hook, 0o755);
+    const pushes = [];
+    const git = (dir, args, opts) => (args[0] === 'push' && pushes.push(args), realGit(dir, args, opts));
+    const r = await go(store, cfg(src('a', 'fine')), { writer: createWriter({ dir: store.dir, git }) });
+    assert.equal(r.exit, 3);
+    assert.equal(pushes.length, 1, 'no retry');
+    assert.match(r.log.at(-1), /^STORE_FAILED: the push to the store branch footfall was refused: remote: protected branch: footfall may not be pushed$/);
   });
 
   test('exit 4 against the real writer: published with a hard failure, the status goes in the file', async () => {

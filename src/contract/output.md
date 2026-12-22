@@ -1,6 +1,6 @@
 # Output contract
 
-This document is the output side of Footfall: the numbers file, State, the exit-code table, the store operations and the library entry points. The adapter side and the config schema are in `adapter.md`. Contract version: `1.6`. The version rule is in `adapter.md`: a version field is a string `major.minor`, a higher or lower minor is accepted, unknown fields are ignored, any other major stops that member.
+This document is the output side of Footfall: the numbers file, State, the exit-code table, the store operations and the library entry points. The adapter side and the config schema are in `adapter.md`. Contract version: `1.7`. The version rule is in `adapter.md`: a version field is a string `major.minor`, a higher or lower minor is accepted, unknown fields are ignored, any other major stops that member.
 
 ## Files on the store branch
 
@@ -79,13 +79,13 @@ An absent State is a first run. A State that is unreadable, not an object, or of
 
 ## Store operations
 
-All operations read the branch from `origin` and never touch the working tree. A push is never forced.
+All operations read the branch from `origin` and never touch the working tree. A push is never forced. A run reads the tip of the branch once: `readState` fetches it, `readNumbers` and `write` use that tip, and the writer fetches it again only after a refused push.
 
 | Operation | Signature | Rule |
 |---|---|---|
 | `readState` | `(branch?: string) => Promise<State \| null>` | the State on the branch (`branch` defaults to `footfall`); `null` on a first run (no branch or no file). A State that cannot be read comes back as an object without a `version`, so `run` halts with `STATE_INVALID` (exit 2). The return type is `State` with `version` possibly missing |
 | `readNumbers` | `(branch?: string) => Promise<NumbersFile \| null>` | optional; the previous numbers file on the branch (`branch` defaults to `footfall`), or `null` when none can be read. `run` uses it to tell a first run from a later one; a writer without it has no previous file |
-| `write` | `(input: WriteInput) => Promise<void>` | builds the numbers file from `input.entries`, `input.statuses` and the previous numbers file, then writes it and `input.state` to `input.config.store_branch` in one commit. A push that is not a fast-forward is retried once on the new tip, then it throws and `run` ends with `STORE_FAILED` (exit 3) |
+| `write` | `(input: WriteInput) => Promise<Status[] \| void>` | builds the numbers file from `input.entries`, `input.statuses` and the previous numbers file, then writes it and `input.state` to `input.config.store_branch` in one commit, and returns the skipped sources that left no entry in the file it wrote (`run` uses them for the warning lines; a writer that returns nothing names none). A push that is not a fast-forward is retried once on the new tip; a second refusal or any other refusal throws, with the first line of the git error (credentials in a URL masked) in the message, and `run` ends with `STORE_FAILED` (exit 3) |
 | `forgetFlip` | `(metric: string, opts?: { branch?: string }) => Promise<{ changed: boolean }>` | deletes the flip key of that metric from State in one commit. An absent State, or a metric with no flip key, changes nothing. A State that is unreadable or of another major throws `STATE_INVALID`; use `resetState` |
 | `resetState` | `(opts?: { branch?: string }) => Promise<void>` | replaces the State with `{ "version": "1.0", "flips": {} }`. It leaves the numbers file as it is, so the next run is a first run only when no readable numbers file exists; otherwise it uses the two-run rule |
 
@@ -177,7 +177,7 @@ Whether the files are written is stated once, per error code, in the next table.
 
 `Exit` is the exit code the code causes (4 is a hard failure; 0 leaves the run green). `Written` says whether the run writes the files.
 
-Whatever its code, in a run that writes the files, a skipped source that leaves no entry in the numbers file (none kept from the previous file, none from this run) also gets one warning line after the write, `::warning::source <id>: skipped <code>`. The exit code and the files do not change.
+Whatever its code, in a run that writes the files, every source whose status is not `ok` also gets one warning line after the write, `::warning::source <id>: <status> <code>` (no code when the source has none). A skipped source that leaves no entry in the numbers file (none kept from the previous file, none from this run) has `, no entry left` at the end of its line. The Action also writes each warning line to the job summary (`GITHUB_STEP_SUMMARY`). The exit code and the files do not change.
 
 | Code | Exit | Written | Annotation |
 |---|---|---|---|

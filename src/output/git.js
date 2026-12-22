@@ -6,7 +6,7 @@ import { execFile } from 'node:child_process';
 
 export function git(dir, args, { input, env } = {}) {
   return new Promise((resolve, reject) => {
-    const child = execFile('git', args, { cwd: dir, env: { ...process.env, ...env }, encoding: 'utf8' }, (error, stdout) => (error ? reject(error) : resolve(stdout)));
+    const child = execFile('git', args, { cwd: dir, env: { ...process.env, ...env }, encoding: 'utf8' }, (error, stdout, stderr) => (error ? reject(Object.assign(error, { stderr })) : resolve(stdout)));
     child.stdin.end(input);
   });
 }

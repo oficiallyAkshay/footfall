@@ -10,7 +10,6 @@ import { createLogger, createMasker } from './core/log.js';
 import { evaluateFlip } from './core/flip.js';
 import { loadAdapter, loadConfig } from './core/loader.js';
 import { checkObservations } from './core/observation.js';
-import { emptiedSources } from './output/build.js';
 import { detectShape, registrySource } from './presets/index.js';
 
 const DEFAULT_WRITER = new URL('./output/index.js', import.meta.url).href;
@@ -151,10 +150,9 @@ export async function run(opts = {}) {
     const next = toEntries(observed, cfg, state, firstRun, today);
     entries = next.entries;
     const pending = Object.keys(next.nextPending).length > 0 ? { pending: next.nextPending } : {};
-    // Read the previous numbers before the write replaces them. A writer with no readNumbers has no previous file.
-    const prior = await writer.readNumbers?.(cfg.store_branch);
-    await writer.write({ date: today, config: cfg, statuses, entries, state: { version: STATE_VERSION, flips: next.nextFlips, ...pending } });
-    for (const s of emptiedSources({ date: today, statuses, entries, flips: next.nextFlips }, prior)) lines.push(`::warning::source ${s.id}: skipped ${s.code}`);
+    // The writer returns the skipped sources that left no entry in the file it wrote; a writer that returns nothing names none.
+    const emptied = new Set(((await writer.write({ date: today, config: cfg, statuses, entries, state: { version: STATE_VERSION, flips: next.nextFlips, ...pending } })) ?? []).map((s) => s.id));
+    for (const s of statuses) if (s.status !== STATUS.OK) lines.push(`::warning::source ${s.id}: ${s.status}${s.code ? ` ${s.code}` : ''}${emptied.has(s.id) ? ', no entry left' : ''}`);
   } catch (e) {
     return { ...stop('STORE_FAILED', e), statuses };
   }

@@ -35,6 +35,13 @@ test('exit 0: a skip for a rate limit, a timeout or an absent ledger is not a ha
   assert.deepEqual(two.r.statuses[1], { id: 'c', status: 'skipped', code: 'RATE_LIMITED', hard: false, message: two.r.statuses[1].message });
 });
 
+test('a run with a partial or skipped source stays green and warns once for each, naming the source, its status and its code', async () => {
+  const limited = { id: 'c', adapter: 'json', config: { url: 'https://example.com/x', path: 'a', metric: 'm.c', kind: 'count' } };
+  const { r } = await go(cfg(src('b', 'partial'), limited), { fetch: createFetch(() => ({ status: 429, body: {} })) });
+  assert.equal(r.exit, 0);
+  assert.deepEqual(r.log.filter((l) => l.startsWith('::warning::')), ['::warning::source b: partial RATE_LIMITED', '::warning::source c: skipped RATE_LIMITED']);
+});
+
 test('a partial result may carry an info code only; any other code, or a code on ok, fails the source with BAD_OBSERVATION', async () => {
   for (const name of ['partial-hard-code', 'partial-unknown-code', 'ok-with-code']) {
     const { r } = await go(cfg(src('a', 'fine'), src('b', name)));
