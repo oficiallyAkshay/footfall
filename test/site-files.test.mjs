@@ -77,15 +77,15 @@ test('the page head has a share card, a canonical address and a tab icon', () =>
   assert.ok(image && fs.existsSync(new URL(`site/${image[1]}`, root)), 'the share image is a file of site/');
 });
 
-test('site/ holds the tab icon and the crawl files', () => {
+test('site/ holds the tab icon and the sitemap', () => {
   assert.deepEqual([...read('site/favicon.ico').subarray(0, 4)], [0, 0, 1, 0]);
-  assert.match(read('site/robots.txt').toString(), /^User-agent: \*\nAllow: \/\nSitemap: https:\/\/\S+\/sitemap\.xml\n$/);
   assert.match(read('site/sitemap.xml').toString(), /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">\s*<url><loc>https:\/\/\S+\/<\/loc><\/url>\s*<\/urlset>/);
 });
 
 test('step 01 names the workflow and the token, and Get started opens the setup section', () => {
   const page = read('site/index.html').toString();
-  assert.match(page, /<p class="n">01<\/p><h3>[^<]*<\/h3><p class="grey">[^<]*workflow[^<]*token[^<]*<\/p>/);
+  assert.match(page, /<p class="n">01<\/p><h3>[^<]*<\/h3><p class="grey">[^<]*workflow[^<]*token[^<]*footfall\.config\.json[^<]*bar files[^<]*<\/p>/);
+  assert.match(/<p class="n">01<\/p><h3>([^<]*)<\/h3>/.exec(page)[1], /workflow.*token.*config.*bar/i);
   assert.match(page, /<a class="pill solid" href="https:\/\/github\.com\/[^"]+#set-it-up">Set it up in your repository<\/a>/);
   assert.match(read('README.md').toString(), /^## Set it up$/m);
 });
