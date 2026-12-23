@@ -29,7 +29,7 @@ test('widget hides stale', () => {
 test('widget shows a stale line with the generated date when every metric has aged out', () => {
   const metrics = { 'a.old': entry({ label: 'Old', as_of: '2026-10-01' }), 'a.older': entry({ label: 'Older', as_of: '2026-09-01' }), 'a.gone': entry({ hidden: true }) };
   const html = render({ ...doc(metrics), generated: '2026-10-01' }, TODAY);
-  assert.match(html, /^<style>.*<\/style><ul class="footfall"><li class="stale">Numbers not updated since 2026-10-01\.<\/li><\/ul>$/s);
+  assert.match(html, /^<style>.*<\/style><ul class="footfall ff-auto"><li class="stale">Numbers not updated since 2026-10-01\.<\/li><\/ul>$/s);
   assert.doesNotMatch(html, /Old|<strong>/, 'no stale number shows');
   assert.match(render({ ...doc(metrics), generated: '<b>' }, TODAY), /since &lt;b&gt;\./, 'the date is escaped');
   assert.match(render({ ...doc(metrics), generated: undefined }, TODAY), /<li class="stale">Numbers not updated\.<\/li>/, 'no generated date: the line without one');
@@ -54,7 +54,7 @@ test('widget skips an entry it cannot show and escapes what it prints', () => {
 });
 
 
-const strip = (html) => html.replace(/<style>.*?<\/style>/s, '');
+const strip = (html) => html.replace(/<style>.*?<\/style>/s, '').replace(/ ff-(light|dark|custom|auto)/, '');
 const style = (html) => /<style>(.*?)<\/style>/s.exec(html)[1];
 const SAMPLE = doc({ 'a.b': entry(), 'a.c': entry({ display: '< 10', label: 'Forks', exact: false }) });
 

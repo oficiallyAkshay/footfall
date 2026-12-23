@@ -5,7 +5,7 @@
 
 import { checkVersion, defaultLabel, isFloor } from '../core/contract.js';
 import { isFresh } from '../core/flip.js';
-import { css } from './themes.js';
+import { css, themeClass } from './themes.js';
 
 const ENTITY = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escape = (text) => String(text).replace(/[&<>"']/g, (c) => ENTITY[c]);
@@ -25,7 +25,7 @@ export function render(numbers, today, { theme, showDate = false } = {}) {
       return `<li${floor ? ' class="floor"' : ''}><strong>${escape(m.display)}</strong><span>${escape(label)}</span>${date}</li>`;
     });
   if (!items.length && shown.length) items.push(`<li class="stale">${staleLine(numbers)}</li>`);
-  return items.length ? `<style>${css(theme)}</style><ul class="footfall">${items.join('')}</ul>` : '';
+  return items.length ? `<style>${css(theme)}</style><ul class="footfall ${themeClass(theme)}">${items.join('')}</ul>` : '';
 }
 
 // The line the bar and the footer show when every metric they could show is stale.
