@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { TOTALS, sumTotals } from '../src/totals.js';
+import { TOTALS, fillPage, sumTotals } from '../src/totals.js';
 import { render } from '../src/widget/render.js';
 import { css as themeCss } from '../src/widget/themes.js';
 
@@ -86,9 +86,18 @@ test('each of the 11 totals prints its rule as text under its label, with no hov
   assert.match(css, /\.totals dd\.rule\{order:3;/);
 });
 
-test('with scripts off the totals cells are hidden and a note shows in their place', () => {
-  assert.match(html, /<noscript><style>\.totals\{display:none\}<\/style><\/noscript>/);
-  assert.match(html, /<noscript><p class="note empty">The totals need JavaScript to load\.<\/p><\/noscript>/);
+test('the page has no rule that hides the totals with scripts off, and the built page holds every number and rule', async () => {
+  assert.doesNotMatch(html, /<noscript>/);
+  const file = sumTotals([], { repositories: ['a/b'], thresholds: {} }, '2026-11-02');
+  for (const t of Object.values(file.totals)) { t.value = 1234; t.display = '1.2k'; }
+  const built = fillPage(html, file);
+  for (const t of TOTALS) {
+    const cell = new RegExp(`<div class="t" data-total="${t.key}">.*?</div>`).exec(built)[0];
+    assert.match(cell, /<dd>1\.2k<\/dd>/);
+    assert.ok(cell.includes(`<dd class="rule">${t.rule.replace('{listed}', '1')}</dd>`), t.key);
+    assert.doesNotMatch(cell, /&hellip;/);
+  }
+  assert.match(built, /<p class="note basis">.*Generated <span class="asof">2026-11-02<\/span>/);
 });
 
 test('the rule line on the page says what the counts are', () => {

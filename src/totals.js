@@ -82,6 +82,25 @@ export function sumTotals(files, config, today) {
   return { version: TOTALS_VERSION, generated: today, totals };
 }
 
+const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// Writes each total's label, value and rule into its cells of the page, so they show with scripts off.
+// The page script writes the same text again when it runs. A total with no value shows "collecting", as the script does.
+export function fillPage(html, file) {
+  const collecting = !Object.values(file.totals).some((x) => 'value' in x);
+  let out = html.replace(/<div class="t" data-total="(\w+)"><dt><span><\/span> <span class="end"><span><\/span>(.*?)<\/dd><dd class="rule"><\/dd><\/div>/g, (whole, key, rest) => {
+    const x = file.totals[key];
+    if (!x) return whole;
+    const words = x.label.split(' ');
+    const last = words.pop();
+    const svg = /<svg.*<\/svg>/.exec(rest)[0];
+    const fl = collecting || x.display.charAt(0) === '<';
+    return `<div class="t" data-total="${key}"><dt><span>${esc(words.join(' '))}</span> <span class="end"><span>${esc(last)}</span> ${svg}</span></dt><dd${fl ? ' class="fl"' : ''}>${esc(collecting ? 'collecting' : x.display)}</dd><dd class="rule">${esc(x.rule)}</dd></div>`;
+  });
+  if (!collecting) out = out.replace(/(<p class="note basis") hidden>(.*?<span class="asof">)<\/span>/, `$1>$2${esc(file.generated)}</span>`);
+  return out;
+}
+
 async function readNumbers(repo, branch, fetchFn) {
   const res = await fetchFn(`${HOST}/${repo}/${branch}/${NUMBERS_FILE}`, { signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`answered ${res.status}`);
@@ -114,7 +133,11 @@ export async function main({ cwd = process.cwd(), out = console, fetch: fetchFn 
     return EXIT.INVALID;
   }
   const { files, totals } = await collectTotals(config, today, fetchFn, out);
+  const page = path.resolve(cwd, 'site/index.html');
   if (files.length === 0) {
+    // The committed totals file ships; its numbers still go into the built page.
+    const kept = path.resolve(cwd, 'site/totals.json');
+    if (fs.existsSync(page) && fs.existsSync(kept)) fs.writeFileSync(page, fillPage(fs.readFileSync(page, 'utf8'), JSON.parse(fs.readFileSync(kept, 'utf8'))));
     out.error('::error::no listed repository could be read; site/totals.json is unchanged');
     if (env.GITHUB_STEP_SUMMARY) {
       fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `Totals: the wall is unchanged, because none of the ${config.repositories.length} listed repositories had a readable numbers file.\n`);
@@ -123,6 +146,7 @@ export async function main({ cwd = process.cwd(), out = console, fetch: fetchFn 
   }
   fs.mkdirSync(path.resolve(cwd, 'site'), { recursive: true });
   fs.writeFileSync(path.resolve(cwd, 'site/totals.json'), `${JSON.stringify(totals, null, 2)}\n`);
+  if (fs.existsSync(page)) fs.writeFileSync(page, fillPage(fs.readFileSync(page, 'utf8'), totals));
   out.log(`totals: ${files.length} of ${config.repositories.length} repositories read`);
   return EXIT.OK;
 }
