@@ -80,3 +80,8 @@ jobs:
         run: |
           echo "results: $RESULTS"
           case "$RESULTS" in *failure*|*cancelled*|*skipped*) exit 1 ;; esac
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Refuse a leak in the new commits (general rules only, no private list)
+        uses: oficiallyAkshay/spillproof@f111f517e6447d79d2fe1494180a2c7cb52fae0e # v0.2.0

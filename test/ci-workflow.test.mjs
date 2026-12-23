@@ -31,3 +31,14 @@ test('there is no separate lint job, since the suite already runs lint on this r
   assert.match(fs.readFileSync(new URL('./lint.test.mjs', import.meta.url), 'utf8'), /lint exits 0 on this repository/);
   assert.match(code, /^    needs: \[test\]$/m);
 });
+
+test('the required check runs Spillproof as one pinned step and adds no job', () => {
+  const uses = code.match(/uses: oficiallyAkshay\/spillproof@\S+/g) ?? [];
+  assert.equal(uses.length, 1);
+  assert.match(uses[0], /@[0-9a-f]{40}$/);
+  const ci = /^  ci:\n((?:    .*\n|\n)+)/m.exec(code + '\n')[1];
+  assert.match(ci, /oficiallyAkshay\/spillproof@/);
+  assert.deepEqual([...code.matchAll(/^  (\w+):$/gm)].map((m) => m[1]).filter((n) => ['test', 'ci'].includes(n)), ['test', 'ci']);
+  assert.equal([...code.matchAll(/^  \w+:\n    (?:if|needs|runs-on)/gm)].length, 2);
+  assert.doesNotMatch(code, /schedule:/);
+});
