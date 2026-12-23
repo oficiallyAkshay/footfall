@@ -238,3 +238,22 @@ test('the shipped config lists the eight repositories and Footfall itself, and r
   const defaults = loadTotalsConfig({ ...raw, thresholds: undefined }).thresholds;
   for (const [key, v] of Object.entries(raw.thresholds ?? {})) assert.notEqual(v, defaults[key], `${key} repeats its default`);
 });
+
+test('the totals step writes every total, label and rule into the cells of the built index.html, and leaves the committed page alone', async () => {
+  const page = fs.readFileSync(`${root}site/index.html`, 'utf8');
+  const { fetch } = stubFetch(Object.fromEntries(REPOS.map((r, i) => [r, fixtureFile(FIXTURE[i])])));
+  const dir = tmp(shipped());
+  fs.mkdirSync(path.join(dir, 'site'));
+  fs.writeFileSync(path.join(dir, 'site/index.html'), page);
+  assert.equal(await main({ cwd: dir, out: quiet(), fetch, today: TODAY }), 0);
+  const built = fs.readFileSync(path.join(dir, 'site/index.html'), 'utf8');
+  const written = JSON.parse(fs.readFileSync(path.join(dir, 'site/totals.json'), 'utf8'));
+  for (const t of TOTALS) {
+    const cell = new RegExp(`<div class="t" data-total="${t.key}">.*?</div>`).exec(built)[0];
+    assert.ok(cell.includes(`<dd`) && cell.includes(`>${written.totals[t.key].display.replace('<', '&lt;')}</dd>`), `${t.key} value`);
+    assert.ok(cell.includes(`<dd class="rule">${written.totals[t.key].rule}</dd>`), `${t.key} rule`);
+    assert.ok(cell.includes(`<span>${t.label.split(' ').slice(0, -1).join(' ')}</span>`), `${t.key} label`);
+  }
+  assert.match(built, new RegExp(`<p class="note basis">.*Generated <span class="asof">${TODAY}</span>`));
+  assert.equal(fs.readFileSync(`${root}site/index.html`, 'utf8'), page);
+});
