@@ -39,10 +39,8 @@ const CSS = [
   '.footfall-footer .k-star span{display:flex;align-items:center;padding:0 10px 0 7px}',
   '.footfall-footer .k-star em{display:flex;align-items:center;gap:4px;padding:0 10px;border-left:1px solid var(--k-line);font-style:normal;font-weight:400;color:var(--k-mute);font-variant-numeric:tabular-nums}',
   '.footfall-footer .k-star em svg{width:11px;height:11px}',
-  '.footfall-footer .k-pow{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--k-mute);transition:color .2s;white-space:nowrap}',
-  '.footfall-footer .k-pow:hover{color:var(--k-ink)}',
+  '.footfall-footer .k-pow{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--k-ink);white-space:nowrap}',
   '.footfall-footer .k-pow svg.k-wm{width:auto;height:8px}',
-  '@media (prefers-reduced-motion:reduce){.footfall-footer .k-pow{transition:none}}',
   '@media (max-width:760px){.footfall-footer{flex-direction:column;align-items:flex-start;gap:16px}.footfall-footer .k-nums{gap:28px}.footfall-footer .k-end{align-items:flex-start}}',
 ].join('');
 

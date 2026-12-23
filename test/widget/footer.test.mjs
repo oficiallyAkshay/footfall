@@ -2,7 +2,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { footer } from '../../src/widget/footer.js';
-import { LIGHT, DARK } from '../../src/widget/themes.js';
 
 const entry = (display, over = {}) => ({ display, label: 'x', kind: 'count', as_of: '2026-11-02', stale_after_days: 7, ...over });
 const doc = (metrics, version = '1.0') => ({ version, generated: '2026-11-02', footfall_config: '1.0', sources: {}, metrics });
@@ -78,16 +77,22 @@ const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, share) => a.map((c, i) => c * share + b[i] * (1 - share));
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
-test('the credit text reads at 4.5:1 or more on the light and dark themes', () => {
+test('the credit text reads at 4.5:1 or more on white for page text #1c1915, #444 and #595959', () => {
   const css = /<style>(.*?)<\/style>/s.exec(footer(FULL, TODAY))[1];
-  const share = Number(/--k-mute:color-mix\(in srgb,currentColor (\d+)%,transparent\)/.exec(css)[1]) / 100;
   const pow = /\.k-pow\{([^}]*)\}/.exec(css)[1];
-  const opacity = Number(/opacity:([\d.]+)/.exec(pow)?.[1] ?? 1);
-  assert.equal(opacity, 1, 'the credit sets no opacity below 1');
-  assert.match(pow, /color:var\(--k-mute\)/);
-  for (const [theme, { ink, surface }] of Object.entries({ light: LIGHT, dark: DARK })) {
-    const bg = hex(surface);
-    const text = mix(mix(hex(ink), bg, share), bg, opacity);
-    assert.ok(ratio(text, bg) >= 4.5, `${theme}: ${ratio(text, bg).toFixed(2)}:1`);
+  assert.equal(Number(/opacity:([\d.]+)/.exec(pow)?.[1] ?? 1), 1, 'the credit sets no opacity below 1');
+  const root = /\.footfall-footer\{([^}]*)\}/.exec(css)[1];
+  const white = hex('#ffffff');
+  // The credit's colour from the footer's own CSS: currentColor is the page text; a mix of it shows the share over the page.
+  const resolve = (value) => {
+    const v = /^var\((--k-[a-z]+)\)$/.exec(value);
+    if (v) return resolve(new RegExp(`${v[1]}:([^;]*(?:\\([^)]*\\))?[^;]*);`).exec(root)[1]);
+    return value;
+  };
+  const color = resolve(/(?:^|;)color:([^;]*)/.exec(pow)[1]);
+  for (const page of ['#1c1915', '#444444', '#595959']) {
+    const m = /^color-mix\(in srgb,currentColor (\d+)%,transparent\)$/.exec(color);
+    const text = color === 'currentColor' ? hex(page) : mix(hex(page), white, Number(m[1]) / 100);
+    assert.ok(ratio(text, white) >= 4.5, `${page}: ${ratio(text, white).toFixed(2)}:1 (${color})`);
   }
 });
