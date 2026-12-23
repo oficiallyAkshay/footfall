@@ -100,7 +100,7 @@ const barwrap = /<div class="barwrap">[\s\S]*?<\/div>\n {6}<\/div>/.exec(html)[0
 const css = /<style>([\s\S]*?)<\/style>/.exec(html)[1];
 
 test('the example bar is the shipped bar, drawn from a sample file in each theme, with no hand-written copy of its markup', () => {
-  const drawn = [...barwrap.matchAll(/<div class="ex ex-(\w)" data-footfall data-address="example\.numbers\.json" data-theme="(\w+)"><\/div>/g)].map((m) => m[2]);
+  const drawn = [...barwrap.matchAll(/<div class="exbar exbar-(\w)" data-footfall data-address="example\.numbers\.json" data-theme="(\w+)"><\/div>/g)].map((m) => m[2]);
   assert.deepEqual(drawn, ['light', 'dark', 'custom']);
   assert.doesNotMatch(barwrap, /<b[\s>]|<strong|<li|class="(bar|m|l)"/);
   assert.doesNotMatch(css, /\.bar[\s{.]/);
@@ -126,11 +126,11 @@ const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x
 // The floor is the bar's 24 px semibold number, large text: WCAG asks 4.5 to 1 of the shipped themes here, and 3 to 1 of the page's own colours.
 test('the floor of the example bar keeps its contrast in every theme and accent', () => {
   for (const theme of ['light', 'dark']) {
-    const own = /^\.footfall\{([^}]*)\}/.exec(themeCss(theme))[1];
+    const own = new RegExp(`^\\.footfall\\.ff-${theme}\\{([^}]*)\\}`).exec(themeCss(theme))[1];
     const prop = (name) => new RegExp(`--ff-${name}:var\\(--footfall-${name},(#[0-9a-f]{6})\\)`).exec(own)[1];
     assert.ok(ratio(prop('accent'), prop('surface')) >= 4.5, `${theme}: ${prop('accent')} on ${prop('surface')}`);
   }
-  const custom = /\n\.ex-c\{([^}]*)\}/.exec(css)[1];
+  const custom = /\n\.exbar-c\{([^}]*)\}/.exec(css)[1];
   const surface = /--footfall-surface:(#[0-9a-f]{6})/.exec(custom)[1];
   const accents = [...css.matchAll(/--footfall-accent:(#[0-9a-f]{6})/g)].map((m) => m[1]);
   assert.equal(accents.length, 4);
@@ -165,4 +165,21 @@ test('with forced colours on, the picked style, accent and stage are marked with
   assert.match(forced, /label\[for=th-c\]\{forced-color-adjust:none;background:Highlight;color:HighlightText;text-decoration:underline\}/);
   assert.match(forced, /label\[for=ac4\]\{outline:3px solid Highlight;outline-offset:2px\}/);
   assert.match(forced, /label\[for=t4\] \.dot\{forced-color-adjust:none;background:Highlight;border-color:Highlight\}/);
+});
+
+test('two bars in different themes on one page each scope their rules to their own theme class', () => {
+  const sample = JSON.parse(fs.readFileSync(new URL('../site/example.numbers.json', import.meta.url), 'utf8'));
+  const styleOf = (theme) => /<style>(.*?)<\/style>/s.exec(render(sample, '2099-01-01', { theme }))[1];
+  const tokenSelectors = (sheet) => [...sheet.matchAll(/(\.footfall\.ff-[a-z]+)\{--ff-/g)].map((m) => m[1]);
+  assert.deepEqual(tokenSelectors(styleOf('light')), ['.footfall.ff-light']);
+  assert.deepEqual(tokenSelectors(styleOf('dark')), ['.footfall.ff-dark']);
+  assert.doesNotMatch(styleOf('dark'), /(^|[^.\w-])\.footfall\{--ff-/);
+  assert.match(render(sample, '2099-01-01', { theme: 'dark' }), /<ul class="footfall ff-dark">/);
+  assert.match(render(sample, '2099-01-01', { theme: 'light' }), /<ul class="footfall ff-light">/);
+});
+
+test('the timeline note is not under a display:none rule', () => {
+  const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter((m) => /display:\s*none/.test(m[2]));
+  for (const [, selector] of rules) assert.doesNotMatch(selector, /(^|[\s,])(p\.note\.ex|\.note|\.ex)(?![\w-])/, selector);
+  assert.match(html, /<p class="note ex">An example: one skill repository over twelve months\. These numbers are made up\.<\/p>/);
 });

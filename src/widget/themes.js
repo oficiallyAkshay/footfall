@@ -20,8 +20,11 @@ const BASE = [
 ].join('');
 
 // theme: 'light', 'dark', 'custom', or anything else: follow the page's colour scheme.
+// The token rules name the bar's own theme class (themeClass), so two bars in different themes on one page never share tokens.
+export const themeClass = (theme) => (['light', 'dark', 'custom'].includes(theme) ? `ff-${theme}` : 'ff-auto');
+
 export function css(theme) {
-  const root = (palette) => `.footfall{${tokens(palette)}}`;
+  const root = (palette) => `.footfall.${themeClass(theme)}{${tokens(palette)}}`;
   if (theme === 'dark') return root(DARK) + BASE;
   if (theme === 'light') return root(LIGHT) + BASE;
   if (theme === 'custom') return root(CUSTOM) + BASE;

@@ -106,13 +106,13 @@ section{padding:88px 0}
 /* bar demo */
 /* the example is the shipped bar, drawn from example.numbers.json once per theme; the picked one shows */
 .barwrap{margin-top:28px;max-width:560px}
-.ex{display:none}
-.barwrap:has(#th-l:checked) .ex-l,.barwrap:has(#th-d:checked) .ex-d,.barwrap:has(#th-c:checked) .ex-c{display:block}
+.exbar{display:none}
+.barwrap:has(#th-l:checked) .exbar-l,.barwrap:has(#th-d:checked) .exbar-d,.barwrap:has(#th-c:checked) .exbar-c{display:block}
 /* Your colours: the custom theme, set with the four --footfall-* properties of the README */
-.ex-c{--footfall-surface:#f4ead6;--footfall-ink:#2b2418;--footfall-line:#d9c9a6;--footfall-accent:#a65d00}
-.barwrap:has(#ac2:checked) .ex-c{--footfall-accent:#b4422b}
-.barwrap:has(#ac3:checked) .ex-c{--footfall-accent:#2f6b4f}
-.barwrap:has(#ac4:checked) .ex-c{--footfall-accent:#3a5a8a}
+.exbar-c{--footfall-surface:#f4ead6;--footfall-ink:#2b2418;--footfall-line:#d9c9a6;--footfall-accent:#a65d00}
+.barwrap:has(#ac2:checked) .exbar-c{--footfall-accent:#b4422b}
+.barwrap:has(#ac3:checked) .exbar-c{--footfall-accent:#2f6b4f}
+.barwrap:has(#ac4:checked) .exbar-c{--footfall-accent:#3a5a8a}
 .barwrap>input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
 /* the accent choices are out of the Tab order until Your colours shows them */
 .barwrap>input[name=acc]{visibility:hidden}
@@ -287,7 +287,7 @@ footer{border-top:1px solid var(--hair);padding:14px 0 30px}
             <div class="seg" role="group" aria-label="Bar style"><label for="th-l">Light</label><label for="th-d">Dark</label><label for="th-c">Your colours</label></div>
             <div class="sw" role="group" aria-label="Accent colour"><label for="ac1"><span class="sr">Saffron</span></label><label for="ac2"><span class="sr">Coral</span></label><label for="ac3"><span class="sr">Sage</span></label><label for="ac4"><span class="sr">Slate</span></label></div>
           </div>
-          <div role="group" aria-label="Example bar"><div class="ex ex-l" data-footfall data-address="example.numbers.json" data-theme="light"></div><div class="ex ex-d" data-footfall data-address="example.numbers.json" data-theme="dark"></div><div class="ex ex-c" data-footfall data-address="example.numbers.json" data-theme="custom"></div></div>
+          <div role="group" aria-label="Example bar"><div class="exbar exbar-l" data-footfall data-address="example.numbers.json" data-theme="light"></div><div class="exbar exbar-d" data-footfall data-address="example.numbers.json" data-theme="dark"></div><div class="exbar exbar-c" data-footfall data-address="example.numbers.json" data-theme="custom"></div></div>
           <p class="note">Sample numbers for one repository. They are made up.</p>
         </div>
       </div>
