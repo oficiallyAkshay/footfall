@@ -36,7 +36,7 @@ test('a threshold in the config overrides the default', async () => {
 });
 
 test('contributors count leaves out the owner and bots, and the numbers file holds no login', async () => {
-  const humans = ['alice', 'bob', 'carol', 'dave', 'erin', 'frank'].map((login) => ({ login, type: 'User' }));
+  const humans = ['user-1', 'user-2', 'user-3', 'user-4', 'user-5', 'user-6'].map((login) => ({ login, type: 'User' }));
   const people = [{ login: 'zed-owner', type: 'User' }, ...humans, { login: 'dependabot[bot]', type: 'Bot' }, { login: 'renovate-helper', type: 'Bot' }];
   const fetch = createFetch((u) => (u.pathname === '/repos/zed-owner/proj/contributors' ? { body: people } : undefined));
   const store = makeStore();
@@ -48,5 +48,5 @@ test('contributors count leaves out the owner and bots, and the numbers file hol
   assert.equal(entry.display, '6');
   assert.equal(entry.owner_excluded, true);
   for (const login of [...humans.map((h) => h.login), 'zed-owner', 'dependabot', 'renovate']) assert.equal(text.includes(login), false, login);
-  assert.equal(r.log.join('\n').includes('alice'), false);
+  assert.equal(r.log.join('\n').includes('user-1'), false);
 });
