@@ -41,6 +41,14 @@ test('the consumer workflow runs once a day and is the only workflow that writes
   assert.deepEqual(writers, ['consumer.yml']);
 });
 
+test('every use of the ledger action is a full commit with a version comment', () => {
+  const dir = `${root}.github/workflows`;
+  for (const f of fs.readdirSync(dir)) {
+    const uses = fs.readFileSync(`${dir}/${f}`, 'utf8').split('\n').filter((l) => /^\s*-?\s*uses:\s*oficiallyAkshay\/clonometer@/.test(l));
+    for (const l of uses) assert.match(l, /@[0-9a-f]{40} # v\d+\.\d+\.\d+\s*$/, f);
+  }
+});
+
 test('the Pages workflow may read contents only and holds no secret', () => {
   const blocks = [...code().matchAll(/^( *)permissions:(.*)\n((?:\1 .*\n)*)/gm)].map((m) => [m[1].length, m[2].trim(), m[3].trim()]);
   assert.deepEqual(blocks, [[0, '', 'contents: read\n  pages: write\n  id-token: write']]);
