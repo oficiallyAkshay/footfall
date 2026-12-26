@@ -1,0 +1,6 @@
+{
+  "pathAllow": [
+    { "glob": "site/favicon.ico", "rules": ["disallowed-file", "binary-file"], "reason": "the site's own favicon icon" },
+    { "glob": "site/sitemap.xml", "rules": ["disallowed-file"], "reason": "the site's public sitemap" }
+  ]
+}
