@@ -1,0 +1,18 @@
+{
+  "badge": "985 (7d) \u2022 1,842 (all-time)",
+  "last7": 985,
+  "last7_short": "985",
+  "metric": "clones",
+  "repo": "oficiallyAkshay/footfall",
+  "schema": 1,
+  "since": "2026-11-24",
+  "total": 1842,
+  "total_short": "1,842",
+  "updated": "2026-12-26",
+  "window": {
+    "count": 1166,
+    "days": 14,
+    "uniques": 348
+  },
+  "window_short": "1,166"
+}
