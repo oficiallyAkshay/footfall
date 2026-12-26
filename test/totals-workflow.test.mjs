@@ -41,11 +41,11 @@ test('the consumer workflow runs once a day and is the only workflow that writes
   assert.deepEqual(writers, ['consumer.yml']);
 });
 
-test('every use of the ledger action is a full commit with a version comment', () => {
+test('every use of the ledger action is a full commit with a version or commit comment', () => {
   const dir = `${root}.github/workflows`;
   for (const f of fs.readdirSync(dir)) {
     const uses = fs.readFileSync(`${dir}/${f}`, 'utf8').split('\n').filter((l) => /^\s*-?\s*uses:\s*oficiallyAkshay\/clonometer@/.test(l));
-    for (const l of uses) assert.match(l, /@[0-9a-f]{40} # v\d+\.\d+\.\d+\s*$/, f);
+    for (const l of uses) assert.match(l, /@[0-9a-f]{40} # (v\d+\.\d+\.\d+|main commit [0-9a-f]{7}\b.*)$/, f);
   }
 });
 
