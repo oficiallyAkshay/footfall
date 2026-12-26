@@ -7,8 +7,7 @@
       "status": "ok"
     },
     "clonometer": {
-      "status": "failed",
-      "code": "BAD_RESPONSE"
+      "status": "ok"
     }
   },
   "metrics": {
@@ -24,22 +23,22 @@
       "source": "github"
     },
     "clonometer.unique_cloners": {
-      "display": "314",
+      "display": "348",
       "label": "Unique cloners, 14 days",
       "kind": "count",
       "exact": true,
-      "as_of": "2026-12-25",
+      "as_of": "2026-12-26",
       "stale_after_days": 7,
       "bound": "exact",
       "owner_excluded": false,
       "source": "clonometer"
     },
     "clonometer.clones_7d": {
-      "display": "363",
+      "display": "985",
       "label": "Clones, 7 days",
       "kind": "count",
       "exact": true,
-      "as_of": "2026-12-25",
+      "as_of": "2026-12-26",
       "stale_after_days": 7,
       "bound": "exact",
       "owner_excluded": false,
@@ -47,11 +46,11 @@
       "hidden": true
     },
     "clonometer.clones_total": {
-      "display": "1233",
+      "display": "1842",
       "label": "Clones, all time",
       "kind": "count",
       "exact": true,
-      "as_of": "2026-12-25",
+      "as_of": "2026-12-26",
       "stale_after_days": 7,
       "bound": "exact",
       "owner_excluded": false,
