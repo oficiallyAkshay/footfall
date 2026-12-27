@@ -56,7 +56,7 @@ const committed = () => fs.readFileSync(`${root}site/totals.json`, 'utf8');
 test('the concept-page figures are the first fixture, and their run writes to a temporary folder only', async () => {
   const before = committed();
   const { fetch, calls } = stubFetch(Object.fromEntries(REPOS.map((r, i) => [r, fixtureFile(FIXTURE[i])])));
-  const dir = tmp(shipped());
+  const dir = tmp(listed());
   const out = quiet();
   assert.equal(await main({ cwd: dir, out, fetch, today: TODAY }), 0);
   const written = JSON.parse(fs.readFileSync(path.join(dir, 'site/totals.json'), 'utf8'));
@@ -66,7 +66,7 @@ test('the concept-page figures are the first fixture, and their run writes to a 
     contributors: '< 5', watchers: '< 10', page_views: '< 50', stars: '< 50', referenced_by: '< 10',
   });
   assert.equal(committed(), before);
-  assert.equal(calls.length, 9, 'one read per listed repository, Footfall itself included');
+  assert.equal(calls.length, REPOS.length, 'one read per listed repository');
 });
 
 // The committed file ships when the totals step of .github/workflows/pages.yml reads no repository: the collecting
@@ -112,15 +112,15 @@ test('the check of the committed file passes a run and refuses the fixture figur
   assert.throws(() => assertCommittable(wrap({ ...run(), stars: { ...run().stars, display: '3', value: 3 } })), /under its floor/);
 });
 
-test('404 for all nine repositories: exit 1, a job summary line, and the committed file unchanged', async () => {
-  const dir = tmp(shipped());
+test('404 for every listed repository: exit 1, a job summary line, and the committed file unchanged', async () => {
+  const dir = tmp(listed());
   fs.mkdirSync(path.join(dir, 'site'));
   fs.writeFileSync(path.join(dir, 'site/totals.json'), committed());
   const summary = path.join(dir, 'summary.md');
   const { fetch, calls } = stubFetch({});
   assert.equal(await main({ cwd: dir, out: quiet(), fetch, today: TODAY, env: { GITHUB_STEP_SUMMARY: summary } }), 1);
-  assert.equal(calls.length, 9);
-  assert.equal(fs.readFileSync(summary, 'utf8'), 'Totals: the wall is unchanged, because none of the 9 listed repositories had a readable numbers file.\n');
+  assert.equal(calls.length, REPOS.length);
+  assert.equal(fs.readFileSync(summary, 'utf8'), `Totals: the wall is unchanged, because none of the ${REPOS.length} listed repositories had a readable numbers file.\n`);
   assert.equal(fs.readFileSync(path.join(dir, 'site/totals.json'), 'utf8'), committed());
 });
 
@@ -137,7 +137,7 @@ test('the Repositories rule says how many are read of how many listed, and the c
   const rule = JSON.parse(committed()).totals.repositories;
   const listedN = shipped().repositories.length;
   assert.match(rule.rule, new RegExp(`^repositories read with a fresh count, of ${listedN} listed in the totals config$`));
-  if (rule.value !== undefined) assert.ok(rule.value <= listedN, 'more repositories counted than listed');
+  if (rule.value !== undefined) assert.equal(rule.value, listedN, 'the Repositories total differs from the number listed in the totals config');
   const two = sumTotals([fixtureFile(FIXTURE[0]), fixtureFile(FIXTURE[1])].map((f) => JSON.parse(f)), config(), TODAY).totals.repositories;
   assert.deepEqual([two.value, two.rule], [2, 'repositories read with a fresh count, of 8 listed in the totals config']);
 });
@@ -229,11 +229,10 @@ test('a config that is not valid exits 2: bad repository, unknown threshold, thr
   assert.equal(await main({ cwd: fs.mkdtempSync(path.join(os.tmpdir(), 'footfall-totals-')), out: quiet() }), 2, 'no config file');
 });
 
-test('the shipped config lists the eight repositories and Footfall itself, and repeats no default threshold', () => {
+test('the shipped config lists only repositories that publish numbers, and repeats no default threshold', () => {
   const raw = JSON.parse(fs.readFileSync(`${root}totals.config.json`, 'utf8'));
   const cfg = loadTotalsConfig(raw);
-  assert.equal(cfg.repositories.length, 9);
-  assert.equal(cfg.repositories.at(-1), 'oficiallyAkshay/footfall');
+  assert.deepEqual(cfg.repositories, ['oficiallyAkshay/footfall']);
   assert.deepEqual(cfg.thresholds, { contributors: 5, watchers: 10, page_views: 50, stars: 50, referenced_by: 10 });
   const defaults = loadTotalsConfig({ ...raw, thresholds: undefined }).thresholds;
   for (const [key, v] of Object.entries(raw.thresholds ?? {})) assert.notEqual(v, defaults[key], `${key} repeats its default`);
@@ -242,7 +241,7 @@ test('the shipped config lists the eight repositories and Footfall itself, and r
 test('the totals step writes every total, label and rule into the cells of the built index.html, and leaves the committed page alone', async () => {
   const page = fs.readFileSync(`${root}site/index.html`, 'utf8');
   const { fetch } = stubFetch(Object.fromEntries(REPOS.map((r, i) => [r, fixtureFile(FIXTURE[i])])));
-  const dir = tmp(shipped());
+  const dir = tmp(listed());
   fs.mkdirSync(path.join(dir, 'site'));
   fs.writeFileSync(path.join(dir, 'site/index.html'), page);
   assert.equal(await main({ cwd: dir, out: quiet(), fetch, today: TODAY }), 0);
