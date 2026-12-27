@@ -10,7 +10,7 @@ The ids below are the current texts (see the dated notes). Each id is the `git h
 
 | Document | Content id |
 |---|---|
-| `src/contract/adapter.md` | `415017d3d6d81ab17bca04826dce230e0880ab16` |
+| `src/contract/adapter.md` | `ff5e210d1db8b0a4052492b7dd64036a6ab63c4e` |
 | `src/contract/output.md` | `77234a03fc78a041c4fdbffdeec7268b208f7222` |
 
 2026-12-19, version `1.3`: after the release of 2026-12-07 the preset files and the default `show_at` values are Stable, so the changes made after the freeze raise the contract version of both documents to `1.3`. A preset holds no threshold: the preset `show_at` key is gone, and every shape uses the default `show_at` values of `output.md`, which equal the removed preset values, so no output changes. The totals workflow runs once a week and by hand. Config schema, numbers file and State keep their versions (`1.1`, `1.1`, `1.0`). A fresh reader ran the contract-lock review again on the changes since `1.2` and found no major.
@@ -38,3 +38,5 @@ Earlier rounds of this review found majors, which were fixed before the round ab
 Version `1.1` changed these members of `1.0`: the default `clonometer_branch` is `badges`; a store branch of `main` is refused; a thrown run-level code fails its source as `ADAPTER_ERROR`; `forgetFlip` and `resetState` are marked Stable.
 
 After this freeze, a change to a Stable member of either document bumps its version and runs the review again on the changed document.
+
+2026-12-27, versions unchanged (`adapter.md` `1.4`, `output.md` `1.7`): the `ledger.read` row now says the reader reads again once, after a 5 second `sleep`, when the file host answers with an error or no answer. No member, key or output changes.

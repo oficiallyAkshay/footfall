@@ -209,3 +209,13 @@ test('fillPage escapes an apostrophe in a label, and marks a floor from the shar
   assert.match(cell, /it&#39;s a rule/);
   assert.match(cell, /<dd class="fl">&lt; 50<\/dd>/);
 });
+
+test('phone table headers hold 12 px without breaking a word, and headings balance', () => {
+  const phone = /@media \(max-width:480px\)\{([\s\S]*?)\n\}/.exec(html)[1];
+  const head = /thead th\{([^}]*)\}/.exec(phone)[1];
+  assert.match(head, /font-size:12px/);
+  assert.match(head, /white-space:nowrap/);
+  assert.doesNotMatch(head, /hyphens/);
+  assert.match(phone, /table\{min-width:760px\}/);
+  assert.match(html, /h1,h2,h3\{text-wrap:balance\}/);
+});

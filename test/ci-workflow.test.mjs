@@ -1,4 +1,4 @@
-// The ci workflow runs each check one time: the suite once per Node version and event, and lint only
+// The ci workflow runs each check one time: the suite once per Node version and event, both versions in one job, and lint only
 // through the suite (test/lint.test.mjs runs scripts/lint.mjs on this repository).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,34 +7,38 @@ import fs from 'node:fs';
 const workflow = fs.readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
 const code = workflow.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
 
-// Each step of the test job as [its `if:` condition or '', its text].
+// Each step of the ci job as [its `if:` condition or '', its text].
 function steps() {
-  const job = /^  test:\n((?:    .*\n|\n)+)/m.exec(code + '\n')[1];
+  const job = /^  ci:\n((?:    .*\n|\n)+)/m.exec(code + '\n')[1];
   return job.split(/^      - /m).slice(1).map((s) => [/^\s*if:\s*(.+)$/m.exec(s)?.[1].trim() ?? '', s]);
 }
 
-test('a pull request runs the suite one time and a push runs it one time', () => {
-  const runs = steps().filter(([, s]) => /npm test/.test(s));
+test('each Node version runs the suite one time on a pull request and one time on a push, in the one job', () => {
+  const all = steps();
+  assert.deepEqual(all.filter(([, t]) => /node-version:/.test(t)).map(([, t]) => /node-version: (\d+)/.exec(t)[1]), ['22', '24']);
+  assert.equal(all.filter(([, t]) => /npm ci --ignore-scripts --no-audit$/m.test(t)).length, 2);
+  const runs = all.filter(([, t]) => /npm test/.test(t));
   const on = (event) => runs.filter(([cond]) => {
     if (!cond) return true;
-    const m = /^github\.event_name (==|!=) '(\w+)'$/.exec(cond);
+    const m = /^(?:\$\{\{ !cancelled\(\) && )?github\.event_name (==|!=) '(\w+)'(?: \}\})?$/.exec(cond);
     assert.ok(m, `unknown condition: ${cond}`);
     return (m[1] === '==') === (m[2] === event);
   }).length;
-  assert.equal(on('pull_request'), 1);
-  assert.equal(on('push'), 1);
+  assert.equal(on('pull_request'), 2);
+  assert.equal(on('push'), 2);
+  assert.match(all.find(([, t]) => /node-version: 24/.test(t))[0], /^\$\{\{ !cancelled\(\) \}\}$/);
 });
 
 test('there is no separate lint job, since the suite already runs lint on this repository', () => {
   assert.doesNotMatch(code, /^  lint:/m);
   assert.doesNotMatch(code, /npm run lint/);
   assert.match(fs.readFileSync(new URL('./lint.test.mjs', import.meta.url), 'utf8'), /lint exits 0 on this repository/);
-  assert.match(code, /^    needs: \[test\]$/m);
+  assert.doesNotMatch(code, /needs:|matrix/);
 });
 
-test('the ci workflow has only the test job and the aggregate job, and Spillproof runs in repo-checks', () => {
+test('the ci workflow has only the one ci job, and Spillproof runs in repo-checks', () => {
   assert.doesNotMatch(code, /spillproof/);
-  assert.deepEqual([...code.matchAll(/^  (\w+):\n    (?:if|needs|runs-on)/gm)].map((m) => m[1]), ['test', 'ci']);
+  assert.deepEqual([...code.matchAll(/^  (\w+):\n    (?:if|needs|runs-on)/gm)].map((m) => m[1]), ['ci']);
   assert.doesNotMatch(code, /schedule:/);
   const checks = fs.readFileSync(new URL('../.github/workflows/repo-checks.yml', import.meta.url), 'utf8').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
   const uses = checks.match(/uses: oficiallyAkshay\/spillproof@\S+/g) ?? [];
