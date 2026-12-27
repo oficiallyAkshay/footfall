@@ -8,7 +8,7 @@ import { DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STORE_BRANCH, EXIT, NUMBERS_FILE, RE
 import { isFresh } from './core/flip.js';
 import { parseNumbers } from './output/build.js';
 
-export const TOTALS_VERSION = '1.0';
+const TOTALS_VERSION = '1.0';
 const HOST = 'https://raw.githubusercontent.com';
 
 // One row per total: its metric in the numbers file, its label, window and rule. `threshold` is the config key (a floor total).
@@ -110,7 +110,7 @@ async function readNumbers(repo, branch, fetchFn) {
 }
 
 // Reads every listed repository; one that cannot be read is skipped and named in the log.
-export async function collectTotals(config, today, fetchFn, out) {
+async function collectTotals(config, today, fetchFn, out) {
   const files = [];
   for (const repo of config.repositories) {
     try {

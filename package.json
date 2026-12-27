@@ -14,10 +14,16 @@
     "src",
     "LICENSE"
   ],
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "node --test $TEST_FLAGS 'test/**/*.test.mjs'",
     "lint": "node scripts/lint.mjs",
     "totals": "node scripts/totals.mjs"
+  },
+  "devDependencies": {
+    "jscpd": "5.4.4",
+    "knip": "6.58.0"
   }
 }

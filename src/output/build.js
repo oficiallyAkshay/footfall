@@ -5,7 +5,7 @@ import { checkVersion } from '../core/contract.js';
 import { isFresh } from '../core/flip.js';
 import { arrange } from '../presets/index.js';
 
-export const NUMBERS_VERSION = '1.1';
+const NUMBERS_VERSION = '1.1';
 
 const shape = (e) => ({
   display: e.display, label: e.label, kind: e.kind, exact: e.exact, as_of: e.as_of,
@@ -38,7 +38,7 @@ export function parseState(text) {
 const KEEPING = new Set(['skipped', 'failed', 'partial']);
 
 // The one keep test: the previous entries this run keeps, as [name, entry] pairs.
-export function keptEntries({ date, statuses, entries, flips }, prior) {
+function keptEntries({ date, statuses, entries, flips }, prior) {
   const observed = new Set(entries.map((e) => e.metric));
   const lapsed = new Set(statuses.filter((s) => KEEPING.has(s.status)).map((s) => s.id));
   return Object.entries(prior?.metrics ?? {}).filter(([name, p]) => {

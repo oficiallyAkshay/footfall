@@ -1,0 +1,121 @@
+# The full checks on every pull request, no path filter: one job `repo-checks` (the required status check), one step for
+# each tool, named exactly as the tool. Each step after the setup runs even when an earlier one failed (`!cancelled()`),
+# and the job fails when a blocking step fails. A blocking tool that is missing or crashes fails its step.
+# Blocking: zizmor, actionlint, spillproof, osv-scanner (only a hole this pull request adds), lychee (links between the
+# repository's own files, offline), knip. Warning only: lychee-outside (links to other sites) and jscpd (copies).
+# Every tool is pinned to an exact version that Dependabot can raise: an action by its full commit, an npm tool in
+# package.json and package-lock.json, zizmor in .github/zizmor/requirements.txt. Read-only token, no secret.
+name: repo-checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repo-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repo-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: install the npm tools (knip, jscpd)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: install zizmor
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zizmor"
+          "$RUNNER_TEMP/zizmor/bin/pip" install --no-input -r .github/zizmor/requirements.txt
+
+      - name: zizmor
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: $RUNNER_TEMP/zizmor/bin/zizmor --config .github/zizmor.yml .github/workflows
+
+      - name: actionlint
+        if: ${{ !cancelled() }}
+        uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2.3.0
+        with:
+          # The action's default is "latest"; the exact version is set here and raised by hand with the action.
+          version: 1.7.12
+
+      - name: spillproof
+        if: ${{ !cancelled() }}
+        uses: oficiallyAkshay/spillproof@0d75456e6d075f2447c77567db00dee024f2349d # v0.3.1
+
+      - name: lychee
+        if: ${{ !cancelled() }}
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --offline --no-progress --include-fragments --exclude-path node_modules --exclude-path _base './**/*.md' './**/*.html'
+          fail: true
+
+      - name: lychee-outside
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --no-progress --scheme https --exclude-path node_modules --exclude-path _base './**/*.md' './**/*.html'
+          fail: true
+
+      - name: knip
+        if: ${{ !cancelled() }}
+        run: npx --no-install knip
+
+      - name: jscpd
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git diff --name-only "origin/${BASE_REF}...HEAD" > changed-files.txt
+          npx --no-install jscpd
+          node scripts/jscpd-summary.mjs jscpd-report/jscpd-report.json changed-files.txt | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: base branch for osv-scanner
+        if: ${{ !cancelled() }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git worktree add _base "origin/${BASE_REF}"
+
+      - name: osv-scanner head scan
+        id: osv_head
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
+        with:
+          scan-args: |-
+            scan
+            source
+            --lockfile=package-lock.json
+            --format=json
+            --output-file=osv-head.json
+
+      - name: osv-scanner base scan
+        id: osv_base
+        if: ${{ !cancelled() && hashFiles('_base/package-lock.json') != '' }}
+        continue-on-error: true
+        uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
+        with:
+          scan-args: |-
+            scan
+            source
+            --lockfile=_base/package-lock.json
+            --format=json
+            --output-file=osv-base.json
+
+      - name: osv-scanner
+        if: ${{ !cancelled() }}
+        env:
+          BASE_HAS_LOCK: ${{ hashFiles('_base/package-lock.json') != '' && '1' || '0' }}
+        run: node scripts/osv-new.mjs osv-head.json osv-base.json

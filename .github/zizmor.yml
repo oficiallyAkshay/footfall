@@ -1,0 +1,10 @@
+# Settings for zizmor (run by .github/workflows/repo-checks.yml). Each exception names its reason.
+rules:
+  artipacked:
+    ignore:
+      # The consumer's footfall job keeps the checkout credentials on purpose: the action pushes the store branch with them.
+      - consumer.yml:42
+  self-repository:
+    ignore:
+      # The footfall job runs this repository's own action; a test pins the literal `uses: ./` line.
+      - consumer.yml:43
