@@ -192,3 +192,13 @@ test('the timeline note is not under a display:none rule', () => {
   for (const [, selector] of rules) assert.doesNotMatch(selector, /(^|[\s,])(p\.note\.ex|\.note|\.ex)(?![\w-])/, selector);
   assert.match(html, /<p class="note ex">An example: one skill repository over twelve months\. These numbers are made up\.<\/p>/);
 });
+
+test('phone table headers hold 12 px without breaking a word, and headings balance', () => {
+  const phone = /@media \(max-width:480px\)\{([\s\S]*?)\n\}/.exec(html)[1];
+  const head = /thead th\{([^}]*)\}/.exec(phone)[1];
+  assert.match(head, /font-size:12px/);
+  assert.match(head, /white-space:nowrap/);
+  assert.doesNotMatch(head, /hyphens/);
+  assert.match(phone, /table\{min-width:760px\}/);
+  assert.match(html, /h1,h2,h3\{text-wrap:balance\}/);
+});
