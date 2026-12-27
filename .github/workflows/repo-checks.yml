@@ -2,7 +2,7 @@
 # each tool, named exactly as the tool. Each step after the setup runs even when an earlier one failed (`!cancelled()`),
 # and the job fails when a blocking step fails. A blocking tool that is missing or crashes fails its step.
 # Blocking: zizmor, actionlint, spillproof, osv-scanner (only a hole this pull request adds), lychee (links between the
-# repository's own files, offline), knip. Warning only: lychee-outside (links to other sites) and jscpd (copies).
+# repository's own files, offline), knip. Warning only: lychee-outside (links to other sites), jscpd (copies) and agnix (instruction files).
 # Every tool is pinned to an exact version that Dependabot can raise: an action by its full commit, an npm tool in
 # package.json and package-lock.json, zizmor in .github/zizmor/requirements.txt. Read-only token, no secret.
 name: repo-checks
@@ -29,8 +29,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: install the npm tools (knip, jscpd)
-        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: install the npm tools (knip, jscpd, agnix)
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          # agnix fetches its program in an install script, which --ignore-scripts skipped.
+          npm rebuild @avifen/agnix
       - name: install zizmor
         run: |
           python3 -m venv "$RUNNER_TEMP/zizmor"
@@ -81,6 +84,17 @@ jobs:
           git diff --name-only "origin/${BASE_REF}...HEAD" > changed-files.txt
           npx --no-install jscpd
           node scripts/jscpd-summary.mjs jscpd-report/jscpd-report.json changed-files.txt | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: agnix
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          {
+            echo '### agnix (a warning only)'
+            echo '```'
+            npx --no-install agnix . 2>&1 || true
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: base branch for osv-scanner
         if: ${{ !cancelled() }}

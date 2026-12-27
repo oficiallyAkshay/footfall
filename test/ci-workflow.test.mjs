@@ -49,6 +49,11 @@ test('repo-checks runs on every pull request, in one read-only job with a step f
   assert.match(checks, /^permissions:\n  contents: read\n/m);
   assert.deepEqual([...checks.matchAll(/^  (\S+):\n    runs-on/gm)].map((m) => m[1]), ['repo-checks']);
   const names = [...checks.matchAll(/^      - name: (.+)$/gm)].map((m) => m[1]);
-  for (const tool of ['zizmor', 'actionlint', 'spillproof', 'osv-scanner', 'lychee', 'lychee-outside', 'jscpd', 'knip']) assert.ok(names.includes(tool), tool);
+  for (const tool of ['zizmor', 'actionlint', 'spillproof', 'osv-scanner', 'lychee', 'lychee-outside', 'jscpd', 'knip', 'agnix']) assert.ok(names.includes(tool), tool);
+  const agnix = /- name: agnix\n(?:        .*\n|\n)+/.exec(checks + '\n')[0];
+  assert.match(agnix, /continue-on-error: true/);
+  assert.match(agnix, /GITHUB_STEP_SUMMARY/);
+  assert.match(checks, /npm rebuild @avifen\/agnix/);
+  assert.match(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'), /"@avifen\/agnix": "\d+\.\d+\.\d+"/);
   for (const u of checks.match(/uses: \S+@\S+/g)) assert.match(u, /@[0-9a-f]{40}$/, u);
 });
