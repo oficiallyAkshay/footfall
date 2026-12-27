@@ -23,6 +23,7 @@
     "totals": "node scripts/totals.mjs"
   },
   "devDependencies": {
+    "@avifen/agnix": "0.68.0",
     "jscpd": "5.4.4",
     "knip": "6.58.0"
   }
