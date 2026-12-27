@@ -15,6 +15,7 @@
   ];
   function byId(id) { return FAMILY.filter(function (p) { return p.id === id; })[0]; }
   function href(p) { return ROOT + p.id + '/'; }
+  // Matches escape in src/widget/render.js, except the apostrophe: the page text sits in double quotes.
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function mark(p, size) { return '<img class="k-mark" src="' + BASE + p.mark + '" alt="" width="' + size + '" height="' + size + '">'; }
   var ARROW = '<svg class="k-arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
