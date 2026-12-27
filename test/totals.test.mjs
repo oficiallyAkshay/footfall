@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { TOTALS, loadTotalsConfig, ruleFor, sumTotals, main } from '../src/totals.js';
+import { escape } from '../src/widget/render.js';
 
 const root = new URL('..', import.meta.url).pathname;
 const TODAY = '2026-11-02';
@@ -250,7 +251,7 @@ test('the totals step writes every total, label and rule into the cells of the b
   for (const t of TOTALS) {
     const cell = new RegExp(`<div class="t" data-total="${t.key}">.*?</div>`).exec(built)[0];
     assert.ok(cell.includes(`<dd`) && cell.includes(`>${written.totals[t.key].display.replace('<', '&lt;')}</dd>`), `${t.key} value`);
-    assert.ok(cell.includes(`<dd class="rule">${written.totals[t.key].rule}</dd>`), `${t.key} rule`);
+    assert.ok(cell.includes(`<dd class="rule">${escape(written.totals[t.key].rule)}</dd>`), `${t.key} rule`);
     assert.ok(cell.includes(`<span>${t.label.split(' ').slice(0, -1).join(' ')}</span>`), `${t.key} label`);
   }
   assert.match(built, new RegExp(`<p class="note basis">.*Generated <span class="asof">${TODAY}</span>`));

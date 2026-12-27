@@ -358,7 +358,7 @@ Promise.race([
     var x=t[el.getAttribute('data-total')],dd=el.querySelector('dd');
     var words=x.label.split(' '),last=words.pop();
     el.querySelector('dt>span').textContent=words.join(' ');el.querySelector('.end>span').textContent=last;el.querySelector('dd.rule').textContent=x.rule;
-    dd.textContent=shown(x);dd.classList.toggle('fl',collecting||x.display.charAt(0)==='<');
+    dd.textContent=shown(x); // the floor class comes from the page the deploy filled (fillPage)
   });
 }).catch(function(){
   document.querySelector('.failed').hidden=false;

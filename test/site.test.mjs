@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { TOTALS, fillPage, sumTotals } from '../src/totals.js';
-import { render } from '../src/widget/render.js';
+import { escape, render } from '../src/widget/render.js';
 import { css as themeCss } from '../src/widget/themes.js';
 
 const html = fs.readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
@@ -94,7 +94,7 @@ test('the page has no rule that hides the totals with scripts off, and the built
   for (const t of TOTALS) {
     const cell = new RegExp(`<div class="t" data-total="${t.key}">.*?</div>`).exec(built)[0];
     assert.match(cell, /<dd>1\.2k<\/dd>/);
-    assert.ok(cell.includes(`<dd class="rule">${t.rule.replace('{listed}', '1')}</dd>`), t.key);
+    assert.ok(cell.includes(`<dd class="rule">${escape(t.rule.replace('{listed}', '1'))}</dd>`), t.key);
     assert.doesNotMatch(cell, /&hellip;/);
   }
   assert.match(built, /<p class="note basis">.*Generated <span class="asof">2026-11-02<\/span>/);
@@ -191,6 +191,23 @@ test('the timeline note is not under a display:none rule', () => {
   const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter((m) => /display:\s*none/.test(m[2]));
   for (const [, selector] of rules) assert.doesNotMatch(selector, /(^|[\s,])(p\.note\.ex|\.note|\.ex)(?![\w-])/, selector);
   assert.match(html, /<p class="note ex">An example: one skill repository over twelve months\. These numbers are made up\.<\/p>/);
+});
+
+test('the totals cell of the page and the cell fillPage writes have the same markup', () => {
+  const blank = (cell) => cell.replace(/<(span|dd)([^>]*)>[^<]*<\/\1>/g, '<$1$2></$1>').replace(/ class="fl"/, '');
+  const built = fillPage(html, collecting);
+  for (const t of TOTALS) {
+    const cell = (page) => new RegExp(`<div class="t" data-total="${t.key}">.*?</div>`).exec(page)[0];
+    assert.equal(blank(cell(built)), blank(cell(html)), t.key);
+  }
+});
+
+test('fillPage escapes an apostrophe in a label, and marks a floor from the shared floor rule', () => {
+  const file = { generated: '2026-11-02', totals: { stars: { label: "Owner's stars", rule: "it's a rule", value: 1, display: '< 50' } } };
+  const cell = /<div class="t" data-total="stars">.*?<\/div>/.exec(fillPage(html, file))[0];
+  assert.match(cell, /Owner&#39;s/);
+  assert.match(cell, /it&#39;s a rule/);
+  assert.match(cell, /<dd class="fl">&lt; 50<\/dd>/);
 });
 
 test('phone table headers hold 12 px without breaking a word, and headings balance', () => {

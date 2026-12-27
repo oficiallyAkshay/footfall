@@ -4,9 +4,10 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STORE_BRANCH, EXIT, NUMBERS_FILE, REPO_PATTERN, checkVersion, floorText, isWholeNumber } from './core/contract.js';
+import { DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STORE_BRANCH, EXIT, NUMBERS_FILE, REPO_PATTERN, checkVersion, floorText, isFloor, isWholeNumber } from './core/contract.js';
 import { isFresh } from './core/flip.js';
 import { parseNumbers } from './output/build.js';
+import { escape } from './widget/render.js';
 
 const TOTALS_VERSION = '1.0';
 const HOST = 'https://raw.githubusercontent.com';
@@ -82,8 +83,6 @@ export function sumTotals(files, config, today) {
   return { version: TOTALS_VERSION, generated: today, totals };
 }
 
-const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
 // Writes each total's label, value and rule into its cells of the page, so they show with scripts off.
 // The page script writes the same text again when it runs. A total with no value shows "collecting", as the script does.
 export function fillPage(html, file) {
@@ -94,10 +93,10 @@ export function fillPage(html, file) {
     const words = x.label.split(' ');
     const last = words.pop();
     const svg = /<svg.*<\/svg>/.exec(rest)[0];
-    const fl = collecting || x.display.charAt(0) === '<';
-    return `<div class="t" data-total="${key}"><dt><span>${esc(words.join(' '))}</span> <span class="end"><span>${esc(last)}</span> ${svg}</span></dt><dd${fl ? ' class="fl"' : ''}>${esc(collecting ? 'collecting' : x.display)}</dd><dd class="rule">${esc(x.rule)}</dd></div>`;
+    const fl = collecting || isFloor(x.display);
+    return `<div class="t" data-total="${key}"><dt><span>${escape(words.join(' '))}</span> <span class="end"><span>${escape(last)}</span> ${svg}</span></dt><dd${fl ? ' class="fl"' : ''}>${escape(collecting ? 'collecting' : x.display)}</dd><dd class="rule">${escape(x.rule)}</dd></div>`;
   });
-  if (!collecting) out = out.replace(/(<p class="note basis") hidden>(.*?<span class="asof">)<\/span>/, `$1>$2${esc(file.generated)}</span>`);
+  if (!collecting) out = out.replace(/(<p class="note basis") hidden>(.*?<span class="asof">)<\/span>/, `$1>$2${escape(file.generated)}</span>`);
   return out;
 }
 
