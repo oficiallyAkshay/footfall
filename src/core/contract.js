@@ -1,7 +1,7 @@
 // The fixed names of the adapter contract: kinds, statuses, exit codes, error codes and the version rule.
 // src/contract/adapter.md documents each of them; a test keeps the two in step.
 
-export const SUPPORTED_MAJOR = '1';
+const SUPPORTED_MAJOR = '1';
 export const KINDS = Object.freeze(['count', 'label']);
 export const STATUS = Object.freeze({ OK: 'ok', PARTIAL: 'partial', SKIPPED: 'skipped', FAILED: 'failed' });
 export const EXIT = Object.freeze({ OK: 0, NOTHING: 1, INVALID: 2, STORE: 3, HARD: 4 });

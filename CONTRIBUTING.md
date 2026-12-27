@@ -21,6 +21,6 @@ npm run lint
 
 ## Pull requests
 
-Describe what changed and why in plain words. A pull request needs the checks in `.github/workflows/ci.yml` to pass before it merges.
+Describe what changed and why in plain words. A pull request needs the checks in `.github/workflows/ci.yml` and `.github/workflows/repo-checks.yml` to pass before it merges. The second runs zizmor, actionlint, Spillproof, osv-scanner, lychee, jscpd and knip.
 
 By contributing you agree that your work is under the MIT licence in `LICENSE`.

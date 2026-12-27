@@ -8,3 +8,4 @@ coverage/
 .build-packages/
 site/widget/
 site/core/
+jscpd-report/

@@ -32,13 +32,23 @@ test('there is no separate lint job, since the suite already runs lint on this r
   assert.match(code, /^    needs: \[test\]$/m);
 });
 
-test('the required check runs Spillproof as one pinned step and adds no job', () => {
-  const uses = code.match(/uses: oficiallyAkshay\/spillproof@\S+/g) ?? [];
+test('the ci workflow has only the test job and the aggregate job, and Spillproof runs in repo-checks', () => {
+  assert.doesNotMatch(code, /spillproof/);
+  assert.deepEqual([...code.matchAll(/^  (\w+):\n    (?:if|needs|runs-on)/gm)].map((m) => m[1]), ['test', 'ci']);
+  assert.doesNotMatch(code, /schedule:/);
+  const checks = fs.readFileSync(new URL('../.github/workflows/repo-checks.yml', import.meta.url), 'utf8').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+  const uses = checks.match(/uses: oficiallyAkshay\/spillproof@\S+/g) ?? [];
   assert.equal(uses.length, 1);
   assert.match(uses[0], /@[0-9a-f]{40}$/);
-  const ci = /^  ci:\n((?:    .*\n|\n)+)/m.exec(code + '\n')[1];
-  assert.match(ci, /oficiallyAkshay\/spillproof@/);
-  assert.deepEqual([...code.matchAll(/^  (\w+):$/gm)].map((m) => m[1]).filter((n) => ['test', 'ci'].includes(n)), ['test', 'ci']);
-  assert.equal([...code.matchAll(/^  \w+:\n    (?:if|needs|runs-on)/gm)].length, 2);
-  assert.doesNotMatch(code, /schedule:/);
+});
+
+test('repo-checks runs on every pull request, in one read-only job with a step for each tool and no secret', () => {
+  const checks = fs.readFileSync(new URL('../.github/workflows/repo-checks.yml', import.meta.url), 'utf8').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+  assert.match(checks, /^on:\n  pull_request:\n/m);
+  assert.doesNotMatch(checks, /paths|secrets\./);
+  assert.match(checks, /^permissions:\n  contents: read\n/m);
+  assert.deepEqual([...checks.matchAll(/^  (\S+):\n    runs-on/gm)].map((m) => m[1]), ['repo-checks']);
+  const names = [...checks.matchAll(/^      - name: (.+)$/gm)].map((m) => m[1]);
+  for (const tool of ['zizmor', 'actionlint', 'spillproof', 'osv-scanner', 'lychee', 'lychee-outside', 'jscpd', 'knip']) assert.ok(names.includes(tool), tool);
+  for (const u of checks.match(/uses: \S+@\S+/g)) assert.match(u, /@[0-9a-f]{40}$/, u);
 });

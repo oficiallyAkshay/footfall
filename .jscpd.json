@@ -1,0 +1,7 @@
+{
+  "path": ["src", "test", "scripts", "site"],
+  "ignore": ["**/node_modules/**", "**/fixtures/**"],
+  "reporters": ["json"],
+  "output": "jscpd-report",
+  "silent": true
+}
