@@ -86,3 +86,28 @@ test('a version that is not of the form v1.0.0 releases nothing', () => {
 test('the release job runs only when the run is on main', () => {
   assert.match(workflow(), /^  release:\n(?:    #.*\n)*    if: github\.ref == 'refs\/heads\/main'\n/m);
 });
+
+const code = (f) => fs.readFileSync(new URL(`../.github/workflows/${f}`, import.meta.url), 'utf8').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+
+test('a push to main starts the release, a start by hand stays, and no schedule starts or holds it', () => {
+  const on = /^on:\n((?: {2}.*\n|\n)+)/m.exec(code('release.yml'))[1];
+  assert.match(on, /^ {2}push:\n {4}branches: \[main\]$/m);
+  assert.match(on, /^ {2}workflow_dispatch:$/m);
+  assert.doesNotMatch(code('release.yml'), /schedule|cron/);
+});
+
+test('two runs never overlap, and the release step runs only when the decision says one is due', () => {
+  assert.match(code('release.yml'), /^concurrency:\n {2}group: release\n {2}cancel-in-progress: false$/m);
+  assert.match(code('release.yml'), /run: node scripts\/release-due\.mjs/);
+  assert.match(code('release.yml'), /if: steps\.decide\.outputs\.due == 'true'/);
+  assert.match(code('release.yml'), /VERSION: \$\{\{ steps\.decide\.outputs\.next \}\}/);
+});
+
+test('the pull request check job is named release due, runs on a pull request and takes no write access', () => {
+  const w = code('release-due.yml');
+  assert.match(w, /^on:\n {2}pull_request:$/m);
+  assert.match(w, /^permissions:\n {2}contents: read$/m);
+  assert.match(w, /^ {2}release-due:\n {4}name: release due\n {4}needs: decide\n {4}if: needs\.decide\.outputs\.due == 'true'$/m);
+  assert.match(w, /run: node scripts\/release-due\.mjs/);
+  assert.doesNotMatch(w, /write|schedule/);
+});

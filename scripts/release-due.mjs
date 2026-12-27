@@ -1,0 +1,37 @@
+// Decides whether a release is due: it is when a file users run (action.yml and src/) changed since the newest release tag.
+// Prints `due=`, `tag=` and `next=` lines for $GITHUB_OUTPUT. Usage: node scripts/release-due.mjs [ref] (default HEAD).
+// FORCE_VERSION (a start by hand) makes a release due at that version. The next version is the newest tag with its patch raised.
+import { execFileSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
+
+const TAG = /^v(\d+)\.(\d+)\.(\d+)$/;
+
+export const runsForUsers = (file) => file === "action.yml" || file.startsWith("src/");
+
+export function newestTag(tags) {
+  const key = (t) => TAG.exec(t).slice(1).map(Number);
+  const cmp = (a, b) => key(a).reduce((d, n, i) => d || n - key(b)[i], 0);
+  return tags.filter((t) => TAG.test(t)).sort(cmp).pop() ?? null;
+}
+
+export function nextVersion(tag) {
+  if (!tag) return "v1.0.0";
+  const [major, minor, patch] = TAG.exec(tag).slice(1).map(Number);
+  return `v${major}.${minor}.${patch + 1}`;
+}
+
+export function decide({ cwd = ".", ref = "HEAD", force = "" } = {}) {
+  const git = (...args) => execFileSync("git", args, { cwd, encoding: "utf8" });
+  const tag = newestTag(git("tag", "--list").split("\n").filter(Boolean));
+  if (force) return { due: true, tag, next: force };
+  if (!tag) return { due: true, tag, next: nextVersion(tag) };
+  // A tag the commit does not hold means a later release already covers it: nothing is due here.
+  try { git("merge-base", "--is-ancestor", tag, ref); } catch { return { due: false, tag, next: nextVersion(tag) }; }
+  const due = git("diff", "--name-only", tag, ref).split("\n").some((f) => f && runsForUsers(f));
+  return { due, tag, next: nextVersion(tag) };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const r = decide({ ref: process.argv[2] ?? "HEAD", force: process.env.FORCE_VERSION ?? "" });
+  console.log(`due=${r.due}\ntag=${r.tag ?? ""}\nnext=${r.next}`);
+}
