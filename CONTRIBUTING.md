@@ -7,9 +7,11 @@ Thank you for helping. Open an issue before a large change, so we can agree on i
 Footfall needs Node 22 or later and has no runtime dependencies.
 
 ```
-npm test
 npm run lint
+node --test path/to/the.test.js
 ```
+
+CI runs the full suite on every pull request. A change runs lint and the test file it adds or edits, and does not run `npm test`.
 
 ## Make a change
 
