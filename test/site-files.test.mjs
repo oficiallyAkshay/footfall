@@ -72,14 +72,16 @@ test('the page head has a share card, a canonical address and a tab icon', () =>
   for (const p of ['og:title', 'og:description', 'og:image', 'og:url']) assert.match(head, new RegExp(`<meta property="${p}" content="[^"]+">`), p);
   assert.match(head, /<meta name="twitter:card" content="summary_large_image">/);
   assert.match(head, /<link rel="canonical" href="https:\/\/[^"]+\/">/);
-  assert.match(head, /<link rel="icon" href="favicon\.ico" sizes="any">/);
+  assert.match(head, /<link rel="icon" href="favicon\.svg" type="image\/svg\+xml">/);
   const image = /<meta property="og:image" content="https:\/\/[^/]+\/footfall\/([^"]+)">/.exec(head);
   assert.ok(image && fs.existsSync(new URL(`site/${image[1]}`, root)), 'the share image is a file of site/');
 });
 
-test('site/ holds the tab icon and the sitemap', () => {
-  assert.deepEqual([...read('site/favicon.ico').subarray(0, 4)], [0, 0, 1, 0]);
-  assert.match(read('site/sitemap.xml').toString(), /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">\s*<url><loc>https:\/\/\S+\/<\/loc><\/url>\s*<\/urlset>/);
+test('site/ holds the tab icon and the sitemap as plain text files', () => {
+  assert.match(read('site/favicon.svg').toString(), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  assert.match(read('site/sitemap.txt').toString(), /^https:\/\/\S+\/\n$/);
+  assert.ok(!fs.existsSync(new URL('site/favicon.ico', root)) && !fs.existsSync(new URL('site/sitemap.xml', root)));
+  assert.ok(!fs.existsSync(new URL('.github/spillproof.json', root)), 'no per-repository exception');
 });
 
 test('step 01 names the workflow and the token, and Get started opens the setup section', () => {
