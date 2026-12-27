@@ -1,7 +1,7 @@
 // The numbers file, built from one run's entries. Pure: no file, no network, no git.
 // An entry that reaches here already carries the flip result: a floor has no `value`, and none is copied.
 
-import { checkVersion } from '../core/contract.js';
+import { checkVersion, isNumbersFile } from '../core/contract.js';
 import { isFresh } from '../core/flip.js';
 import { arrange } from '../presets/index.js';
 
@@ -16,17 +16,23 @@ const shape = (e) => ({
 export function parseNumbers(text) {
   try {
     const v = JSON.parse(text);
-    return checkVersion(v?.version) && v.metrics && typeof v.metrics === 'object' ? v : null;
+    return isNumbersFile(v) ? v : null;
   } catch {
     return null;
   }
 }
 
-// The State file. Anything that is not a JSON object comes back as `{}`, which has no version, so the run halts on it.
+// The State file. Anything unreadable, of another major, or whose flips or pending are not metric-to-date maps comes back
+// as `{}`, which has no version, so the run halts on it. A readable State always holds both maps.
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const dateMap = (m) => m !== null && typeof m === 'object' && !Array.isArray(m) && Object.values(m).every((d) => typeof d === 'string' && DATE.test(d));
 export function parseState(text) {
   try {
     const v = JSON.parse(text);
-    return v && typeof v === 'object' ? v : {};
+    if (!checkVersion(v?.version)) return {};
+    const flips = v.flips ?? {};
+    const pending = v.pending ?? {};
+    return dateMap(flips) && dateMap(pending) ? { ...v, flips, pending } : {};
   } catch {
     return {};
   }
