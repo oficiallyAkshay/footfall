@@ -1,14 +1,20 @@
-# Footfall ships no package: a release is a tag and a GitHub release, cut by hand.
-# Run it from the Actions tab with the version. Nothing else starts it. No secret but the built-in token, and no package is sent to a registry.
+# Footfall ships no package: a release is a tag and a GitHub release. No release waits for a schedule and no person raises a version.
+# A push to main runs scripts/release-due.mjs, the code the `release due` pull request check uses: when a file users run (action.yml
+# and src/) changed since the newest release tag, it cuts one release at once, with the next patch version of that tag. Two merges
+# close together never overlap (one run at a time) and never repeat a version: a later run compares with the newest tag, so it
+# covers what an earlier one missed. A start by hand stays possible: it may give a version, and then a release is cut at that version.
+# No secret but the built-in token, and no package is sent to a registry.
 # Every action is pinned to a full commit (checkout as in ci.yml on main).
 name: release
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       version:
-        description: Tag to create, for example v1.0.0
-        required: true
+        description: Tag to create, for example v1.0.0. Leave empty to release only when a file users run changed.
+        required: false
 
 permissions:
   contents: read
@@ -29,11 +35,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - id: decide
+        env:
+          FORCE_VERSION: ${{ inputs.version }}
+        run: node scripts/release-due.mjs | tee -a "$GITHUB_OUTPUT"
       - name: Create the tagged GitHub release
+        if: steps.decide.outputs.due == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ steps.decide.outputs.next }}
         run: |
           set -euo pipefail
           [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "the version must look like v1.0.0"; exit 1; }
