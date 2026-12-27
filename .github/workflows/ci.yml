@@ -1,4 +1,4 @@
-# ci for a repository with no package: test (the suite also runs lint, in test/lint.test.mjs; a pull request runs the suite once, with coverage), and one aggregate job `ci` (the required status check). Read-only token, no secrets, no publish. Adapted from the package template: package, size and audit jobs dropped; the changed-line rule covers src/ only.
+# ci for a repository with no package: one job `ci` (the required status check) that runs the suite on Node 22 and then on Node 24 (the suite also runs lint, in test/lint.test.mjs; a pull request runs the suite once for each version, with coverage). One job bills one rounded minute, where two matrix jobs and an aggregate job billed three. Read-only token, no secrets, no publish. Adapted from the package template: package, size and audit jobs dropped; the changed-line rule covers src/ only.
 name: ci
 
 on:
@@ -14,11 +14,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  ci:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node: [22, 24]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,8 +23,8 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ matrix.node }}
-      - run: npm install --ignore-scripts --no-audit
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit
       - if: github.event_name != 'pull_request'
         run: npm test --if-present
       - name: Coverage and the changed-line rule (a changed source line no test runs fails the pull request)
@@ -69,15 +66,50 @@ jobs:
           if (bad.length) { console.error(bad.join("\n")); process.exit(1); }
           console.log("every changed source line is run by a test");
           EOF
-
-  ci:
-    if: always()
-    needs: [test]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Every job passed
+      - if: ${{ !cancelled() }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - if: ${{ !cancelled() }}
+        run: npm ci --ignore-scripts --no-audit
+      - if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        run: npm test --if-present
+      - name: Coverage and the changed-line rule (a changed source line no test runs fails the pull request)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          BASE_REF: ${{ github.base_ref }}
+          # Node reads no flag after the test file pattern, so the flags go in before it (package.json scripts.test).
+          TEST_FLAGS: --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info
         run: |
-          echo "results: $RESULTS"
-          case "$RESULTS" in *failure*|*cancelled*|*skipped*) exit 1 ;; esac
+          npm test --if-present
+          node - <<'EOF'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const cp = require("node:child_process");
+          const diff = cp.execFileSync("git", ["diff", "-U0", "--diff-filter=AMR", "origin/" + process.env.BASE_REF + "...HEAD"], { encoding: "utf8", maxBuffer: 1 << 28 });
+          const changed = {};
+          let file = null;
+          for (const l of diff.split("\n")) {
+            if (l.startsWith("+++ ")) { file = l.startsWith("+++ b/") ? l.slice(6) : null; continue; }
+            const m = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/.exec(l);
+            if (!m || !file) continue;
+            const n = m[2] === undefined ? 1 : Number(m[2]);
+            for (let i = 0; i < n; i++) (changed[file] ||= new Set()).add(Number(m[1]) + i);
+          }
+          const cov = {};
+          let cur = null;
+          for (const l of fs.readFileSync("lcov.info", "utf8").split("\n")) {
+            if (l.startsWith("SF:")) { cur = path.relative(fs.realpathSync(process.cwd()), l.slice(3)); cov[cur] = {}; }
+            else if (l.startsWith("DA:") && cur) { const [n, h] = l.slice(3).split(","); cov[cur][n] = Number(h); }
+          }
+          const skip = (f) => !/^src\//.test(f) || !/\.[cm]?js$/.test(f) || f === "src/action.js" || f === "src/widget/shell.js";
+          const bad = [];
+          for (const [f, lines] of Object.entries(changed)) {
+            if (skip(f)) continue;
+            if (!cov[f]) { bad.push(f + ": changed and never loaded by a test"); continue; }
+            const miss = [...lines].filter((n) => cov[f][n] === 0).sort((a, b) => a - b);
+            if (miss.length) bad.push(f + ": changed lines no test runs: " + miss.join(","));
+          }
+          if (bad.length) { console.error(bad.join("\n")); process.exit(1); }
+          console.log("every changed source line is run by a test");
+          EOF
