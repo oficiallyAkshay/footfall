@@ -52,7 +52,7 @@ export default {
 | `http.getJson` | `(url, opts?) => Promise<any>` | like `get`; checks in this order: 429, or 403 with `x-ratelimit-remaining: 0`, is `RATE_LIMITED`; any other 401 or 403 is `SECRET_REJECTED` when the request named a secret and `BAD_RESPONSE` when it did not; 404 is `NOT_FOUND`; any other failure or an unreadable body is `BAD_RESPONSE`; an abort or a timeout of the request is `TIMEOUT`, and any other network failure (unknown host, refused connection, certificate error) is `BAD_RESPONSE` |
 | `files.readText` | `(path: string) => Promise<string>` | read only; no absolute path, no `..`, no symlink out of the root (`PATH_ESCAPE`); an absent file is `FILE_ABSENT` |
 | `files.readJson` | `(path: string) => Promise<any>` | like `readText`; a file that is not JSON is `BAD_RESPONSE` |
-| `ledger.read` | `() => Promise<{ last7: number, total: number, uniques: number, updated: string }>` | reads the Clonometer ledger file on its own branch; never writes; an absent branch is `LEDGER_ABSENT`; the integer `schema` 1 is accepted and any other value is `SCHEMA_CHANGED`; a non-numeric field is `BAD_RESPONSE` |
+| `ledger.read` | `() => Promise<{ last7: number, total: number, uniques: number, updated: string }>` | reads the Clonometer ledger file on its own branch; never writes; an absent branch is `LEDGER_ABSENT`; the integer `schema` 1 is accepted and any other value is `SCHEMA_CHANGED`; a non-numeric field is `BAD_RESPONSE`; a `BAD_RESPONSE` or `TIMEOUT` from the file host is read once more after a 5 second `sleep`, and a second one fails the read |
 
 ### Auth schemes
 
