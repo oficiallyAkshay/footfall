@@ -238,6 +238,4 @@ Footfall is free to use under the [MIT licence](LICENSE).
 
 ## Tests
 
-```
-npm test
-```
+CI runs the full suite on every pull request. To check one file, run `node --test path/to/the.test.js`.
