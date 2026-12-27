@@ -30,7 +30,7 @@ function buildContext({ source, adapter, cfg, env, root, fetch, timeoutMs, today
   }
   const hosts = typeof needs.hosts === 'function' ? needs.hosts(slice) : needs.hosts ?? [];
   const http = createClient({ hosts, secrets: bound, fetch, timeoutMs, log: createLogger(log, mask) });
-  const ledger = createLedger({ http, repository: cfg.repository, branch: cfg.clonometer_branch, file: cfg.clonometer_file });
+  const ledger = createLedger({ http, repository: cfg.repository, branch: cfg.clonometer_branch, file: cfg.clonometer_file, sleep });
   const lowered = new Set(cfg.owner_accounts.map((o) => o.toLowerCase()));
   const isOwner = (login) => lowered.has(String(login).toLowerCase()); // GitHub logins are case-insensitive
   return { config: slice, owners: cfg.owner_accounts, isOwner, repository: cfg.repository, ledger, http, files: createFileReader(root), secrets, today, sleep };

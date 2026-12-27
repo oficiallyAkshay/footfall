@@ -4,12 +4,19 @@ import { AdapterError } from './contract.js';
 
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
 
-export function createLedger({ http, repository, branch, file }) {
+export function createLedger({ http, repository, branch, file, sleep }) {
   async function read() {
     let doc;
+    const url = `https://raw.githubusercontent.com/${repository}/${branch}/${file}`;
     try {
       // Host allowed by the ticket: the Clonometer reader reads the public ledger file (no token, see test/fixtures/token-matrix.md).
-      doc = await http.getJson(`https://raw.githubusercontent.com/${repository}/${branch}/${file}`);
+      try {
+        doc = await http.getJson(url);
+      } catch (e) {
+        if (e.code !== 'BAD_RESPONSE' && e.code !== 'TIMEOUT') throw e;
+        await sleep(5000); // the file host may lag seconds behind the push; one retry
+        doc = await http.getJson(url);
+      }
     } catch (e) {
       throw e.code === 'NOT_FOUND' ? new AdapterError('LEDGER_ABSENT', `no ledger on branch ${branch}`) : e;
     }
