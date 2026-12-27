@@ -93,13 +93,14 @@ test('no readable repository: the step stays green and the committed file ships 
 });
 
 test('a readable repository: the step writes the new totals into site/, the folder the deploy uploads', () => {
+  const listedCount = JSON.parse(fs.readFileSync(`${root}totals.config.json`, 'utf8')).repositories.length;
   const r = repository();
   const first = r.run(numbers);
   assert.equal(first.status, 0, first.output);
-  assert.equal(JSON.parse(r.totals()).totals.releases.display, '27', 'nine listed repositories of 3 releases each');
+  assert.equal(JSON.parse(r.totals()).totals.releases.display, String(3 * listedCount), 'each listed repository has 3 releases');
   const again = r.run(numbers.replace('"3"', '"4"'));
   assert.equal(again.status, 0, again.output);
-  assert.equal(JSON.parse(r.totals()).totals.releases.display, '36');
+  assert.equal(JSON.parse(r.totals()).totals.releases.display, String(3 * listedCount + listedCount));
 });
 
 test('any other failure of the totals script turns the step red, even one that also exits 1', () => {
