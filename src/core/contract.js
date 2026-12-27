@@ -84,6 +84,9 @@ export class AdapterError extends Error {
   }
 }
 
+// The one numbers-file test: a supported version and a metrics object.
+export const isNumbersFile = (v) => checkVersion(v?.version) && Boolean(v.metrics) && typeof v.metrics === 'object';
+
 export const isHard = (code) => ERRORS[code].exit === 4;
 
 // `major.minor` as a string. A higher or lower minor is accepted; any other major, a missing or an unreadable version is not.

@@ -5,7 +5,7 @@
 // When every field the file gives is stale, they give way to "Numbers not updated since <generated>." the same way.
 // Colours and type come from the page through --k-ink, --k-mute, --k-line, --k-panel and --k-font. Everything it prints is escaped.
 
-import { checkVersion } from '../core/contract.js';
+import { isNumbersFile } from '../core/contract.js';
 import { isFresh } from '../core/flip.js';
 import { escape, staleLine } from './render.js';
 
@@ -47,7 +47,7 @@ const CSS = [
 // options.name: the product name. options.repo: owner/name, the star button's GitHub link (none: no link).
 // options.credit: false drops the "Powered by Footfall" link; it shows by default.
 export function footer(numbers, today, { name = '', repo, credit = true } = {}) {
-  const read = checkVersion(numbers?.version) && numbers.metrics && typeof numbers.metrics === 'object';
+  const read = isNumbersFile(numbers);
   const n = {};
   let given = 0;
   for (const [field, metric] of Object.entries(SOURCES)) {

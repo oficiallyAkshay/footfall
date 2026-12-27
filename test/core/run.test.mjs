@@ -219,3 +219,18 @@ test('run uses today when no date is given and the library result holds a log', 
 test('run with no options at all halts as invalid input', async () => {
   assert.equal((await run()).exit, 2);
 });
+
+test('a State whose flips hold junk is refused, so a count under its threshold is never published', async () => {
+  const { parseState } = await import('../../src/output/build.js');
+  const config = { ...cfg(src('a', 'count-from-config', { config: { value: 3 } })), metrics: { 'stub.n': { show_at: 50 } } };
+  for (const junk of [{ 'stub.n': true }, { 'stub.n': 'soon' }, []]) {
+    const text = JSON.stringify({ version: '1.0', flips: junk });
+    assert.deepEqual(parseState(text), {});
+    const writer = { async readState() { return parseState(text); }, async write() { throw new Error('must not publish'); } };
+    const { r } = await go(config, { writer });
+    assert.equal(r.code, 'STATE_INVALID');
+    assert.equal(r.published, false);
+  }
+  assert.deepEqual(parseState('{"version":"1.0"}'), { version: '1.0', flips: {}, pending: {} });
+  assert.deepEqual(parseState('{"version":"1.0","flips":{"a.b":"2026-10-01"},"pending":{"a.c":"2026-10-02"}}').pending, { 'a.c': '2026-10-02' });
+});

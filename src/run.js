@@ -2,7 +2,7 @@
 // Exit codes: 0 ok, 1 nothing collected, 2 invalid input or state, 3 store failure, 4 published with hard failures.
 // When several apply the most severe ends the run, in the order 2, 3, 1, 4, 0.
 
-import { AdapterError, DEFAULT_SHOW_AT, DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STALE_AFTER_DAYS, ERRORS, defaultLabel, EXIT, STATE_VERSION, STATUS, checkVersion, isHard } from './core/contract.js';
+import { AdapterError, DEFAULT_SHOW_AT, DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STALE_AFTER_DAYS, ERRORS, defaultLabel, EXIT, STATE_VERSION, STATUS, isHard } from './core/contract.js';
 import { createClient, schemeOf } from './core/client.js';
 import { createFileReader } from './core/files.js';
 import { createLedger } from './core/ledger.js';
@@ -66,7 +66,7 @@ async function runSource(args, seen) {
 // the Clonometer ledger (`exempt`) also flips at once: the ledger only grows. Otherwise the two-run rule applies.
 function toEntries(observed, cfg, state, firstRun, today) {
   const flips = state?.flips ?? {};
-  const pendings = state?.pending && typeof state.pending === 'object' ? state.pending : {};
+  const pendings = state?.pending ?? {};
   const entries = [];
   const nextFlips = { ...flips };
   const nextPending = { ...pendings };
@@ -123,7 +123,7 @@ export async function run(opts = {}) {
   } catch (e) {
     return stop('STORE_FAILED', e);
   }
-  if (state != null && !checkVersion(state.version)) return stop('STATE_INVALID', new Error('state version is missing, unreadable or of another major'));
+  if (state != null && !state.version) return stop('STATE_INVALID', new Error('state version is missing, unreadable or of another major'));
 
   const detected = await detectShape(root, cfg.shape);
   const added = registrySource(detected, cfg.repository, cfg.sources);

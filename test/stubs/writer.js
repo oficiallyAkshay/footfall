@@ -2,13 +2,15 @@
 // Same shape: readState() gives the previous State or null; write(input) stores one run.
 // This module is also loadable by path, with a default instance, to test the loading itself.
 
+import { parseState } from '../../src/output/build.js';
+
 export function createStubWriter({ state = null, failRead = false, failWrite = false } = {}) {
   const writes = [];
   return {
     writes,
     async readState() {
       if (failRead) throw new Error('store unreadable');
-      return state;
+      return state === null ? null : parseState(JSON.stringify(state)); // as the real writer reads it
     },
     async write(input) {
       if (failWrite) throw new Error('store refused the push');
