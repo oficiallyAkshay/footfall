@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { NO_DATA, buildFile, check, coverage, diagOf, checkPublic, loadProductsConfig, publishedCount, queryFor, read } from '../src/products.js';
+import { NO_DATA, buildFile, check, coverage, diagOf, checkPublic, loadProductsConfig, publishedCount, queryFor, read, totalsQueryFor } from '../src/products.js';
 
 const product = { name: 'acme-tool', project: '12', numbers: [
   { key: 'runs', group: 'usage', event: 'run_done', of: 'events' },
@@ -226,4 +226,71 @@ test('a product with no PostHog project is written as "no data yet" without a qu
   assert.equal(await read({ cwd: dir, outDir: dir, fetch, now: NOW, env: { POSTHOG_READ_KEY: 'k' }, out: quiet }), 0);
   assert.equal(asked, 0);
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'products', 'quiet-tool.json'), 'utf8')).status, NO_DATA);
+});
+
+const totalled = { name: 'acme-tool', project: '12', daily_event: 'report', numbers: [
+  { key: 'runs', group: 'usage', event: 'run_done', of: 'events' },
+  { key: 'sent', group: 'usage', event: 'report', of: 'sum', field: 'sent' },
+  { key: 'done', group: 'impact', event: 'report', of: 'max', field: 'totals.done' },
+  { key: 'open', group: 'usage', event: 'report', of: 'latest', field: 'open' },
+  { key: 'unique_users', group: 'adoption', event: 'report', of: 'installs', all_time: true },
+] };
+
+test('a total adds a field up over all time; highest and newest are taken for each install first', () => {
+  const [p] = loadProductsConfig({ products: [totalled] }).products;
+  assert.doesNotMatch(queryFor(p).split(' where ')[1], /interval/, 'the headline is all time');
+  assert.match(queryFor(p), /countDistinctIf\(distinct_id, timestamp > now\(\) - interval 30 day\)/);
+  assert.match(queryFor(p), /countIf\(event = 'run_done' and timestamp > now\(\) - interval 30 day\)/);
+  assert.match(queryFor(p), /countDistinctIf\(distinct_id, event = 'report'\)/);
+  const q = totalsQueryFor(p);
+  assert.match(q, /^select sum\(t0\), sum\(t1\), sum\(t2\) from \(select /);
+  assert.match(q, /sumIf\(toFloat\(properties\.sent\), event = 'report' and toFloat\(properties\.sent\) >= 0\) as t0/);
+  assert.match(q, /maxIf\(toFloat\(properties\.totals\.done\), [^)]*\)[^,]* as t1/);
+  assert.match(q, /argMaxIf\(toFloat\(properties\.open\), timestamp, .*interval 30 day.* as t2/);
+  assert.match(q, /group by distinct_id\)$/);
+  assert.equal(totalsQueryFor(product), null);
+});
+
+test('a total is a whole count, and a field no event holds is left out, never 0', () => {
+  const f = buildFile(totalled, [7, 4, 120, 90, 9], hoursAgo(0), undefined, [1234.9, null, 0]);
+  assert.deepEqual(f.usage, { runs: 90, sent: 1234, open: 0 });
+  assert.deepEqual(f.impact, {});
+  assert.deepEqual(f.adoption, { unique_users: 9 });
+  assert.deepEqual(checkPublic(f, totalled), []);
+  assert.deepEqual(buildFile(totalled, [7, 4, 120, 90, 9], hoursAgo(0), undefined, [-1, 'x', undefined]).usage, { runs: 90 });
+});
+
+test('a total needs a field with a safe name', () => {
+  for (const field of [undefined, 'Bad Name', "a') or 1", 'a..b']) {
+    assert.throws(() => loadProductsConfig({ products: [{ ...totalled, numbers: [{ key: 'sent', group: 'usage', event: 'report', of: 'sum', field }] }] }), /field/);
+  }
+});
+
+test('a product whose events carry no product property is told apart by its event names', () => {
+  const [p] = loadProductsConfig({ products: [{ ...totalled, untagged: true }] }).products;
+  for (const q of [queryFor(p), totalsQueryFor(p)]) assert.match(q, /\(properties\.product = 'acme-tool' or \(properties\.product is null and event in \('report', 'run_done'\)\)\)/);
+});
+
+test('a read asks for the totals and writes them', async () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'products.config.json'), JSON.stringify({ products: [totalled] }));
+  const fetch = async (url, init) => {
+    const q = JSON.parse(init.body).query.query;
+    return { ok: true, json: async () => ({ results: [q.startsWith('select sum(') ? [5, 6, 7] : [1, 1, 3, 2, 1]] }) };
+  };
+  await read({ cwd: dir, outDir: dir, fetch, now: NOW, env: { POSTHOG_READ_KEY: 'k' }, out: quiet });
+  const file = JSON.parse(fs.readFileSync(path.join(dir, 'products', 'acme-tool.json'), 'utf8'));
+  assert.deepEqual([file.usage, file.impact], [{ runs: 2, sent: 5, open: 7 }, { done: 6 }]);
+});
+
+test('the shipped config asks for the numbers each website shows', () => {
+  const keys = Object.fromEntries(loadProductsConfig(shipped()).products.map((p) => [p.name, p.numbers.map((n) => `${n.group}.${n.key}`)]));
+  const want = {
+    'outcome-factory': ['impact.tickets_done', 'usage.tickets_open', 'usage.outcomes_open', 'impact.outcomes_done', 'usage.pull_requests', 'usage.runs_total', 'usage.runs_failed'],
+    ensemble: ['usage.messages_sent', 'usage.minutes_talked', 'usage.active_minutes'],
+    swarmjanitor: ['usage.runs', 'impact.hot_spells_ended'],
+    poolshark: ['impact.credit_used_usd', 'usage.pools', 'usage.keys'],
+  };
+  for (const [name, list] of Object.entries(want)) for (const k of [...list, 'adoption.unique_users']) assert.ok(keys[name].includes(k), `${name} ${k}`);
+  assert.ok(!keys.swarmjanitor.includes('impact.agents_run'), 'its field counts acts done, not agents run');
 });
