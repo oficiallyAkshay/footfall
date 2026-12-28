@@ -62,11 +62,13 @@ async function runSource(args, seen) {
   }
 }
 
+// The first run has no State; a readable State always holds both maps (parseState), so nothing else is defaulted.
+const EMPTY_STATE = { flips: {}, pending: {} };
+
 // firstRun: no earlier run left evidence (see isFirstRun); a count at or over its threshold then flips at once. A count fed by
 // the Clonometer ledger (`exempt`) also flips at once: the ledger only grows. Otherwise the two-run rule applies.
 function toEntries(observed, cfg, state, firstRun, today) {
-  const flips = state?.flips ?? {};
-  const pendings = state?.pending ?? {};
+  const { flips, pending: pendings } = state ?? EMPTY_STATE;
   const entries = [];
   const nextFlips = { ...flips };
   const nextPending = { ...pendings };
@@ -91,7 +93,7 @@ function toEntries(observed, cfg, state, firstRun, today) {
 // A writer without readNumbers has no previous file to offer.
 async function isFirstRun(state, writer, branch) {
   if (state == null) return true;
-  if (Object.keys(state.flips ?? {}).length > 0 || Object.keys(state.pending ?? {}).length > 0) return false;
+  if (Object.keys(state.flips).length > 0 || Object.keys(state.pending).length > 0) return false;
   return !(await writer.readNumbers?.(branch));
 }
 
