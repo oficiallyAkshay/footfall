@@ -294,3 +294,29 @@ test('the shipped config asks for the numbers each website shows', () => {
   for (const [name, list] of Object.entries(want)) for (const k of [...list, 'adoption.unique_users']) assert.ok(keys[name].includes(k), `${name} ${k}`);
   assert.ok(!keys.swarmjanitor.includes('impact.agents_run'), 'its field counts acts done, not agents run');
 });
+
+const staged = { name: 'acme-tool', project: '12', daily_event: 'report', numbers: [
+  { key: 'open', group: 'usage', event: 'report', of: 'latest', fields: ['stage.new', 'stage.ready'] },
+] };
+
+test('a latest number adds several fields of one newest event, and is left out only when none is there', () => {
+  const [p] = loadProductsConfig({ products: [staged] }).products;
+  const a = 'toFloat(properties.stage.new)', b = 'toFloat(properties.stage.ready)';
+  // One argMaxIf over the whole addition, so every field comes from the same event; a missing field adds 0.
+  assert.ok(totalsQueryFor(p).includes(`argMaxIf(if(${a} >= 0, ${a}, 0) + if(${b} >= 0, ${b}, 0), timestamp, event = 'report' and (${a} >= 0 or ${b} >= 0) and timestamp > now() - interval 30 day) as t0`), totalsQueryFor(p));
+  assert.deepEqual(buildFile(p, [1, 1, 3], hoursAgo(0), undefined, [null]).usage, {});
+});
+
+test('only a latest number takes a list of fields, each with a safe name, and never beside a single field', () => {
+  const bad = [{ fields: [] }, { fields: 'stage.new' }, { fields: ['stage.new', "a') or 1"] }, { fields: ['stage.new'], field: 'open' }, { of: 'sum', fields: ['stage.new'] }, { of: 'max', field: 'done', fields: ['stage.new'] }];
+  for (const edit of bad) {
+    assert.throws(() => loadProductsConfig({ products: [{ ...staged, numbers: [{ ...staged.numbers[0], ...edit }] }] }), /field/, JSON.stringify(edit));
+  }
+});
+
+test('the shipped config reads outcome-factory done outcomes and open tickets from fields its events hold', () => {
+  const numbers = loadProductsConfig(shipped()).products[0].numbers;
+  const of = (key) => numbers.find((n) => n.key === key);
+  assert.equal(of('outcomes_done').field, 'outcomes.done');
+  assert.deepEqual(of('tickets_open').fields, ['new', 'ready', 'running', 'waiting'].map((s) => `tickets.by_stage.${s}`));
+});

@@ -49,7 +49,12 @@
           "group": "usage",
           "event": "daily_usage",
           "of": "latest",
-          "field": "tickets.open"
+          "fields": [
+            "tickets.by_stage.new",
+            "tickets.by_stage.ready",
+            "tickets.by_stage.running",
+            "tickets.by_stage.waiting"
+          ]
         },
         {
           "key": "outcomes_open",
@@ -63,7 +68,7 @@
           "group": "impact",
           "event": "daily_usage",
           "of": "max",
-          "field": "totals.outcomes.completed"
+          "field": "outcomes.done"
         },
         {
           "key": "pull_requests",

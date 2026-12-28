@@ -29,7 +29,7 @@
 
 ## Keys of each product
 
-How a field is totalled: **sum** adds the amounts of each day; **max** takes the highest running total of each install; **latest** takes the newest value of each install. The installs are then added up.
+How a field is totalled: **sum** adds the amounts of each day; **max** takes the highest running total of each install; **latest** takes the newest value of each install. The installs are then added up. Where **latest** names several fields, they are added from that one event: a missing field counts as nothing, and with none of them there is no value.
 
 | Product | Key | From the event field | How |
 |---|---|---|---|
@@ -37,11 +37,11 @@ How a field is totalled: **sum** adds the amounts of each day; **max** takes the
 | all four that send | `adoption.installs_reporting` | the daily event | installs, 30 days |
 | all four that send | `adoption.unique_users` | the daily event | installs, all time |
 | outcome-factory | `impact.tickets_done` | `daily_usage` `totals.tickets.done` | max |
-| outcome-factory | `impact.outcomes_done` | `daily_usage` `totals.outcomes.completed` | max |
+| outcome-factory | `impact.outcomes_done` | `daily_usage` `outcomes.done` | max |
 | outcome-factory | `usage.pull_requests` | `daily_usage` `pull_requests.opened` | max |
 | outcome-factory | `usage.runs_total` | `daily_usage` `totals.runs.total` | max |
 | outcome-factory | `usage.runs_failed` | `daily_usage` `totals.runs.failed` | max |
-| outcome-factory | `usage.tickets_open` | `daily_usage` `tickets.open` | latest |
+| outcome-factory | `usage.tickets_open` | `daily_usage` `tickets.by_stage.new`, `.ready`, `.running`, `.waiting` | latest |
 | outcome-factory | `usage.outcomes_open` | `daily_usage` `outcomes.open` | latest |
 | ensemble | `usage.messages_sent` | `daily_summary` `sends_by_thumbs_up` | sum |
 | ensemble | `usage.minutes_talked` | `daily_summary` `narrated_minutes` | sum |
