@@ -17,7 +17,8 @@ test('the Pages workflow refreshes and deploys the totals once a week, with no p
   assert.match(/^on:\n((?: .*\n)+)/m.exec(code())[1], /^  schedule: \[\{cron: "47 4 \* \* 1"\}\]\n/);
   assert.equal(fs.existsSync(`${root}.github/workflows/totals.yml`), false, 'the branch-only totals workflow is back');
   const dir = `${root}.github/workflows`;
-  for (const f of fs.readdirSync(dir)) assert.doesNotMatch(fs.readFileSync(`${dir}/${f}`, 'utf8'), /totals-wall|git push/, f);
+  // products.yml is the one workflow that saves product numbers to the footfall branch, so it pushes there.
+  for (const f of fs.readdirSync(dir).filter((x) => x !== 'products.yml')) assert.doesNotMatch(fs.readFileSync(`${dir}/${f}`, 'utf8'), /totals-wall|git push/, f);
 });
 
 test('the deployed totals file is the one the totals step writes just before the upload of site/', () => {

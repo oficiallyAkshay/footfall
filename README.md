@@ -227,6 +227,10 @@ The totals script, [scripts/totals.mjs](scripts/totals.mjs), adds the numbers fi
 
 The Pages workflow runs the script before each deploy: once a week, on Monday, on each merge that changes the site or the totals, and by hand. The site gets the file that run writes, with no pull request; the committed file ships only when no listed repository can be read.
 
+## Product numbers
+
+A daily job (`.github/workflows/products.yml`) reads PostHog with the read-only secret `POSTHOG_READ_KEY` and writes `products/<product>.json` on the `footfall` branch. A file holds counts only: installs sending, active installs, and the usage, adoption and impact numbers that `products.config.json` lists. It never holds an install id, an address or a place. Events with `is_test` true and events of other products are left out. A product with no events gets a file with the status `no data yet`, never zeros. Each hour the same workflow writes `products/published.json`: how many product files have data and are under 36 hours old.
+
 ## Security and limits
 
 - Every number is a lower bound.
