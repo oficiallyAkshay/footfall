@@ -21,7 +21,7 @@ const DAILY_EVENT = 'daily';
 // Properties every event may carry beyond a product's listed fields.
 const BASE_FIELDS = ['product', 'is_test', 'diag_schema'];
 
-// Returns { host, products: [{ name, project, untagged, numbers: [{ key, group, event, of, field or fields, all_time }] }] } or throws an Error that says what is wrong.
+// Returns { host, products: [{ name, project, untagged, numbers: [{ key, group, event (absent: any), of, field or fields, all_time }] }] } or throws an Error that says what is wrong.
 // `of` is "events" (how many were sent), "installs" (how many installs sent one), or a total of a field: "sum", "max" or "latest". The names the config lists are the only products read.
 export function loadProductsConfig(raw) {
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.products) || raw.products.length === 0) throw new Error('products must be a non-empty list');
@@ -35,11 +35,11 @@ export function loadProductsConfig(raw) {
     const quiet = p.project === undefined && (p.numbers ?? []).length === 0 && p.daily_event === undefined && (p.fields ?? []).length === 0;
     if (!quiet && !/^\d+$/.test(String(p.project ?? ''))) throw new Error(`product ${p.name}: project must be a PostHog project number`);
     const numbers = (p.numbers ?? []).map((n) => {
-      if (!/^[a-z][a-z0-9_]*$/.test(n?.key ?? '') || !GROUPS.includes(n.group) || !EVENT.test(n.event ?? '') || !['events', 'installs', ...TOTALS].includes(n.of)) throw new Error(`product ${p.name}: a number needs a key, a group (${GROUPS.join(', ')}), an event and of events, installs, ${TOTALS.join(', ')}`);
+      if (!/^[a-z][a-z0-9_]*$/.test(n?.key ?? '') || !GROUPS.includes(n.group) || !(n.event === undefined ? n.of === 'installs' : EVENT.test(n.event)) || !['events', 'installs', ...TOTALS].includes(n.of)) throw new Error(`product ${p.name}: a number needs a key, a group (${GROUPS.join(', ')}), an event (installs may leave it out) and of events, installs, ${TOTALS.join(', ')}`);
       const several = n.fields !== undefined;
       if (several && !(n.of === 'latest' && n.field === undefined && Array.isArray(n.fields) && n.fields.length > 0 && n.fields.every((x) => FIELD.test(x ?? '')))) throw new Error(`product ${p.name}: only a latest number takes fields, a list of property names, in place of field`);
       if (isTotal(n) && !several && !FIELD.test(n.field ?? '')) throw new Error(`product ${p.name}: a total needs a field, a property name`);
-      return { key: n.key, group: n.group, event: n.event, of: n.of, ...(several ? { fields: n.fields } : isTotal(n) ? { field: n.field } : {}), ...(n.all_time === true ? { all_time: true } : {}) };
+      return { key: n.key, group: n.group, ...(n.event === undefined ? {} : { event: n.event }), of: n.of, ...(several ? { fields: n.fields } : isTotal(n) ? { field: n.field } : {}), ...(n.all_time === true ? { all_time: true } : {}) };
     });
     if (new Set(numbers.map((n) => n.key)).size !== numbers.length) throw new Error(`product ${p.name}: number keys must be unique`);
     const fields = p.fields ?? [];
@@ -58,17 +58,18 @@ const isTotal = (n) => TOTALS.includes(n.of);
 function eventsOf(product) {
   let own = `properties.product = '${product.name}'`;
   if (product.untagged) {
-    const names = [...new Set([product.daily_event, ...product.numbers.map((n) => n.event)])];
+    const names = [...new Set([product.daily_event, ...product.numbers.flatMap((n) => n.event ?? [])])];
     own = `(${own} or (properties.product is null and event in (${names.map((e) => `'${e}'`).join(', ')})))`;
   }
   return `from events where ${own} and (properties.is_test is null or properties.is_test != true)`;
 }
 
 // The counts of a product: installs sending in 30 days, installs active in 7 days, events ever, then each listed count.
-// A listed count is of the last 30 days unless it says all_time.
+// A listed count is of the last 30 days unless it says all_time. A count of installs with no event takes any event of the product.
 export function queryFor(product) {
   const extra = product.numbers.filter((n) => !isTotal(n)).map((n) => {
-    const match = `event = '${n.event}'${n.all_time ? '' : ` and ${within(30)}`}`;
+    const match = [n.event && `event = '${n.event}'`, !n.all_time && within(30)].filter(Boolean).join(' and ');
+    if (!match) return 'countDistinct(distinct_id)';
     return n.of === 'events' ? `countIf(${match})` : `countDistinctIf(distinct_id, ${match})`;
   });
   return [`select countDistinctIf(distinct_id, ${within(30)}), countDistinctIf(distinct_id, ${within(7)}), count()${extra.map((e) => `, ${e}`).join('')}`, eventsOf(product)].join(' ');
