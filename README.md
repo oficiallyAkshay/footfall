@@ -242,4 +242,4 @@ Footfall is free to use under the [MIT licence](LICENSE).
 
 ## Tests
 
-CI runs the full suite on every pull request. To check one file, run `node --test path/to/the.test.js`.
+CI runs the full suite on every pull request. A change runs `npm run lint` and its own test file, for example `node --test path/to/the.test.js`.
