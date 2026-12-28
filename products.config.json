@@ -36,8 +36,70 @@
           "group": "adoption",
           "event": "daily_usage",
           "of": "installs"
+        },
+        {
+          "key": "tickets_done",
+          "group": "impact",
+          "event": "daily_usage",
+          "of": "max",
+          "field": "totals.tickets.done"
+        },
+        {
+          "key": "tickets_open",
+          "group": "usage",
+          "event": "daily_usage",
+          "of": "latest",
+          "fields": [
+            "tickets.by_stage.new",
+            "tickets.by_stage.ready",
+            "tickets.by_stage.running",
+            "tickets.by_stage.waiting"
+          ]
+        },
+        {
+          "key": "outcomes_open",
+          "group": "usage",
+          "event": "daily_usage",
+          "of": "latest",
+          "field": "outcomes.open"
+        },
+        {
+          "key": "outcomes_done",
+          "group": "impact",
+          "event": "daily_usage",
+          "of": "max",
+          "field": "outcomes.done"
+        },
+        {
+          "key": "pull_requests",
+          "group": "usage",
+          "event": "daily_usage",
+          "of": "max",
+          "field": "pull_requests.opened"
+        },
+        {
+          "key": "runs_total",
+          "group": "usage",
+          "event": "daily_usage",
+          "of": "max",
+          "field": "totals.runs.total"
+        },
+        {
+          "key": "runs_failed",
+          "group": "usage",
+          "event": "daily_usage",
+          "of": "max",
+          "field": "totals.runs.failed"
+        },
+        {
+          "key": "unique_users",
+          "group": "adoption",
+          "event": "daily_usage",
+          "of": "installs",
+          "all_time": true
         }
-      ]
+      ],
+      "untagged": true
     },
     {
       "name": "ensemble",
@@ -107,8 +169,37 @@
           "group": "adoption",
           "event": "daily_summary",
           "of": "installs"
+        },
+        {
+          "key": "messages_sent",
+          "group": "usage",
+          "event": "daily_summary",
+          "of": "sum",
+          "field": "sends_by_thumbs_up"
+        },
+        {
+          "key": "minutes_talked",
+          "group": "usage",
+          "event": "daily_summary",
+          "of": "sum",
+          "field": "narrated_minutes"
+        },
+        {
+          "key": "active_minutes",
+          "group": "usage",
+          "event": "daily_summary",
+          "of": "sum",
+          "field": "active_minutes"
+        },
+        {
+          "key": "unique_users",
+          "group": "adoption",
+          "event": "daily_summary",
+          "of": "installs",
+          "all_time": true
         }
-      ]
+      ],
+      "untagged": true
     },
     {
       "name": "swarmjanitor",
@@ -142,6 +233,27 @@
           "group": "usage",
           "event": "engine_started",
           "of": "events"
+        },
+        {
+          "key": "runs",
+          "group": "usage",
+          "event": "usage_daily",
+          "of": "sum",
+          "field": "runs"
+        },
+        {
+          "key": "hot_spells_ended",
+          "group": "impact",
+          "event": "usage_daily",
+          "of": "sum",
+          "field": "hot_spells_ended"
+        },
+        {
+          "key": "unique_users",
+          "group": "adoption",
+          "event": "usage_daily",
+          "of": "installs",
+          "all_time": true
         }
       ]
     },
@@ -169,6 +281,34 @@
           "group": "adoption",
           "event": "daily_report",
           "of": "installs"
+        },
+        {
+          "key": "credit_used_usd",
+          "group": "impact",
+          "event": "daily_report",
+          "of": "max",
+          "field": "credit_used_usd"
+        },
+        {
+          "key": "pools",
+          "group": "usage",
+          "event": "daily_report",
+          "of": "latest",
+          "field": "pools"
+        },
+        {
+          "key": "keys",
+          "group": "usage",
+          "event": "daily_report",
+          "of": "latest",
+          "field": "keys"
+        },
+        {
+          "key": "unique_users",
+          "group": "adoption",
+          "event": "daily_report",
+          "of": "installs",
+          "all_time": true
         }
       ]
     },

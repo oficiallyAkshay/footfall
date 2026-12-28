@@ -1,4 +1,5 @@
 // Product numbers: reads PostHog once a day and builds one public totals-only file for each product.
+// A headline total is over all time; installs are those of the last 30 days. The file's keys are listed in docs/products.md.
 // A file holds counts and fixed words only: never an install id, an address or a place. `checkPublic` refuses any other key or value.
 // A product with no events gets a file that says "no data yet" and is not counted as published (`publishedCount`).
 
@@ -12,14 +13,16 @@ const FRESH_HOURS = 36;
 const NAME = /^[a-z][a-z0-9-]*$/;
 const EVENT = /^[\w$.-]+$/;
 const GROUPS = ['usage', 'adoption', 'impact'];
+const TOTALS = ['sum', 'max', 'latest'];
+const FIELD = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
 const DEFAULT_HOST = 'https://us.posthog.com';
 const HOURS = 3600 * 1000;
 const DAILY_EVENT = 'daily';
 // Properties every event may carry beyond a product's listed fields.
 const BASE_FIELDS = ['product', 'is_test', 'diag_schema'];
 
-// Returns { host, products: [{ name, project, numbers: [{ key, group, event, of }] }] } or throws an Error that says what is wrong.
-// `of` is "events" (how many were sent) or "installs" (how many installs sent one). The names the config lists are the only products read.
+// Returns { host, products: [{ name, project, untagged, numbers: [{ key, group, event, of, field or fields, all_time }] }] } or throws an Error that says what is wrong.
+// `of` is "events" (how many were sent), "installs" (how many installs sent one), or a total of a field: "sum", "max" or "latest". The names the config lists are the only products read.
 export function loadProductsConfig(raw) {
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.products) || raw.products.length === 0) throw new Error('products must be a non-empty list');
   const host = raw.host ?? DEFAULT_HOST;
@@ -32,31 +35,66 @@ export function loadProductsConfig(raw) {
     const quiet = p.project === undefined && (p.numbers ?? []).length === 0 && p.daily_event === undefined && (p.fields ?? []).length === 0;
     if (!quiet && !/^\d+$/.test(String(p.project ?? ''))) throw new Error(`product ${p.name}: project must be a PostHog project number`);
     const numbers = (p.numbers ?? []).map((n) => {
-      if (!/^[a-z][a-z0-9_]*$/.test(n?.key ?? '') || !GROUPS.includes(n.group) || !EVENT.test(n.event ?? '') || !['events', 'installs'].includes(n.of)) throw new Error(`product ${p.name}: a number needs a key, a group (${GROUPS.join(', ')}), an event and of events or installs`);
-      return { key: n.key, group: n.group, event: n.event, of: n.of };
+      if (!/^[a-z][a-z0-9_]*$/.test(n?.key ?? '') || !GROUPS.includes(n.group) || !EVENT.test(n.event ?? '') || !['events', 'installs', ...TOTALS].includes(n.of)) throw new Error(`product ${p.name}: a number needs a key, a group (${GROUPS.join(', ')}), an event and of events, installs, ${TOTALS.join(', ')}`);
+      const several = n.fields !== undefined;
+      if (several && !(n.of === 'latest' && n.field === undefined && Array.isArray(n.fields) && n.fields.length > 0 && n.fields.every((x) => FIELD.test(x ?? '')))) throw new Error(`product ${p.name}: only a latest number takes fields, a list of property names, in place of field`);
+      if (isTotal(n) && !several && !FIELD.test(n.field ?? '')) throw new Error(`product ${p.name}: a total needs a field, a property name`);
+      return { key: n.key, group: n.group, event: n.event, of: n.of, ...(several ? { fields: n.fields } : isTotal(n) ? { field: n.field } : {}), ...(n.all_time === true ? { all_time: true } : {}) };
     });
     if (new Set(numbers.map((n) => n.key)).size !== numbers.length) throw new Error(`product ${p.name}: number keys must be unique`);
     const fields = p.fields ?? [];
     if (!Array.isArray(fields) || fields.some((f) => !/^[a-z][a-z0-9_]*$/.test(f ?? ''))) throw new Error(`product ${p.name}: fields must be a list of property names`);
     if (!EVENT.test(p.daily_event ?? DAILY_EVENT)) throw new Error(`product ${p.name}: daily_event is not an event name`);
-    return { name: p.name, project: quiet ? null : String(p.project), numbers, fields, daily_event: quiet ? null : (p.daily_event ?? DAILY_EVENT) };
+    return { name: p.name, project: quiet ? null : String(p.project), untagged: p.untagged === true, numbers, fields, daily_event: quiet ? null : (p.daily_event ?? DAILY_EVENT) };
   });
   return { host, products };
 }
 
-// The one query for a product: installs sending in 30 days, installs active in 7 days, then each listed number.
-// Test events (is_test true) and events of other products are left out. Names are checked above, so they are safe in the text.
+const within = (days) => `timestamp > now() - interval ${days} day`;
+const isTotal = (n) => TOTALS.includes(n.of);
+
+// The events of one product, test events (is_test true) left out. Names are checked above, so they are safe in the text.
+// Events of an `untagged` product carry no product property, so its listed event names tell them apart.
+function eventsOf(product) {
+  let own = `properties.product = '${product.name}'`;
+  if (product.untagged) {
+    const names = [...new Set([product.daily_event, ...product.numbers.map((n) => n.event)])];
+    own = `(${own} or (properties.product is null and event in (${names.map((e) => `'${e}'`).join(', ')})))`;
+  }
+  return `from events where ${own} and (properties.is_test is null or properties.is_test != true)`;
+}
+
+// The counts of a product: installs sending in 30 days, installs active in 7 days, events ever, then each listed count.
+// A listed count is of the last 30 days unless it says all_time.
 export function queryFor(product) {
-  const extra = product.numbers.map((n) => (n.of === 'events' ? `countIf(event = '${n.event}')` : `countDistinctIf(distinct_id, event = '${n.event}')`));
-  return [
-    `select count(distinct distinct_id), countDistinctIf(distinct_id, timestamp > now() - interval 7 day), count()${extra.map((e) => `, ${e}`).join('')}`,
-    `from events where properties.product = '${product.name}' and (properties.is_test is null or properties.is_test != true) and timestamp > now() - interval 30 day`,
-  ].join(' ');
+  const extra = product.numbers.filter((n) => !isTotal(n)).map((n) => {
+    const match = `event = '${n.event}'${n.all_time ? '' : ` and ${within(30)}`}`;
+    return n.of === 'events' ? `countIf(${match})` : `countDistinctIf(distinct_id, ${match})`;
+  });
+  return [`select countDistinctIf(distinct_id, ${within(30)}), countDistinctIf(distinct_id, ${within(7)}), count()${extra.map((e) => `, ${e}`).join('')}`, eventsOf(product)].join(' ');
+}
+
+// The totals of a product, or null when it lists none. Each install first gives one value: the sum of a field (amounts of
+// one day), its highest (a running total, so it is never added up twice) or its newest in 30 days (how many there are now).
+// The installs are then added up. An install with no such field gives no value.
+// A newest value may add several `fields` of one event: a missing one counts as nothing, and an event with none of them is passed over.
+export function totalsQueryFor(product) {
+  const totals = product.numbers.filter(isTotal);
+  if (totals.length === 0) return null;
+  const inner = totals.map((n, i) => {
+    const values = (n.fields ?? [n.field]).map((f) => `toFloat(properties.${f})`);
+    const value = n.fields ? values.map((v) => `if(${v} >= 0, ${v}, 0)`).join(' + ') : values[0];
+    const held = values.map((v) => `${v} >= 0`).join(' or ');
+    const match = `event = '${n.event}' and ${n.fields ? `(${held})` : held}`;
+    if (n.of === 'latest') return `argMaxIf(${value}, timestamp, ${match} and ${within(30)}) as t${i}`;
+    return `${n.of}If(${value}, ${match}) as t${i}`;
+  });
+  return `select ${totals.map((_, i) => `sum(t${i})`).join(', ')} from (select ${inner.join(', ')} ${eventsOf(product)} group by distinct_id)`;
 }
 
 // The query for the newest daily event of a product: its properties, as the fault check reads them.
 function diagQueryFor(product) {
-  return `select properties from events where properties.product = '${product.name}' and event = '${product.daily_event ?? DAILY_EVENT}' and (properties.is_test is null or properties.is_test != true) order by timestamp desc limit 1`;
+  return `select properties ${eventsOf(product)} and event = '${product.daily_event ?? DAILY_EVENT}' order by timestamp desc limit 1`;
 }
 
 // `row` is the result row of diagQueryFor. Returns { schema, extra }: the diag_schema (0 when absent) and how many fields are outside the product's list.
@@ -72,13 +110,19 @@ export function diagOf(product, row) {
   return { schema: Number.isInteger(schema) && schema > 0 ? schema : 0, extra: Object.keys(props).filter((k) => !k.startsWith('$') && !allowed.has(k)).length };
 }
 
-// `row` is the one result row of queryFor. No events at all gives the "no data yet" file, never zeros.
-export function buildFile(product, row, generated, diag) {
+// `row` is the one result row of queryFor, `totals` that of totalsQueryFor. No events at all gives the "no data yet" file, never zeros.
+// A total is rounded down to a whole count; one that no event holds is left out.
+export function buildFile(product, row, generated, diag, totals = []) {
   const [installs, active, events, ...rest] = (row ?? []).map(Number);
   const base = { version: PRODUCTS_VERSION, product: product.name, generated };
   if (!(events > 0)) return { ...base, status: NO_DATA };
   const groups = Object.fromEntries(GROUPS.map((g) => [g, {}]));
-  product.numbers.forEach((n, i) => { groups[n.group][n.key] = rest[i]; });
+  let counted = 0, summed = 0;
+  for (const n of product.numbers) {
+    if (!isTotal(n)) { groups[n.group][n.key] = rest[counted++]; continue; }
+    const total = totals?.[summed++];
+    if (typeof total === 'number' && total >= 0) groups[n.group][n.key] = Math.floor(total);
+  }
   return { ...base, status: 'ok', window_days: 30, installs_sending: installs, active_installs: active, ...groups, ...(diag ? { diag_schema: diag.schema, diag_extra_fields: diag.extra } : {}) };
 }
 
@@ -175,6 +219,8 @@ export async function read({ cwd = process.cwd(), outDir, out = console, fetch: 
   for (const product of config.products) {
     try {
       const row = product.project ? await ask(product, config, env.POSTHOG_READ_KEY, fetchFn) : undefined;
+      const sums = product.project ? totalsQueryFor(product) : null;
+      const totals = sums ? await ask(product, config, env.POSTHOG_READ_KEY, fetchFn, sums) : undefined;
       let diag;
       try {
         if (!product.project) throw new Error('it sends no telemetry');
@@ -182,7 +228,7 @@ export async function read({ cwd = process.cwd(), outDir, out = console, fetch: 
       } catch (e) {
         out.log(`no daily event for ${product.name}: ${e.message}`);
       }
-      const file = buildFile(product, row, generated, diag);
+      const file = buildFile(product, row, generated, diag, totals);
       const faults = checkPublic(file, product);
       if (faults.length > 0) throw new Error(`refused: ${faults.join(', ')}`);
       fs.writeFileSync(path.resolve(outDir, 'products', `${product.name}.json`), `${JSON.stringify(file, null, 2)}\n`);
