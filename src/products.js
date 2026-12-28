@@ -6,9 +6,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { EXIT, isWholeNumber } from './core/contract.js';
 
-export const PRODUCTS_VERSION = '1.0';
+const PRODUCTS_VERSION = '1.0';
 export const NO_DATA = 'no data yet';
-export const FRESH_HOURS = 36;
+const FRESH_HOURS = 36;
 const NAME = /^[a-z][a-z0-9-]*$/;
 const EVENT = /^[\w$.-]+$/;
 const GROUPS = ['usage', 'adoption', 'impact'];
