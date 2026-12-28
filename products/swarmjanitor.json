@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "product": "swarmjanitor",
-  "generated": "2026-12-28T07:05:56.122Z",
+  "generated": "2026-12-28T07:13:46.798Z",
   "status": "ok",
   "window_days": 30,
   "installs_sending": 3,
@@ -12,7 +12,7 @@
   },
   "adoption": {
     "installs_reporting": 0,
-    "unique_users": 0
+    "unique_users": 3
   },
   "impact": {}
 }
