@@ -28,7 +28,9 @@ export function loadProductsConfig(raw) {
   const products = raw.products.map((p) => {
     if (!NAME.test(p?.name ?? '') || seen.has(p.name)) throw new Error('each product needs a unique lowercase name');
     seen.add(p.name);
-    if (!/^\d+$/.test(String(p.project ?? ''))) throw new Error(`product ${p.name}: project must be a PostHog project number`);
+    // A product that sends no telemetry has no project, no daily event and no fields: it is listed and says "no data yet".
+    const quiet = p.project === undefined && (p.numbers ?? []).length === 0 && p.daily_event === undefined && (p.fields ?? []).length === 0;
+    if (!quiet && !/^\d+$/.test(String(p.project ?? ''))) throw new Error(`product ${p.name}: project must be a PostHog project number`);
     const numbers = (p.numbers ?? []).map((n) => {
       if (!/^[a-z][a-z0-9_]*$/.test(n?.key ?? '') || !GROUPS.includes(n.group) || !EVENT.test(n.event ?? '') || !['events', 'installs'].includes(n.of)) throw new Error(`product ${p.name}: a number needs a key, a group (${GROUPS.join(', ')}), an event and of events or installs`);
       return { key: n.key, group: n.group, event: n.event, of: n.of };
@@ -37,7 +39,7 @@ export function loadProductsConfig(raw) {
     const fields = p.fields ?? [];
     if (!Array.isArray(fields) || fields.some((f) => !/^[a-z][a-z0-9_]*$/.test(f ?? ''))) throw new Error(`product ${p.name}: fields must be a list of property names`);
     if (!EVENT.test(p.daily_event ?? DAILY_EVENT)) throw new Error(`product ${p.name}: daily_event is not an event name`);
-    return { name: p.name, project: String(p.project), numbers, fields, daily_event: p.daily_event ?? DAILY_EVENT };
+    return { name: p.name, project: quiet ? null : String(p.project), numbers, fields, daily_event: quiet ? null : (p.daily_event ?? DAILY_EVENT) };
   });
   return { host, products };
 }
@@ -172,9 +174,10 @@ export async function read({ cwd = process.cwd(), outDir, out = console, fetch: 
   fs.mkdirSync(path.resolve(outDir, 'products'), { recursive: true });
   for (const product of config.products) {
     try {
-      const row = await ask(product, config, env.POSTHOG_READ_KEY, fetchFn);
+      const row = product.project ? await ask(product, config, env.POSTHOG_READ_KEY, fetchFn) : undefined;
       let diag;
       try {
+        if (!product.project) throw new Error('it sends no telemetry');
         diag = diagOf(product, await ask(product, config, env.POSTHOG_READ_KEY, fetchFn, diagQueryFor(product)));
       } catch (e) {
         out.log(`no daily event for ${product.name}: ${e.message}`);
