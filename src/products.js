@@ -14,6 +14,9 @@ const EVENT = /^[\w$.-]+$/;
 const GROUPS = ['usage', 'adoption', 'impact'];
 const DEFAULT_HOST = 'https://us.posthog.com';
 const HOURS = 3600 * 1000;
+const DAILY_EVENT = 'daily';
+// Properties every event may carry beyond a product's listed fields.
+const BASE_FIELDS = ['product', 'is_test', 'diag_schema'];
 
 // Returns { host, products: [{ name, project, numbers: [{ key, group, event, of }] }] } or throws an Error that says what is wrong.
 // `of` is "events" (how many were sent) or "installs" (how many installs sent one). The names the config lists are the only products read.
@@ -31,7 +34,10 @@ export function loadProductsConfig(raw) {
       return { key: n.key, group: n.group, event: n.event, of: n.of };
     });
     if (new Set(numbers.map((n) => n.key)).size !== numbers.length) throw new Error(`product ${p.name}: number keys must be unique`);
-    return { name: p.name, project: String(p.project), numbers };
+    const fields = p.fields ?? [];
+    if (!Array.isArray(fields) || fields.some((f) => !/^[a-z][a-z0-9_]*$/.test(f ?? ''))) throw new Error(`product ${p.name}: fields must be a list of property names`);
+    if (!EVENT.test(p.daily_event ?? DAILY_EVENT)) throw new Error(`product ${p.name}: daily_event is not an event name`);
+    return { name: p.name, project: String(p.project), numbers, fields, daily_event: p.daily_event ?? DAILY_EVENT };
   });
   return { host, products };
 }
@@ -46,14 +52,32 @@ export function queryFor(product) {
   ].join(' ');
 }
 
+// The query for the newest daily event of a product: its properties, as the fault check reads them.
+export function diagQueryFor(product) {
+  return `select properties from events where properties.product = '${product.name}' and event = '${product.daily_event ?? DAILY_EVENT}' and (properties.is_test is null or properties.is_test != true) order by timestamp desc limit 1`;
+}
+
+// `row` is the result row of diagQueryFor. Returns { schema, extra }: the diag_schema (0 when absent) and how many fields are outside the product's list.
+// Only counts leave this function: no field name or value reaches a file. Returns undefined when there is no daily event.
+export function diagOf(product, row) {
+  let props = row?.[0];
+  if (typeof props === 'string') {
+    try { props = JSON.parse(props); } catch { return undefined; }
+  }
+  if (!props || typeof props !== 'object') return undefined;
+  const allowed = new Set([...BASE_FIELDS, ...(product.fields ?? [])]);
+  const schema = Number(props.diag_schema);
+  return { schema: Number.isInteger(schema) && schema > 0 ? schema : 0, extra: Object.keys(props).filter((k) => !k.startsWith('$') && !allowed.has(k)).length };
+}
+
 // `row` is the one result row of queryFor. No events at all gives the "no data yet" file, never zeros.
-export function buildFile(product, row, generated) {
+export function buildFile(product, row, generated, diag) {
   const [installs, active, events, ...rest] = (row ?? []).map(Number);
   const base = { version: PRODUCTS_VERSION, product: product.name, generated };
   if (!(events > 0)) return { ...base, status: NO_DATA };
   const groups = Object.fromEntries(GROUPS.map((g) => [g, {}]));
   product.numbers.forEach((n, i) => { groups[n.group][n.key] = rest[i]; });
-  return { ...base, status: 'ok', window_days: 30, installs_sending: installs, active_installs: active, ...groups };
+  return { ...base, status: 'ok', window_days: 30, installs_sending: installs, active_installs: active, ...groups, ...(diag ? { diag_schema: diag.schema, diag_extra_fields: diag.extra } : {}) };
 }
 
 const isCount = (v) => Number.isInteger(v) && v >= 0;
@@ -69,7 +93,8 @@ export function checkPublic(file, product) {
   if (!NAME.test(file.product ?? '')) faults.push('product');
   if (!isIso(file.generated)) faults.push('generated');
   if (file.status === 'ok') {
-    for (const k of ['window_days', 'installs_sending', 'active_installs', ...GROUPS]) allowed.add(k);
+    for (const k of ['window_days', 'installs_sending', 'active_installs', 'diag_schema', 'diag_extra_fields', ...GROUPS]) allowed.add(k);
+    for (const k of ['diag_schema', 'diag_extra_fields']) if (k in file && !isCount(file[k])) faults.push(k);
     for (const k of ['window_days', 'installs_sending', 'active_installs']) if (!isCount(file[k])) faults.push(k);
     for (const g of GROUPS) {
       if (!file[g] || typeof file[g] !== 'object') faults.push(g);
@@ -94,12 +119,34 @@ export function publishedCount(files, names, now) {
   return { version: PRODUCTS_VERSION, generated: new Date(now).toISOString(), published: Object.values(products).filter((s) => s === 'fresh').length, products };
 }
 
-async function ask(product, config, key, fetchFn) {
+// Coverage: the counts the outcome reads, and for each product the reason it misses a count (null when it counts).
+// A product counts for the later two only with a fresh file that has data. fault-ready: a daily event with diag_schema 1 or more and no field outside the product's list.
+// numbers-complete: the file holds every number the config lists for the product.
+export function coverage(files, products, now) {
+  const state = publishedCount(files, products.map((p) => p.name), now).products;
+  const out = {};
+  for (const p of products) {
+    const f = files[p.name];
+    const miss = state[p.name] === 'fresh' ? null : state[p.name];
+    let fault = miss;
+    if (!fault) {
+      if (f.diag_schema === undefined) fault = 'no daily event read';
+      else if (f.diag_schema < 1) fault = 'diag_schema below 1';
+      else if (f.diag_extra_fields > 0) fault = 'field outside the listed fields';
+    }
+    const gone = miss ? null : p.numbers.find((n) => f[n.group]?.[n.key] === undefined);
+    out[p.name] = { published: miss, fault_ready: fault, numbers_complete: miss ?? (gone ? `missing number ${gone.key}` : null) };
+  }
+  const count = (k) => Object.values(out).filter((r) => r[k] === null).length;
+  return { version: PRODUCTS_VERSION, at: new Date(now).toISOString(), products_published: count('published'), products_fault_ready: count('fault_ready'), products_numbers_complete: count('numbers_complete'), products: out };
+}
+
+async function ask(product, config, key, fetchFn, query = queryFor(product)) {
   const res = await fetchFn(`${config.host}/api/projects/${product.project}/query/`, {
     method: 'POST',
     headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
     // A forced refresh: the default answer can be an hour old and empty.
-    body: JSON.stringify({ query: { kind: 'HogQLQuery', query: queryFor(product) }, refresh: 'force_blocking' }),
+    body: JSON.stringify({ query: { kind: 'HogQLQuery', query }, refresh: 'force_blocking' }),
     signal: AbortSignal.timeout(60000),
   });
   if (!res.ok) throw new Error(`answered ${res.status}`);
@@ -125,7 +172,14 @@ export async function read({ cwd = process.cwd(), outDir, out = console, fetch: 
   fs.mkdirSync(path.resolve(outDir, 'products'), { recursive: true });
   for (const product of config.products) {
     try {
-      const file = buildFile(product, await ask(product, config, env.POSTHOG_READ_KEY, fetchFn), generated);
+      const row = await ask(product, config, env.POSTHOG_READ_KEY, fetchFn);
+      let diag;
+      try {
+        diag = diagOf(product, await ask(product, config, env.POSTHOG_READ_KEY, fetchFn, diagQueryFor(product)));
+      } catch (e) {
+        out.log(`no daily event for ${product.name}: ${e.message}`);
+      }
+      const file = buildFile(product, row, generated, diag);
       const faults = checkPublic(file, product);
       if (faults.length > 0) throw new Error(`refused: ${faults.join(', ')}`);
       fs.writeFileSync(path.resolve(outDir, 'products', `${product.name}.json`), `${JSON.stringify(file, null, 2)}\n`);
@@ -138,7 +192,7 @@ export async function read({ cwd = process.cwd(), outDir, out = console, fetch: 
   return written === 0 ? EXIT.NOTHING : EXIT.OK;
 }
 
-// The hourly check: reads the product files in `dir/products`, writes `dir/products/published.json`. Always exit 0.
+// The hourly check: reads the product files in `dir/products`, writes `dir/products/published.json` and `dir/posthog-coverage.json`. Always exit 0.
 export function check({ cwd = process.cwd(), dir, out = console, now = Date.now() } = {}) {
   const config = loadProductsConfig(JSON.parse(fs.readFileSync(path.resolve(cwd, 'products.config.json'), 'utf8')));
   const files = {};
@@ -152,6 +206,7 @@ export function check({ cwd = process.cwd(), dir, out = console, now = Date.now(
   const result = publishedCount(files, config.products.map((p) => p.name), now);
   fs.mkdirSync(path.resolve(dir, 'products'), { recursive: true });
   fs.writeFileSync(path.resolve(dir, 'products', 'published.json'), `${JSON.stringify(result, null, 2)}\n`);
+  fs.writeFileSync(path.resolve(dir, 'posthog-coverage.json'), `${JSON.stringify(coverage(files, config.products, now), null, 2)}\n`);
   out.log(`products published: ${result.published} of ${config.products.length}`);
   return EXIT.OK;
 }

@@ -49,7 +49,7 @@ jobs:
           REPO: ${{ github.repository }}
         working-directory: store
         run: |
-          git add products
+          git add products posthog-coverage.json
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git -c user.name=footfall -c user.email=footfall@users.noreply.github.com commit --quiet -m "Product numbers $(date -u +%Y-%m-%dT%H:%MZ)"
           git push --quiet "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" HEAD:refs/heads/footfall

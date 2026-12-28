@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { NO_DATA, buildFile, check, checkPublic, loadProductsConfig, publishedCount, queryFor, read } from '../src/products.js';
+import { NO_DATA, buildFile, check, coverage, diagOf, checkPublic, loadProductsConfig, publishedCount, queryFor, read } from '../src/products.js';
 
 const product = { name: 'acme-tool', project: '12', numbers: [
   { key: 'runs', group: 'usage', event: 'run_done', of: 'events' },
@@ -134,4 +134,41 @@ test('the config refuses a bad name, a duplicate, a bad project, a bad event and
 test('the committed config is valid and lists only products with a project', () => {
   const config = loadProductsConfig(JSON.parse(fs.readFileSync(new URL('../products.config.json', import.meta.url), 'utf8')));
   assert.ok(config.products.length >= 1);
+});
+
+test('the coverage file counts published, fault-ready and numbers-complete, and a missing file, a stale file and an extra field each lower the right count', () => {
+  const dir = tmp();
+  const names = ['ok-tool', 'gone-tool', 'old-tool', 'extra-tool'];
+  const p = (name) => ({ ...product, name, fields: ['team'] });
+  fs.writeFileSync(path.join(dir, 'products.config.json'), JSON.stringify({ products: names.map(p) }));
+  fs.mkdirSync(path.join(dir, 'products'));
+  const put = (name, f) => fs.writeFileSync(path.join(dir, 'products', `${name}.json`), JSON.stringify(f));
+  const good = { schema: 1, extra: 0 };
+  put('ok-tool', buildFile(p('ok-tool'), ROW, hoursAgo(1), good));
+  put('old-tool', buildFile(p('old-tool'), ROW, hoursAgo(40), good));
+  put('extra-tool', buildFile(p('extra-tool'), ROW, hoursAgo(1), { schema: 2, extra: 1 }));
+  check({ cwd: dir, dir, now: NOW, out: quiet });
+  const c = JSON.parse(fs.readFileSync(path.join(dir, 'posthog-coverage.json'), 'utf8'));
+  assert.equal(c.at, new Date(NOW).toISOString());
+  assert.deepEqual([c.products_published, c.products_fault_ready, c.products_numbers_complete], [2, 1, 2]);
+  assert.equal(c.products['ok-tool'].published, null);
+  assert.equal(c.products['gone-tool'].published, 'missing');
+  assert.equal(c.products['old-tool'].published, 'stale');
+  assert.equal(c.products['extra-tool'].fault_ready, 'field outside the listed fields');
+  assert.equal(c.products['extra-tool'].numbers_complete, null);
+  // Without a diag_schema of 1 or more, or with a number left out, the product misses that count only.
+  const files = { 'ok-tool': buildFile(p('ok-tool'), ROW, hoursAgo(1), { schema: 0, extra: 0 }) };
+  assert.equal(coverage(files, [p('ok-tool')], NOW).products['ok-tool'].fault_ready, 'diag_schema below 1');
+  delete files['ok-tool'].usage.runs;
+  const r = coverage(files, [p('ok-tool')], NOW);
+  assert.equal(r.products['ok-tool'].numbers_complete, 'missing number runs');
+  assert.equal(r.products_published, 1);
+});
+
+test('only counts leave the daily event check: extra fields are counted, never named', () => {
+  const row = [JSON.stringify({ product: 'acme-tool', diag_schema: 3, team: 'a', $ip: 'x', city: 'Springfield', is_test: false })];
+  assert.deepEqual(diagOf({ ...product, fields: ['team'] }, row), { schema: 3, extra: 1 });
+  assert.equal(diagOf(product, [null]), undefined);
+  assert.equal(diagOf(product, ['not json']), undefined);
+  assert.throws(() => loadProductsConfig({ products: [{ ...product, fields: ['Bad Name'] }] }));
 });
