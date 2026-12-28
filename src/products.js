@@ -53,7 +53,7 @@ export function queryFor(product) {
 }
 
 // The query for the newest daily event of a product: its properties, as the fault check reads them.
-export function diagQueryFor(product) {
+function diagQueryFor(product) {
   return `select properties from events where properties.product = '${product.name}' and event = '${product.daily_event ?? DAILY_EVENT}' and (properties.is_test is null or properties.is_test != true) order by timestamp desc limit 1`;
 }
 
