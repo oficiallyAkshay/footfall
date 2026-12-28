@@ -1,10 +1,10 @@
 {
   "version": "1.0",
-  "generated": "2026-12-28T03:31:18.218Z",
-  "published": 0,
+  "generated": "2026-12-28T03:37:11.008Z",
+  "published": 3,
   "products": {
-    "mission-status": "missing",
-    "trash-panda": "missing",
-    "swarmjanitor": "missing"
+    "mission-status": "fresh",
+    "trash-panda": "fresh",
+    "swarmjanitor": "fresh"
   }
 }

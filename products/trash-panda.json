@@ -1,0 +1,16 @@
+{
+  "version": "1.0",
+  "product": "trash-panda",
+  "generated": "2026-12-28T03:37:08.929Z",
+  "status": "ok",
+  "window_days": 30,
+  "installs_sending": 2,
+  "active_installs": 2,
+  "usage": {
+    "runs_finished": 2983
+  },
+  "adoption": {
+    "installs_with_report": 2
+  },
+  "impact": {}
+}
