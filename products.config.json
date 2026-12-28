@@ -1,0 +1,16 @@
+{
+  "host": "https://us.posthog.com",
+  "products": [
+    { "name": "mission-status", "project": "673207", "numbers": [
+      { "key": "progress_asks", "group": "usage", "event": "progress_ask", "of": "events" },
+      { "key": "renders", "group": "usage", "event": "render", "of": "events" },
+      { "key": "installs_with_tracked_pr", "group": "adoption", "event": "pr_tracked", "of": "installs" },
+      { "key": "real_work_sessions", "group": "impact", "event": "session_real_work", "of": "events" } ] },
+    { "name": "trash-panda", "project": "673207", "numbers": [
+      { "key": "runs_finished", "group": "usage", "event": "run_finished", "of": "events" },
+      { "key": "installs_with_report", "group": "adoption", "event": "daily_report", "of": "installs" } ] },
+    { "name": "swarmjanitor", "project": "673207", "numbers": [
+      { "key": "hourly_usage", "group": "usage", "event": "usage_hourly", "of": "events" },
+      { "key": "installs_started", "group": "adoption", "event": "engine_started", "of": "installs" } ] }
+  ]
+}
