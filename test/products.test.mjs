@@ -183,3 +183,47 @@ test('a product whose daily event cannot be read is still written and the log na
   assert.ok(lines.some((l) => l.startsWith('no daily event for acme-tool: answered 500')));
   assert.equal(fs.existsSync(path.join(dir, 'products', 'acme-tool.json')), true);
 });
+
+const FIVE = ['outcome-factory', 'ensemble', 'swarmjanitor', 'poolshark', 'spillproof'];
+const shipped = () => JSON.parse(fs.readFileSync(new URL('../products.config.json', import.meta.url), 'utf8'));
+
+test('the shipped config lists exactly the five products, each with a daily event and fields, and a product with no telemetry says so', () => {
+  const cfg = loadProductsConfig(shipped());
+  assert.deepEqual(cfg.products.map((p) => p.name), FIVE);
+  for (const p of cfg.products) {
+    if (p.name === 'spillproof') { assert.equal(p.project, null); assert.equal(p.daily_event, null); assert.deepEqual(p.fields, []); continue; }
+    assert.match(p.daily_event, /^[a-z_]+$/, p.name);
+    assert.notEqual(p.daily_event, 'daily', p.name);
+    assert.ok(p.fields.length > 0, p.name);
+    assert.match(p.project, /^\d+$/);
+  }
+});
+
+// What the shipped config must hold: the five names in order, and for each product that sends telemetry a daily event and fields.
+const problems = (raw) => {
+  const out = [];
+  const names = raw.products.map((p) => p.name);
+  if (names.join() !== FIVE.join()) out.push('products are not the five');
+  for (const p of raw.products) if (p.project && (!p.daily_event || !(p.fields ?? []).length)) out.push(`${p.name}: no daily_event or fields`);
+  return out;
+};
+
+test('the check on the shipped config fails on a sixth product, a missing product or a product with no daily_event or fields', () => {
+  const bad = (edit) => { const c = shipped(); edit(c); return problems(c); };
+  assert.deepEqual(problems(shipped()), []);
+  assert.notEqual(bad((c) => c.products.push({ name: 'extra-tool', project: '1', numbers: [], daily_event: 'x', fields: ['a'] })).length, 0);
+  assert.notEqual(bad((c) => c.products.pop()).length, 0);
+  assert.notEqual(bad((c) => { c.products[0] = { ...c.products[0], name: 'mission-status' }; }).length, 0);
+  assert.notEqual(bad((c) => { delete c.products[1].daily_event; }).length, 0);
+  assert.notEqual(bad((c) => { c.products[2].fields = []; }).length, 0);
+});
+
+test('a product with no PostHog project is written as "no data yet" without a query', async () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'products.config.json'), JSON.stringify({ products: [{ name: 'quiet-tool', numbers: [] }] }));
+  let asked = 0;
+  const fetch = async () => { asked++; return { ok: true, json: async () => ({ results: [] }) }; };
+  assert.equal(await read({ cwd: dir, outDir: dir, fetch, now: NOW, env: { POSTHOG_READ_KEY: 'k' }, out: quiet }), 0);
+  assert.equal(asked, 0);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'products', 'quiet-tool.json'), 'utf8')).status, NO_DATA);
+});

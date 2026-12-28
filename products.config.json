@@ -1,16 +1,180 @@
 {
   "host": "https://us.posthog.com",
   "products": [
-    { "name": "mission-status", "project": "673207", "numbers": [
-      { "key": "progress_asks", "group": "usage", "event": "progress_ask", "of": "events" },
-      { "key": "renders", "group": "usage", "event": "render", "of": "events" },
-      { "key": "installs_with_tracked_pr", "group": "adoption", "event": "pr_tracked", "of": "installs" },
-      { "key": "real_work_sessions", "group": "impact", "event": "session_real_work", "of": "events" } ] },
-    { "name": "trash-panda", "project": "673207", "numbers": [
-      { "key": "runs_finished", "group": "usage", "event": "run_finished", "of": "events" },
-      { "key": "installs_with_report", "group": "adoption", "event": "daily_report", "of": "installs" } ] },
-    { "name": "swarmjanitor", "project": "673207", "numbers": [
-      { "key": "hourly_usage", "group": "usage", "event": "usage_hourly", "of": "events" },
-      { "key": "installs_started", "group": "adoption", "event": "engine_started", "of": "installs" } ] }
+    {
+      "name": "outcome-factory",
+      "project": "673207",
+      "daily_event": "daily_usage",
+      "fields": [
+        "schema",
+        "engine_up",
+        "paused",
+        "questions_open",
+        "install_age_days",
+        "tickets",
+        "runs_24h",
+        "pull_requests",
+        "failures_24h",
+        "timings_24h",
+        "slots",
+        "outcomes",
+        "delivery",
+        "setup",
+        "totals",
+        "app_version",
+        "os_version"
+      ],
+      "numbers": [
+        {
+          "key": "daily_reports",
+          "group": "usage",
+          "event": "daily_usage",
+          "of": "events"
+        },
+        {
+          "key": "installs_reporting",
+          "group": "adoption",
+          "event": "daily_usage",
+          "of": "installs"
+        }
+      ]
+    },
+    {
+      "name": "ensemble",
+      "project": "673207",
+      "daily_event": "daily_summary",
+      "fields": [
+        "app_version",
+        "macos_version",
+        "schema_version",
+        "launches",
+        "active_minutes",
+        "camera_width",
+        "camera_height",
+        "camera_fps",
+        "focus_moves",
+        "gesture_pinch_attempted",
+        "gesture_pinch_succeeded",
+        "gesture_thumbs_up_attempted",
+        "gesture_thumbs_up_succeeded",
+        "gesture_scroll_attempted",
+        "gesture_scroll_succeeded",
+        "gesture_peace_attempted",
+        "gesture_peace_succeeded",
+        "gesture_scissors_attempted",
+        "gesture_scissors_succeeded",
+        "sends_refused_not_in_front",
+        "sends_refused_nothing_dictated",
+        "sends_refused_typed_or_clicked",
+        "sends_refused_empty_draft",
+        "sends_refused_claude_not_ready",
+        "sends_refused_other_microphone",
+        "sends_refused_busy",
+        "sends_refused_no_face",
+        "sends_refused_camera_covered",
+        "sends_refused_screen_locked",
+        "sends_refused_stop_unconfirmed",
+        "sends_refused_turned_off",
+        "sends_refused_other",
+        "safety_stops_dead_man",
+        "safety_stops_standing_check",
+        "safety_stops_multiple_faces",
+        "safety_stops_no_face",
+        "safety_stops_camera_covered",
+        "safety_stops_other_microphone",
+        "safety_stops_typing_or_click",
+        "safety_stops_input_device_changed",
+        "safety_stops_sleep_or_lock",
+        "safety_stops_claude_quit",
+        "new_install",
+        "sends_by_thumbs_up",
+        "sends_by_headphone",
+        "sends_by_return_key",
+        "hands_free_minutes",
+        "narrated_minutes",
+        "sessions_used",
+        "chk"
+      ],
+      "numbers": [
+        {
+          "key": "daily_reports",
+          "group": "usage",
+          "event": "daily_summary",
+          "of": "events"
+        },
+        {
+          "key": "installs_reporting",
+          "group": "adoption",
+          "event": "daily_summary",
+          "of": "installs"
+        }
+      ]
+    },
+    {
+      "name": "swarmjanitor",
+      "project": "673207",
+      "daily_event": "usage_daily",
+      "fields": [
+        "version",
+        "schema_version",
+        "new_install",
+        "days",
+        "runs",
+        "hot_spells_ended",
+        "agents_run",
+        "fleet_size_max"
+      ],
+      "numbers": [
+        {
+          "key": "daily_reports",
+          "group": "usage",
+          "event": "usage_daily",
+          "of": "events"
+        },
+        {
+          "key": "installs_reporting",
+          "group": "adoption",
+          "event": "usage_daily",
+          "of": "installs"
+        },
+        {
+          "key": "engine_starts",
+          "group": "usage",
+          "event": "engine_started",
+          "of": "events"
+        }
+      ]
+    },
+    {
+      "name": "poolshark",
+      "project": "673207",
+      "daily_event": "daily_report",
+      "fields": [
+        "version",
+        "schema_version",
+        "os",
+        "credit_used_usd",
+        "pools",
+        "keys"
+      ],
+      "numbers": [
+        {
+          "key": "daily_reports",
+          "group": "usage",
+          "event": "daily_report",
+          "of": "events"
+        },
+        {
+          "key": "installs_reporting",
+          "group": "adoption",
+          "event": "daily_report",
+          "of": "installs"
+        }
+      ]
+    },
+    {
+      "name": "spillproof",
+      "numbers": []
+    }
   ]
 }
