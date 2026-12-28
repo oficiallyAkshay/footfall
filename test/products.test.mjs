@@ -320,3 +320,20 @@ test('the shipped config reads outcome-factory done outcomes and open tickets fr
   assert.equal(of('outcomes_done').field, 'outcomes.done');
   assert.deepEqual(of('tickets_open').fields, ['new', 'ready', 'running', 'waiting'].map((s) => `tickets.by_stage.${s}`));
 });
+
+test('unique_users counts the installs that ever sent any event of the product, filtered as installs_sending is', () => {
+  const sending = loadProductsConfig(shipped()).products.filter((p) => p.project);
+  assert.equal(sending.length, 4);
+  for (const p of sending) {
+    const [columns, where] = queryFor(p).split(' from events where ');
+    const at = p.numbers.filter((n) => n.of === 'events' || n.of === 'installs').findIndex((n) => n.key === 'unique_users');
+    assert.equal(columns.replace(/^select /, '').split(/, (?=count)/)[3 + at], 'countDistinct(distinct_id)', p.name);
+    assert.ok(!where.includes('undefined'), p.name);
+  }
+});
+
+test('only a count of installs may leave out its event', () => {
+  const one = (of) => ({ products: [{ ...product, numbers: [{ key: 'n', group: 'usage', of }] }] });
+  assert.match(queryFor(loadProductsConfig(one('installs')).products[0]), /countDistinctIf\(distinct_id, timestamp > now\(\) - interval 30 day\)(, [^,]*)* from/);
+  assert.throws(() => loadProductsConfig(one('events')), /event/);
+});

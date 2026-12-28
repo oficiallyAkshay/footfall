@@ -35,7 +35,7 @@ How a field is totalled: **sum** adds the amounts of each day; **max** takes the
 |---|---|---|---|
 | all four that send | `usage.daily_reports` | the daily event | events |
 | all four that send | `adoption.installs_reporting` | the daily event | installs, 30 days |
-| all four that send | `adoption.unique_users` | the daily event | installs, all time |
+| all four that send | `adoption.unique_users` | any event of the product | installs, all time |
 | outcome-factory | `impact.tickets_done` | `daily_usage` `totals.tickets.done` | max |
 | outcome-factory | `impact.outcomes_done` | `daily_usage` `outcomes.done` | max |
 | outcome-factory | `usage.pull_requests` | `daily_usage` `pull_requests.opened` | max |

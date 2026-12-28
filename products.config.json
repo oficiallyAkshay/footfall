@@ -94,7 +94,6 @@
         {
           "key": "unique_users",
           "group": "adoption",
-          "event": "daily_usage",
           "of": "installs",
           "all_time": true
         }
@@ -194,7 +193,6 @@
         {
           "key": "unique_users",
           "group": "adoption",
-          "event": "daily_summary",
           "of": "installs",
           "all_time": true
         }
@@ -251,7 +249,6 @@
         {
           "key": "unique_users",
           "group": "adoption",
-          "event": "usage_daily",
           "of": "installs",
           "all_time": true
         }
@@ -306,7 +303,6 @@
         {
           "key": "unique_users",
           "group": "adoption",
-          "event": "daily_report",
           "of": "installs",
           "all_time": true
         }
