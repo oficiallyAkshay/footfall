@@ -1,0 +1,26 @@
+{
+  "version": "1.0",
+  "product": "outcome-factory",
+  "generated": "2026-12-28T07:05:56.122Z",
+  "status": "ok",
+  "window_days": 30,
+  "installs_sending": 3,
+  "active_installs": 2,
+  "usage": {
+    "daily_reports": 99,
+    "tickets_open": 1063,
+    "outcomes_open": 223,
+    "runs_total": 38473,
+    "runs_failed": 80
+  },
+  "adoption": {
+    "installs_reporting": 3,
+    "unique_users": 3
+  },
+  "impact": {
+    "tickets_done": 6392,
+    "outcomes_done": 244
+  },
+  "diag_schema": 0,
+  "diag_extra_fields": 0
+}

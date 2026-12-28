@@ -1,34 +1,34 @@
 {
   "version": "1.0",
-  "at": "2026-12-28T06:45:25.534Z",
-  "products_published": 1,
+  "at": "2026-12-28T07:06:07.094Z",
+  "products_published": 3,
   "products_fault_ready": 0,
   "products_numbers_complete": 0,
   "products": {
     "outcome-factory": {
-      "published": "missing",
-      "fault_ready": "missing",
-      "numbers_complete": "missing"
+      "published": null,
+      "fault_ready": "diag_schema below 1",
+      "numbers_complete": "missing number pull_requests"
     },
     "ensemble": {
-      "published": "missing",
-      "fault_ready": "missing",
-      "numbers_complete": "missing"
+      "published": null,
+      "fault_ready": "diag_schema below 1",
+      "numbers_complete": "missing number messages_sent"
     },
     "swarmjanitor": {
       "published": null,
       "fault_ready": "no daily event read",
-      "numbers_complete": "missing number daily_reports"
+      "numbers_complete": "missing number runs"
     },
     "poolshark": {
-      "published": "missing",
-      "fault_ready": "missing",
-      "numbers_complete": "missing"
+      "published": "no data yet",
+      "fault_ready": "no data yet",
+      "numbers_complete": "no data yet"
     },
     "spillproof": {
-      "published": "missing",
-      "fault_ready": "missing",
-      "numbers_complete": "missing"
+      "published": "no data yet",
+      "fault_ready": "no data yet",
+      "numbers_complete": "no data yet"
     }
   }
 }

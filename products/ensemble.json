@@ -1,0 +1,20 @@
+{
+  "version": "1.0",
+  "product": "ensemble",
+  "generated": "2026-12-28T07:05:56.122Z",
+  "status": "ok",
+  "window_days": 30,
+  "installs_sending": 0,
+  "active_installs": 0,
+  "usage": {
+    "daily_reports": 0,
+    "active_minutes": 4603
+  },
+  "adoption": {
+    "installs_reporting": 0,
+    "unique_users": 3
+  },
+  "impact": {},
+  "diag_schema": 0,
+  "diag_extra_fields": 0
+}
