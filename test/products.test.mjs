@@ -172,3 +172,14 @@ test('only counts leave the daily event check: extra fields are counted, never n
   assert.equal(diagOf(product, ['not json']), undefined);
   assert.throws(() => loadProductsConfig({ products: [{ ...product, fields: ['Bad Name'] }] }));
 });
+
+test('a product whose daily event cannot be read is still written and the log names it', async () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'products.config.json'), JSON.stringify({ products: [product] }));
+  const lines = [];
+  let n = 0;
+  const fetch = async () => (n++ === 0 ? { ok: true, json: async () => ({ results: [ROW] }) } : { ok: false, status: 500 });
+  assert.equal(await read({ cwd: dir, outDir: dir, fetch, now: NOW, env: { POSTHOG_READ_KEY: 'k' }, out: { log: (l) => lines.push(l), error() {} } }), 0);
+  assert.ok(lines.some((l) => l.startsWith('no daily event for acme-tool: answered 500')));
+  assert.equal(fs.existsSync(path.join(dir, 'products', 'acme-tool.json')), true);
+});
