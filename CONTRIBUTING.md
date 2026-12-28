@@ -11,7 +11,7 @@ npm run lint
 node --test path/to/the.test.js
 ```
 
-CI runs the full suite on every pull request. A change runs lint and the test file it adds or edits, and does not run `npm test`.
+CI runs the full suite on every pull request. A change runs lint and the test file it adds or edits, and does not run the full suite on your machine.
 
 ## Make a change
 
