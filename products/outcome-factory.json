@@ -1,26 +1,26 @@
 {
   "version": "1.0",
   "product": "outcome-factory",
-  "generated": "2026-12-28T07:13:46.798Z",
+  "generated": "2026-12-29T04:53:40.024Z",
   "status": "ok",
   "window_days": 30,
   "installs_sending": 3,
   "active_installs": 2,
   "usage": {
-    "daily_reports": 99,
-    "tickets_open": 1063,
-    "outcomes_open": 223,
-    "runs_total": 38473,
-    "runs_failed": 80
+    "daily_reports": 107,
+    "tickets_open": 925,
+    "outcomes_open": 220,
+    "runs_total": 41339,
+    "runs_failed": 87
   },
   "adoption": {
     "installs_reporting": 3,
     "unique_users": 3
   },
   "impact": {
-    "tickets_done": 6392,
-    "outcomes_done": 244
+    "tickets_done": 6857,
+    "outcomes_done": 311
   },
-  "diag_schema": 0,
+  "diag_schema": 1,
   "diag_extra_fields": 0
 }

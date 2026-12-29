@@ -1,13 +1,13 @@
 {
   "version": "1.0",
-  "at": "2026-12-29T04:36:36.564Z",
+  "at": "2026-12-29T04:53:50.365Z",
   "products_published": 3,
-  "products_fault_ready": 0,
+  "products_fault_ready": 1,
   "products_numbers_complete": 0,
   "products": {
     "outcome-factory": {
       "published": null,
-      "fault_ready": "diag_schema below 1",
+      "fault_ready": null,
       "numbers_complete": "missing number pull_requests"
     },
     "ensemble": {
