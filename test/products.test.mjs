@@ -415,3 +415,26 @@ test('the daily event is asked for only within the last 36 hours', async () => {
   await read({ cwd: dir, outDir: dir, out: quiet, fetch: fetchFn, env: { POSTHOG_READ_KEY: 'k' } });
   assert.ok(bodies.some((b) => b.includes(`order by timestamp desc limit 1`) && b.includes('interval 36 hour')));
 });
+
+test('an hourly read and check make no change to any file when only a generated time moved', async () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'products.config.json'), JSON.stringify({ products: [product] }));
+  const fetch = async () => ({ ok: true, json: async () => ({ results: [ROW] }) });
+  const env = { POSTHOG_READ_KEY: 'k' };
+  const files = ['products/acme-tool.json', 'products/published.json', 'posthog-coverage.json'];
+  const text = () => files.map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
+  const hour = 3600 * 1000;
+  await read({ cwd: dir, outDir: dir, fetch, now: NOW, env, out: quiet });
+  check({ cwd: dir, dir, now: NOW, out: quiet });
+  const before = text();
+  await read({ cwd: dir, outDir: dir, fetch, now: NOW + hour, env, out: quiet });
+  check({ cwd: dir, dir, now: NOW + hour, out: quiet });
+  assert.deepEqual(text(), before);
+  // A changed number is written with its new time.
+  const more = async () => ({ ok: true, json: async () => ({ results: [[7, 4, 121, 91, 3, 11]] }) });
+  await read({ cwd: dir, outDir: dir, fetch: more, now: NOW + 2 * hour, env, out: quiet });
+  assert.equal(JSON.parse(text()[0]).usage.runs, 91);
+  // An unchanged file is renewed after a day, so it never reads as stale.
+  await read({ cwd: dir, outDir: dir, fetch: more, now: NOW + 27 * hour, env, out: quiet });
+  assert.equal(JSON.parse(text()[0]).generated, new Date(NOW + 27 * hour).toISOString());
+});
