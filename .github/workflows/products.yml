@@ -1,4 +1,4 @@
-# Product numbers. Every hour it reads PostHog with the read-only key POSTHOG_READ_KEY and writes products/<product>.json
+# Product numbers. Once a day it reads PostHog with the read-only key POSTHOG_READ_KEY and writes products/<product>.json
 # on the footfall branch: totals only. It then counts the product files that have data and are under 36 hours old, and writes
 # products/published.json, so a file that stops refreshing lowers the count. The count is saved even when the read fails.
 # Logic and tests: src/products.js. The key is a repository secret with the query:read scope, read by the read step only.
@@ -8,7 +8,7 @@ name: products
 
 on:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "23 4 * * *"
   workflow_dispatch:
 
 permissions:

@@ -379,9 +379,9 @@ test('the shipped config reads the new report events', () => {
   assert.deepEqual(diagOf(sp, [{ product: 'spillproof', runs: 1, system: 'x', version: '1', diag_schema: 1 }]), { schema: 1, extra: 0 });
 });
 
-test('the workflow reads PostHog on every scheduled run, once an hour, and saves the count even after a failed read', () => {
+test('the workflow reads PostHog on every scheduled run, once a day, and saves the count even after a failed read', () => {
   const yml = fs.readFileSync(new URL('../.github/workflows/products.yml', import.meta.url), 'utf8');
-  assert.deepEqual([...yml.matchAll(/cron: "([^"]+)"/g)].map((m) => m[1]), ['23 * * * *']);
+  assert.deepEqual([...yml.matchAll(/cron: "([^"]+)"/g)].map((m) => m[1]), ['23 4 * * *']);
   assert.doesNotMatch(yml, /github\.event\.schedule/);
   assert.match(yml, /name: Save to the footfall branch\n {8}if: \$\{\{ !cancelled\(\) \}\}/);
 });
