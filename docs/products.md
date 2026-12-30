@@ -1,6 +1,6 @@
 # Product files
 
-`scripts/products.mjs` writes `products/<name>.json` on the `footfall` branch once a day (`src/products.js`, `products.config.json`). The product websites read these files.
+`scripts/products.mjs` writes `products/<name>.json` on the `footfall` branch every hour (`src/products.js`, `products.config.json`). The product websites read these files.
 
 ## Shape
 
@@ -20,22 +20,26 @@
 ```
 
 - With no events the file holds `version`, `product`, `generated` and `"status": "no data yet"` only.
-- `installs_sending` is the installs of the last `window_days` days, `active_installs` those of the last 7 days.
-- A daily event read also adds `diag_schema` and `diag_extra_fields`.
-- Every number is a whole count of zero or more. A number that no event holds yet is left out, never written as 0.
-- `daily_reports`, `engine_starts` and `installs_reporting` count the last 30 days. Every other number is over all time, as far back as the events are kept, except `tickets_open`, `outcomes_open`, `pools` and `keys`: the newest value of each install seen in the last 30 days, added up.
+- `installs_sending` is the installs of the last `window_days` days, `active_installs` those of the last 7 days. A product whose events carry no install id (spillproof) has neither.
+- A read of the newest report event also adds `diag_schema` and `diag_extra_fields`.
+- Every number is a whole count of zero or more. A total that no event holds yet is left out, never written as 0. A count of events or installs can be 0.
+- `daily_reports`, `engine_starts` and `installs_reporting` count the last 30 days. `daily_reports` counts report events, which ensemble and swarmjanitor send hourly, so it is not a count of days. Every other number is over all time, as far back as the events are kept, except `tickets_open`, `outcomes_open`, `pools` and `keys`: the newest value of each install seen in the last 30 days, added up. spillproof's `open_leaks` and `repos_protected` are covered below.
 - No sum is held back for resting on few installs: product files have no small-group limit. The thresholds in `src/contract/output.md` apply to the other files.
 - A new install id (sharing turned off and on again) counts as a new install, so a running total can then be added twice.
 
 ## Keys of each product
 
-How a field is totalled: **sum** adds the amounts of each day; **max** takes the highest running total of each install; **latest** takes the newest value of each install. The installs are then added up. Where **latest** names several fields, they are added from that one event: a missing field counts as nothing, and with none of them there is no value.
+How a field is totalled: **sum** adds the amounts of each report; **max** takes the highest running total of each install; **latest** takes the newest value of each install. The installs are then added up. Where **latest** names several fields, they are added from that one event: a missing field counts as nothing, and with none of them there is no value.
+
+The report event (`daily_event` in the config) is `daily_usage` for outcome-factory, `daily_summary` for ensemble, `usage_hourly` for swarmjanitor, `daily_report` for poolshark and `daily` for spillproof.
+
+Every spillproof event has a new random id, so installs are never counted by id (`"no_install_id": true`). `installs` counts `installed` events. `open_leaks` and `repos_protected` add up the values in the `daily` events of the last full day, taking each install to send at most one a day; an install that sent none that day is not in them.
 
 | Product | Key | From the event field | How |
 |---|---|---|---|
-| all four that send | `usage.daily_reports` | the daily event | events |
-| all four that send | `adoption.installs_reporting` | the daily event | installs, 30 days |
-| all four that send | `adoption.unique_users` | any event of the product | installs, all time |
+| all but spillproof | `usage.daily_reports` | the report event | events |
+| all but spillproof | `adoption.installs_reporting` | the report event | installs, 30 days |
+| all but spillproof | `adoption.unique_users` | any event of the product | installs, all time |
 | outcome-factory | `impact.tickets_done` | `daily_usage` `totals.tickets.done` | max |
 | outcome-factory | `impact.outcomes_done` | `daily_usage` `outcomes.done` | max |
 | outcome-factory | `usage.pull_requests` | `daily_usage` `pull_requests.opened` | max |
@@ -46,23 +50,29 @@ How a field is totalled: **sum** adds the amounts of each day; **max** takes the
 | ensemble | `usage.messages_sent` | `daily_summary` `sends_by_thumbs_up` | sum |
 | ensemble | `usage.minutes_talked` | `daily_summary` `narrated_minutes` | sum |
 | ensemble | `usage.active_minutes` | `daily_summary` `active_minutes` | sum |
-| swarmjanitor | `usage.runs` | `usage_daily` `runs` | sum |
-| swarmjanitor | `impact.hot_spells_ended` | `usage_daily` `hot_spells_ended` | sum |
+| swarmjanitor | `usage.runs` | `usage_hourly` `runs` | sum |
+| swarmjanitor | `impact.hot_spells_ended` | `usage_hourly` `hot_spells_ended` | sum |
 | swarmjanitor | `usage.engine_starts` | `engine_started` | events |
 | poolshark | `impact.credit_used_usd` | `daily_report` `credit_used_usd`, rounded down to whole dollars. The field is the spend since the oldest of the last three monthly grants, so the highest value is less than the all-time spend | max |
 | poolshark | `usage.pools` | `daily_report` `pools` | latest |
 | poolshark | `usage.keys` | `daily_report` `keys` | latest |
+| spillproof | `adoption.installs` | `installed` | events, all time |
+| spillproof | `usage.runs` | `daily` `runs` | sum |
+| spillproof | `impact.finds` | `daily` `finds` | sum |
+| spillproof | `impact.fixed` | `daily` `fixed` | sum |
+| spillproof | `impact.open_leaks` | `daily` `open_leaks` | latest, the last full day |
+| spillproof | `adoption.repos_protected` | `daily` `repos_protected` | latest, the last full day |
 
 The events of outcome-factory and ensemble carry no `product` property, so `"untagged": true` in the config reads them by their event names.
 
-## Numbers a website shows that no product sends
+## Numbers a website reads that no file holds
 
-The website reads these keys, and no file holds them until a product sends the number.
+The website reads these keys, and no file holds them under that name.
 
 | Website | Number |
 |---|---|
-| ensemble | `usage.sessions`: sessions used over all time. `sessions_used` counts the sessions of one day, so adding days counts a session again. |
+| ensemble | `usage.sessions`: sessions used over all time. `sessions_used` counts the sessions of one report, so adding reports can count a session again. |
 | swarmjanitor | `impact.gb_saved`: disk space freed. |
 | swarmjanitor | `impact.agents_run`: agents run. The field `agents_run` counts acts done on leftover items, not agents. |
 | swarmjanitor | `impact.fleet_size_supported`: the biggest fleet of agents. `fleet_size_max` counts processes, not agents. |
-| spillproof | `impact.found`, `impact.fixed`, `impact.open`, `usage.checks`, `adoption.repos`, `installs_sending`: spillproof sends nothing, so its file says "no data yet". |
+| spillproof | `impact.found`, `impact.open`, `usage.checks`, `adoption.repos`, `installs_sending`: the file gives these counts as `impact.finds`, `impact.open_leaks`, `usage.runs`, `adoption.repos_protected` and `adoption.installs`. |

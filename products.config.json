@@ -202,28 +202,49 @@
     {
       "name": "swarmjanitor",
       "project": "673207",
-      "daily_event": "usage_daily",
+      "daily_event": "usage_hourly",
       "fields": [
         "version",
         "schema_version",
-        "new_install",
-        "days",
+        "minutes",
+        "fast_runs",
+        "fast_ms_max",
+        "slow_runs",
+        "slow_ms_max",
+        "slow_ms_total",
+        "slow_paused",
+        "candidates",
+        "checked",
+        "goes",
+        "hot_changes",
+        "cool_changes",
+        "fseventsd_restarts",
+        "fseventsd_restart_fails",
+        "spotlight_checks",
+        "spotlight_adds",
+        "spotlight_add_fails",
+        "errors",
+        "rss_mb_peak",
+        "acts_known",
+        "acts_unknown",
         "runs",
         "hot_spells_ended",
         "agents_run",
-        "fleet_size_max"
+        "fleet_size_max",
+        "new_install",
+        "diag_schema"
       ],
       "numbers": [
         {
           "key": "daily_reports",
           "group": "usage",
-          "event": "usage_daily",
+          "event": "usage_hourly",
           "of": "events"
         },
         {
           "key": "installs_reporting",
           "group": "adoption",
-          "event": "usage_daily",
+          "event": "usage_hourly",
           "of": "installs"
         },
         {
@@ -235,14 +256,14 @@
         {
           "key": "runs",
           "group": "usage",
-          "event": "usage_daily",
+          "event": "usage_hourly",
           "of": "sum",
           "field": "runs"
         },
         {
           "key": "hot_spells_ended",
           "group": "impact",
-          "event": "usage_daily",
+          "event": "usage_hourly",
           "of": "sum",
           "field": "hot_spells_ended"
         },
@@ -310,7 +331,63 @@
     },
     {
       "name": "spillproof",
-      "numbers": []
+      "project": "673207",
+      "daily_event": "daily",
+      "no_install_id": true,
+      "fields": [
+        "runs",
+        "finds",
+        "fixed",
+        "open_leaks",
+        "repos_protected",
+        "diag_schema",
+        "version",
+        "system"
+      ],
+      "numbers": [
+        {
+          "key": "installs",
+          "group": "adoption",
+          "event": "installed",
+          "of": "events",
+          "all_time": true
+        },
+        {
+          "key": "runs",
+          "group": "usage",
+          "event": "daily",
+          "of": "sum",
+          "field": "runs"
+        },
+        {
+          "key": "finds",
+          "group": "impact",
+          "event": "daily",
+          "of": "sum",
+          "field": "finds"
+        },
+        {
+          "key": "fixed",
+          "group": "impact",
+          "event": "daily",
+          "of": "sum",
+          "field": "fixed"
+        },
+        {
+          "key": "open_leaks",
+          "group": "impact",
+          "event": "daily",
+          "of": "latest",
+          "field": "open_leaks"
+        },
+        {
+          "key": "repos_protected",
+          "group": "adoption",
+          "event": "daily",
+          "of": "latest",
+          "field": "repos_protected"
+        }
+      ]
     }
   ]
 }
