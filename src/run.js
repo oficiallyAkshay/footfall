@@ -45,7 +45,7 @@ async function collect(args, seen) {
     throw new AdapterError('BAD_OBSERVATION', `a ${status} result may not carry the code ${String(code)}`);
   }
   const facts = typeof adapter.facts === 'function' ? adapter.facts(ctx.config) : adapter.facts ?? {};
-  return { status, code, exempt: adapter.exempt === true, facts, observations: checkObservations(result?.observations, declared, seen, args.today) };
+  return { status, code, exempt: Array.isArray(adapter.exempt) ? adapter.exempt : [], facts, observations: checkObservations(result?.observations, declared, seen, args.today) };
 }
 
 // Runs one source. Every failure becomes a status; nothing here throws.
@@ -64,7 +64,7 @@ async function runSource(args, seen) {
 const EMPTY_STATE = { flips: {}, pending: {} };
 
 // firstRun: no earlier run left evidence (see isFirstRun); a count at or over its threshold then flips at once. A count fed by
-// the Clonometer ledger (`exempt`) also flips at once: the ledger only grows. Otherwise the two-run rule applies.
+// the Clonometer all-time total (a metric the adapter lists in `exempt`) also flips at once: it only grows. Otherwise the two-run rule applies.
 function toEntries(observed, cfg, facts, state, firstRun, today) {
   const { flips, pending: pendings } = state ?? EMPTY_STATE;
   const entries = [];
@@ -74,7 +74,7 @@ function toEntries(observed, cfg, facts, state, firstRun, today) {
     const m = cfg.metrics[o.metric] ?? {};
     const f0 = facts[o.metric] ?? {};
     const showAt = m.show_at ?? f0.show_at ?? DEFAULT_SHOW_AT;
-    const twoRun = firstRun || exempt ? undefined : { pending: typeof pendings[o.metric] === 'string' ? pendings[o.metric] : undefined };
+    const twoRun = firstRun || exempt.includes(o.metric) ? undefined : { pending: typeof pendings[o.metric] === 'string' ? pendings[o.metric] : undefined };
     const f = evaluateFlip(o, showAt, flips[o.metric], today, twoRun);
     if (f.flipped_at) nextFlips[o.metric] = f.flipped_at;
     if (f.pending) nextPending[o.metric] = f.pending;

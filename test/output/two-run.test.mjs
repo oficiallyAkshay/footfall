@@ -94,12 +94,19 @@ suite('the two-run rule', { concurrency: true }, () => {
     assert.doesNotMatch(files, /73/);
   });
 
-  test('a ledger-fed count flips on the first run at or over its threshold, even with a State', async () => {
+  test('only the all-time clones total flips at once; the 7 day and unique counts follow the two-run rule', async () => {
     const store = await seeded();
     const ledger = fixture('clonometer-clones.json');
     const fetch = createFetch((u) => (u.hostname === 'raw.githubusercontent.com' ? { body: ledger } : undefined));
-    const config = { version: '1.0', repository: 'o/r', sources: [{ id: 'clono', adapter: 'clonometer' }], metrics: { 'clonometer.clones_7d': { show_at: 300 } } };
+    const metrics = { 'clonometer.clones_7d': { show_at: 300 }, 'clonometer.clones_total': { show_at: 300 }, 'clonometer.unique_cloners': { show_at: 200 } };
+    const config = { version: '1.0', repository: 'o/r', sources: [{ id: 'clono', adapter: 'clonometer' }], metrics };
+    const shown = () => JSON.parse(store.read('footfall', NUMBERS)).metrics;
     await run({ config, writer: store.writer, fetch, today: '2026-11-02', env: {} });
-    assert.equal(JSON.parse(store.read('footfall', NUMBERS)).metrics['clonometer.clones_7d'].display, '334');
+    assert.equal(shown()['clonometer.clones_total'].display, '2853');
+    assert.equal(shown()['clonometer.clones_7d'].display, '< 300', 'pending: not flipped on the first run');
+    assert.equal(shown()['clonometer.unique_cloners'].display, '< 200');
+    await run({ config, writer: store.writer, fetch, today: '2026-11-03', env: {} });
+    assert.equal(shown()['clonometer.clones_7d'].display, '334');
+    assert.equal(shown()['clonometer.unique_cloners'].display, '226');
   });
 });
