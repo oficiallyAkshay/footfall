@@ -96,7 +96,7 @@ test('a read sends the key, the project, a forced refresh and a query that leave
   assert.equal(queryFor(product), body.query.query);
 });
 
-test('a read keeps going when one product fails, and exits 1 when none can be read, 2 without a key or a config', async () => {
+test('a read keeps going when one product fails and then exits 4, exits 1 when none can be read, 2 without a key or a config', async () => {
   const dir = tmp();
   const two = { products: [product, { ...product, name: 'other-tool' }] };
   fs.writeFileSync(path.join(dir, 'products.config.json'), JSON.stringify(two));
@@ -104,7 +104,8 @@ test('a read keeps going when one product fails, and exits 1 when none can be re
   const out = { log: (l) => lines.push(l), error: (l) => lines.push(l) };
   let n = 0;
   const half = async () => (n++ === 0 ? { ok: false, status: 500 } : { ok: true, json: async () => ({ results: [ROW] }) });
-  assert.equal(await read({ cwd: dir, outDir: dir, fetch: half, now: NOW, env: { POSTHOG_READ_KEY: 'k' }, out }), 0);
+  assert.equal(await read({ cwd: dir, outDir: dir, fetch: half, now: NOW, env: { POSTHOG_READ_KEY: 'k' }, out }), 4);
+  assert.equal(fs.existsSync(path.join(dir, 'products', 'other-tool.json')), true);
   assert.ok(lines.some((l) => l.startsWith('skipped acme-tool: answered 500')));
   assert.ok(lines.includes('::warning::products skipped: acme-tool'));
   assert.equal(fs.existsSync(path.join(dir, 'products', 'acme-tool.json')), false);
