@@ -346,6 +346,8 @@ Promise.race([
   new Promise(function(ok,no){setTimeout(function(){no(new Error('timeout'))},8000)})
 ]).then(function(file){
   var t=file.totals;
+  // The same check as parseTotals in src/totals.js: a total with no text label or rule is not a totals file.
+  if(!t||typeof file.generated!=='string'||Object.keys(t).some(function(k){var x=t[k];return !x||typeof x.label!=='string'||typeof x.rule!=='string'||('value' in x&&typeof x.display!=='string')}))throw new Error('not a totals file');
   // No total has a value: no run has read a repository yet, so no figure shows.
   var collecting=!Object.keys(t).some(function(k){return 'value' in t[k]});
   var shown=function(x){return collecting?'collecting':x.display};
@@ -356,6 +358,7 @@ Promise.race([
   all('.totals').forEach(function(el){el.hidden=collecting});
   all('[data-total]').forEach(function(el){
     var x=t[el.getAttribute('data-total')],dd=el.querySelector('dd');
+    if(!x)return;
     var words=x.label.split(' '),last=words.pop();
     el.querySelector('dt>span').textContent=words.join(' ');el.querySelector('.end>span').textContent=last;el.querySelector('dd.rule').textContent=x.rule;
     dd.textContent=shown(x); // the floor class comes from the page the deploy filled (fillPage)
