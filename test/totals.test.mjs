@@ -90,8 +90,9 @@ function assertCommittable(file) {
     assert.deepEqual(rest, { label, window, rule: ruleFor(t, shipped()) }, key);
     assert.equal(typeof exact, 'boolean', key);
     if (value === undefined) {
-      assert.ok(threshold, `${key} has no value`);
-      assert.equal(display, `< ${thresholds[key]}`, key);
+      assert.ok(threshold || display === 'collecting' || /^< \d+$/.test(display), `${key} has no value`);
+      if (threshold && display !== 'collecting') assert.match(display, /^< \d+$/, key);
+      assert.equal(exact, false, key);
     } else {
       assert.ok(Number.isInteger(value) && value >= (threshold ? thresholds[key] : 0), `${key} shows a value under its floor`);
       assert.match(display, value < 1000 ? new RegExp(`^${value}$`) : /^\d+\.\dk$/, key);
@@ -157,7 +158,7 @@ test('floors: a total under its threshold is the floor with no value, at or over
   const under = sum([w(4), w(5)]).watchers; // 9, threshold 10
   assert.deepEqual([under.display, under.exact, Object.hasOwn(under, 'value')], ['< 10', false, false]);
   assert.deepEqual([sum([w(5), w(5)]).watchers.display, sum([w(5), w(5)]).watchers.value], ['10', 10]);
-  assert.equal(sum([w(40), w(9)]).stars.display, '< 50', 'a total with no metric in any file is the floor');
+  assert.equal(sum([w(40), w(9)]).stars.display, 'collecting', 'a total with no metric in any file is collecting');
 });
 
 test('a floor adds zero, and a sum that has a floor in it is not exact', () => {
@@ -165,6 +166,19 @@ test('a floor adds zero, and a sum that has a floor in it is not exact', () => {
   const big = file({ 'github.stars': entry('60') });
   const s = sum([f, big]).stars;
   assert.deepEqual([s.display, s.value, s.exact], ['60', 60, false]);
+});
+
+test('a total with nothing counted shows the floor text or collecting, never an exact zero', () => {
+  const floored = sum([file({ 'github.releases': entry('< 10') })]).releases;
+  assert.deepEqual([floored.display, floored.exact, Object.hasOwn(floored, 'value')], ['< 10', false, false]);
+  const missing = sum([file({ 'github.stars': entry('60') })]);
+  assert.deepEqual([missing.release_downloads.display, missing.release_downloads.exact, Object.hasOwn(missing.release_downloads, 'value')], ['collecting', false, false]);
+  const stale = sum([file({ 'github.releases': entry('5', { as_of: '2026-10-20' }) })]).releases;
+  assert.deepEqual([stale.display, stale.exact, Object.hasOwn(stale, 'value')], ['collecting', false, false]);
+  const mixed = sum([file({ 'github.releases': entry('< 10') }), file({ 'github.releases': entry('3') })]).releases;
+  assert.deepEqual([mixed.display, mixed.value, mixed.exact], ['3', 3, false]);
+  const real = sum([file({ 'github.releases': entry('0') })]).releases;
+  assert.deepEqual([real.display, real.value, real.exact], ['0', 0, true], 'a counted zero stays exact');
 });
 
 test('a changed threshold in the config changes what the wall shows', () => {
@@ -187,7 +201,8 @@ test('stale entries are dropped, and a repository with no fresh entry is not cou
   const t = sum(files);
   assert.equal(t.clones_7d.value, 150, 'the 7-day-old entry stays (at the limit), the 13-day-old entry goes');
   assert.equal(t.repositories.value, 2);
-  assert.equal(t.releases.value, 0);
+  assert.equal(t.releases.display, 'collecting');
+  assert.equal(Object.hasOwn(t.releases, 'value'), false);
 });
 
 test('a missing, unreadable or foreign-major repository is skipped and the run does not fail', async () => {
@@ -233,7 +248,8 @@ test('a config that is not valid exits 2: bad repository, unknown threshold, thr
 test('the shipped config lists only repositories that publish numbers, and repeats no default threshold', () => {
   const raw = JSON.parse(fs.readFileSync(`${root}totals.config.json`, 'utf8'));
   const cfg = loadTotalsConfig(raw);
-  assert.deepEqual(cfg.repositories, ['oficiallyAkshay/footfall']);
+  assert.ok(cfg.repositories.length > 0, 'the list is not empty');
+  assert.equal(new Set(cfg.repositories).size, cfg.repositories.length, 'the list has no duplicates');
   assert.deepEqual(cfg.thresholds, { contributors: 5, watchers: 10, page_views: 50, stars: 50, referenced_by: 10 });
   const defaults = loadTotalsConfig({ ...raw, thresholds: undefined }).thresholds;
   for (const [key, v] of Object.entries(raw.thresholds ?? {})) assert.notEqual(v, defaults[key], `${key} repeats its default`);

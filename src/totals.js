@@ -1,6 +1,6 @@
 // The totals script: adds the numbers files of the listed public repositories into site/totals.json (Option A of the totals decision).
 // Reads each numbers file from the public store branch over https; sends nothing anywhere. Only a listed repository counts.
-// A floor adds zero. A total under its threshold is written as the floor only, with no value. Tests run it with a stub fetch.
+// A floor adds zero. A total with no counted input shows the floor text of its inputs, or collecting, with no value. A total under its threshold is written as the floor only, with no value. Tests run it with a stub fetch.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,6 +10,7 @@ import { parseNumbers } from './output/build.js';
 import { escape } from './widget/render.js';
 
 const TOTALS_VERSION = '1.0';
+const COLLECTING = 'collecting';
 const HOST = 'https://raw.githubusercontent.com';
 
 // One row per total: its metric in the numbers file, its label, window and rule. `threshold` is the config key (a floor total).
@@ -59,17 +60,29 @@ export function sumTotals(files, config, today) {
   for (const t of TOTALS) {
     let sum = 0;
     let exact = true;
+    let counted = 0; // inputs that gave a real number
+    const floors = []; // floor texts of floored inputs
     if (!t.metric) {
       sum = files.filter((f) => TOTALS.some((x) => x.metric && fresh(f, x.metric, today))).length;
+      counted = files.length;
     } else {
       for (const f of files) {
         const e = fresh(f, t.metric, today);
         if (!e) continue;
         if (/^\d+$/.test(e.display)) {
           sum += Number(e.display);
+          counted += 1;
           if (e.bound === 'lower') exact = false;
-        } else exact = false; // a floor adds zero
+        } else {
+          floors.push(e.display); // a floor adds zero
+          exact = false;
+        }
       }
+    }
+    if (counted === 0 && t.metric) {
+      // Nothing was counted: the floor text of the inputs, or collecting when no input had the metric. Never exact, never a value.
+      totals[t.key] = { label: t.label, window: t.window, rule: ruleFor(t, config), display: floors[0] ?? COLLECTING, exact: false };
+      continue;
     }
     const floor = t.threshold ? config.thresholds[t.key] : 0;
     const shown = sum >= floor; // a total with no threshold has floor 0 and always shows
@@ -93,7 +106,7 @@ export function fillPage(html, file) {
     const words = x.label.split(' ');
     const last = words.pop();
     const svg = /<svg.*<\/svg>/.exec(rest)[0];
-    const fl = collecting || isFloor(x.display);
+    const fl = collecting || isFloor(x.display) || x.display === COLLECTING;
     return `<div class="t" data-total="${key}"><dt><span>${escape(words.join(' '))}</span> <span class="end"><span>${escape(last)}</span> ${svg}</span></dt><dd${fl ? ' class="fl"' : ''}>${escape(collecting ? 'collecting' : x.display)}</dd><dd class="rule">${escape(x.rule)}</dd></div>`;
   });
   if (!collecting) out = out.replace(/(<p class="note basis") hidden>(.*?<span class="asof">)<\/span>/, `$1>$2${escape(file.generated)}</span>`);
