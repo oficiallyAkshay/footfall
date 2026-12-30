@@ -87,7 +87,7 @@ test('the credit text reads at 4.5:1 or more on white for page text #1c1915, #44
   const resolve = (value) => {
     const v = /^var\((--k-[a-z]+)\)$/.exec(value);
     if (v) return resolve(new RegExp(`${v[1]}:([^;]*(?:\\([^)]*\\))?[^;]*);`).exec(root)[1]);
-    return value;
+    return value.replace(/^var\(--footfall-ink,currentColor\)$/, 'currentColor');
   };
   const color = resolve(/(?:^|;)color:([^;]*)/.exec(pow)[1]);
   for (const page of ['#1c1915', '#444444', '#595959']) {
@@ -95,4 +95,14 @@ test('the credit text reads at 4.5:1 or more on white for page text #1c1915, #44
     const text = color === 'currentColor' ? hex(page) : mix(hex(page), white, Number(m[1]) / 100);
     assert.ok(ratio(text, white) >= 4.5, `${page}: ${ratio(text, white).toFixed(2)}:1 (${color})`);
   }
+});
+
+test('the footer reads the four footfall colour properties the strip reads, with the page colour as fallback', () => {
+  const css = /<style>(.*?)<\/style>/s.exec(footer(FULL, TODAY, {}))[1];
+  assert.match(css, /--k-ink:var\(--footfall-ink,currentColor\)/);
+  assert.match(css, /--k-line:var\(--footfall-line,/);
+  assert.match(css, /--k-panel:var\(--footfall-surface,transparent\)/);
+  assert.match(css, /--k-accent:var\(--footfall-accent,currentColor\)/);
+  assert.match(css, /--k-mute:color-mix\(in srgb,var\(--k-ink\) 62%/);
+  assert.match(css, /\.k-star em svg\{[^}]*color:var\(--k-accent\)/);
 });

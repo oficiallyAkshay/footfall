@@ -3,7 +3,7 @@
 // Each field shows its metric's display while it is fresh (the bar's rule), a floor only when the file gives one; a missing or stale field is left out.
 // When the file cannot be read, the numbers give way to one line, "Numbers: could not load", and the star button shows no count.
 // When every field the file gives is stale, they give way to "Numbers not updated since <generated>." the same way.
-// Colours and type come from the page through --k-ink, --k-mute, --k-line, --k-panel and --k-font. Everything it prints is escaped.
+// Colours come from the strip's four properties (--footfall-ink, --footfall-line, --footfall-surface, --footfall-accent), each with the page's own colour as fallback; type comes from --k-font. Everything it prints is escaped.
 
 import { isNumbersEntry, isNumbersFile, isShown } from '../core/contract.js';
 import { escape, staleLine } from './render.js';
@@ -18,7 +18,7 @@ const WORDMARK = '<svg class="k-wm" viewBox="0 -1661 7536 1703" role="img" aria-
 
 // The footer part of the approved family.css, scoped to .footfall-footer and printed with the markup, so a page loads no stylesheet.
 const CSS = [
-  '.footfall-footer{--k-ink:currentColor;--k-mute:color-mix(in srgb,currentColor 62%,transparent);--k-line:color-mix(in srgb,currentColor 16%,transparent);--k-panel:transparent;--k-font:inherit;',
+  '.footfall-footer{--k-ink:var(--footfall-ink,currentColor);--k-mute:color-mix(in srgb,var(--k-ink) 62%,transparent);--k-line:var(--footfall-line,color-mix(in srgb,currentColor 16%,transparent));--k-panel:var(--footfall-surface,transparent);--k-accent:var(--footfall-accent,currentColor);--k-font:inherit;',
   'display:flex;align-items:center;gap:40px;padding:18px 0;color:var(--k-ink);font:400 13px/1.45 var(--k-font);-webkit-font-smoothing:antialiased}',
   '.footfall-footer *{box-sizing:border-box}',
   '.footfall-footer a{color:inherit;text-decoration:none}',
@@ -37,7 +37,7 @@ const CSS = [
   '.footfall-footer .k-star>svg{align-self:center;margin-left:11px}',
   '.footfall-footer .k-star span{display:flex;align-items:center;padding:0 10px 0 7px}',
   '.footfall-footer .k-star em{display:flex;align-items:center;gap:4px;padding:0 10px;border-left:1px solid var(--k-line);font-style:normal;font-weight:400;color:var(--k-mute);font-variant-numeric:tabular-nums}',
-  '.footfall-footer .k-star em svg{width:11px;height:11px}',
+  '.footfall-footer .k-star em svg{width:11px;height:11px;color:var(--k-accent)}',
   '.footfall-footer .k-pow{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--k-ink);white-space:nowrap}',
   '.footfall-footer .k-pow svg.k-wm{width:auto;height:8px}',
   '@media (max-width:760px){.footfall-footer{flex-direction:column;align-items:flex-start;gap:16px}.footfall-footer .k-nums{gap:28px}.footfall-footer .k-end{align-items:flex-start}}',
