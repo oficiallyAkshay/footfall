@@ -2,6 +2,7 @@
 // Reads each numbers file from the public store branch over https; sends nothing anywhere. Only a listed repository counts.
 // A floor adds zero, so a total with a floored input is a lower bound: its display ends in "+" and it carries bound "lower". A total with no counted input shows the floor text of its inputs, or a bare cell, with no value. A total under its threshold is written as the floor only, with no value. Tests run it with a stub fetch.
 
+import { readConfigFile } from './core/config-file.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { FACTS } from './adapters/index.js';
@@ -153,7 +154,7 @@ async function collectTotals(config, today, http, out) {
 export async function main({ cwd = process.cwd(), out = console, fetch: fetchFn = fetch, today = todayText(), env = {} } = {}) {
   let config;
   try {
-    config = loadTotalsConfig(JSON.parse(fs.readFileSync(path.resolve(cwd, 'totals.config.json'), 'utf8')));
+    config = loadTotalsConfig(readConfigFile(cwd, 'totals.config.json'));
   } catch (e) {
     out.error(`::error::totals config: ${e.message}`);
     return EXIT.INVALID;

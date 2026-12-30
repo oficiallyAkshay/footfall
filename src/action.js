@@ -3,9 +3,10 @@
 // repair (forget:<metric> or reset-state: runs once instead of the sources, exits 0 on success).
 // Exit code: 0 ok, 1 nothing collected, 2 invalid input or state, 3 store failure, 4 published with hard failures.
 
+import { readConfigFile } from './core/config-file.js';
 import fs from 'node:fs';
 import path from 'node:path';
-import { isMain } from '../scripts/is-main.mjs';
+import { pathToFileURL } from 'node:url';
 import { ADAPTERS } from './adapters/index.js';
 import { EXIT } from './core/contract.js';
 import { createFileReader } from './core/files.js';
@@ -120,7 +121,7 @@ export async function main(env = process.env, cwd = process.cwd(), out = console
   let raw;
   let config;
   try {
-    raw = JSON.parse(fs.readFileSync(path.resolve(cwd, input('CONFIG') || 'footfall.config.json'), 'utf8'));
+    raw = readConfigFile(cwd, input('CONFIG') || 'footfall.config.json');
     config = loadConfig(raw, { branch, shapes: SHAPES, adapters: ADAPTERS }); // the resolved store branch is checked against Clonometer's branch here
   } catch (e) {
     out.error(e.name === 'AdapterError' ? `::error::${e.code}: ${e.message}` : '::error::CONFIG_INVALID: the config file cannot be read');
@@ -154,4 +155,5 @@ export async function main(env = process.env, cwd = process.cwd(), out = console
   return result.exit;
 }
 
-if (isMain(import.meta.url)) process.exitCode = await main();
+// True when this file was started directly, also through a linked path.
+if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) process.exitCode = await main();
