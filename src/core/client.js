@@ -2,6 +2,7 @@
 // same host, and attaches a secret only to the host that secret is bound to.
 
 import { AdapterError } from './contract.js';
+import { retryOnce } from './retry.js';
 
 const MAX_REDIRECTS = 5;
 const MAX_RETRY_WAIT_MS = 60000;
@@ -54,17 +55,16 @@ export function createClient({ hosts, secrets = {}, fetch, log, timeoutMs = 1500
   const post = (url, opts) => send('POST', url, { ...opts, noRedirect: true });
 
   // GET and parse JSON; every failure is an AdapterError with a code from the error table.
-  // A rate limit with a retry-after header waits that long (capped) and asks once more.
+  // A 429, or a 403 that says its limit is spent or names a wait, with a retry-after header waits that long (capped) and asks once more.
+  const limited = (res) => res.status === 429 || (res.status === 403 && (res.headers.get('x-ratelimit-remaining') === '0' || res.headers.get('retry-after') !== null));
+  const waitFor = ({ value: res }) => {
+    if (!res || !limited(res) || res.headers.get('retry-after') === null) return null;
+    const seconds = Number(res.headers.get('retry-after'));
+    return Number.isFinite(seconds) && seconds >= 0 ? Math.min(seconds * 1000, MAX_RETRY_WAIT_MS) : null;
+  };
   async function getJson(url, opts = {}) {
-    let res = await get(url, opts);
-    if (res.status === 429 || (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0')) {
-      const seconds = Number(res.headers.get('retry-after'));
-      if (Number.isFinite(seconds) && seconds >= 0 && res.headers.get('retry-after') !== null) {
-        await sleep(Math.min(seconds * 1000, MAX_RETRY_WAIT_MS));
-        res = await get(url, opts);
-      }
-    }
-    if (res.status === 429 || (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0')) throw new AdapterError('RATE_LIMITED', `rate limited by ${new URL(url).hostname}`);
+    const res = await retryOnce(() => get(url, opts), { sleep, delayFor: waitFor });
+    if (limited(res)) throw new AdapterError('RATE_LIMITED', `rate limited by ${new URL(url).hostname}`);
     if (res.status === 401 || res.status === 403) throw new AdapterError(opts.secret ? 'SECRET_REJECTED' : 'BAD_RESPONSE', `status ${res.status} from ${new URL(url).hostname}`);
     if (res.status === 404) throw new AdapterError('NOT_FOUND', `not found at ${new URL(url).hostname}`);
     if (res.status !== 200) throw new AdapterError('BAD_RESPONSE', `status ${res.status} from ${new URL(url).hostname}`);
