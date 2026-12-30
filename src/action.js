@@ -10,7 +10,7 @@ import { ADAPTERS } from './adapters/index.js';
 import { EXIT } from './core/contract.js';
 import { createFileReader } from './core/files.js';
 import { loadConfig } from './core/loader.js';
-import { SHAPES, arrange, listed } from './presets/index.js';
+import { SHAPES, arrange, detect, listed } from './presets/index.js';
 import { createWriter } from './output/index.js';
 import { run as runCore } from './run.js';
 
@@ -87,19 +87,12 @@ export async function detectShape(root, override) {
   if (override) return is(override, 'set in the config');
   const has = (rel) => fs.existsSync(path.join(root, rel));
   const first = (names) => names.find(has);
-  const action = first(['action.yml', 'action.yaml']);
-  if (action) return is('github-action', action);
-  const marker = first(['cookiecutter.json', 'copier.yml', 'copier.yaml']);
-  if (marker) return is('template', marker);
   // A private manifest counts only when it declares a command: a private one without is tooling or a website.
   const manifest = published ?? found.find((m) => m.cli);
-  if (manifest) return is(manifest.cli ? 'cli' : 'library', manifest.file);
   const skill = has('SKILL.md') || dirEntries(path.join(root, 'skills')).some((d) => has(path.join('skills', d, 'SKILL.md')));
   const prompts = dirEntries(path.join(root, 'prompts')).length > 0;
-  if (skill && prompts) return is('custom', 'both a skill file and a prompts folder');
-  if (skill) return is('skill', 'a skill file');
-  if (prompts) return is('prompt-pack', 'a prompts folder');
-  return is('custom', 'no file names a shape');
+  const { shape, reason } = detect({ first, manifest, skill, prompts });
+  return is(shape, reason);
 }
 
 // The ecosyste.ms source a published package adds to a library or command-line tool, unless the config has its own.
