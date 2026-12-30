@@ -33,7 +33,7 @@ How a field is totalled: **sum** adds the amounts of each report; **max** takes 
 
 The report event (`daily_event` in the config) is `daily_usage` for outcome-factory, `daily_summary` for ensemble, `usage_hourly` for swarmjanitor, `daily_report` for poolshark and `daily` for spillproof.
 
-Every spillproof event has a new random id, so installs are never counted by id (`"no_install_id": true`). `installs` counts `installed` events. `open_leaks` and `repos_protected` add up the values in the `daily` events of the last full day, taking each install to send at most one a day; an install that sent none that day is not in them.
+Every spillproof event has a new random id, so installs are never counted by id (`"no_install_id": true`). `installs` counts `installed` events. `open_leaks` and `repos_protected` add up the values in the `daily` events of the newest day that holds the event, taking each install to send at most one a day; an install that sent none that day is not in them. The newest day may be a partial day (today so far), so the number can rise during the day as more installs report.
 
 | Product | Key | From the event field | How |
 |---|---|---|---|
@@ -60,8 +60,8 @@ Every spillproof event has a new random id, so installs are never counted by id 
 | spillproof | `usage.runs` | `daily` `runs` | sum |
 | spillproof | `impact.finds` | `daily` `finds` | sum |
 | spillproof | `impact.fixed` | `daily` `fixed` | sum |
-| spillproof | `impact.open_leaks` | `daily` `open_leaks` | latest, the last full day |
-| spillproof | `adoption.repos_protected` | `daily` `repos_protected` | latest, the last full day |
+| spillproof | `impact.open_leaks` | `daily` `open_leaks` | latest, the newest day that holds the event |
+| spillproof | `adoption.repos_protected` | `daily` `repos_protected` | latest, the newest day that holds the event |
 
 The events of outcome-factory and ensemble carry no `product` property, so `"untagged": true` in the config reads them by their event names.
 
