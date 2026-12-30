@@ -251,6 +251,8 @@ export async function read({ cwd = process.cwd(), outDir, out = console, fetch: 
   for (const product of config.products) {
     try {
       const row = product.project ? await ask(product, config, env.POSTHOG_READ_KEY, fetchFn) : undefined;
+      // An aggregate answers with one row even for no events, so no row is an answer that cannot be read: keep the last file.
+      if (product.project && !Array.isArray(row)) throw new Error('the answer has no result row');
       const sums = product.project ? totalsQueryFor(product) : null;
       const totals = sums ? await ask(product, config, env.POSTHOG_READ_KEY, fetchFn, sums) : undefined;
       let diag;
