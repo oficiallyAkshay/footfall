@@ -248,6 +248,8 @@ test('a config that is not valid exits 2: bad repository, unknown threshold, thr
 test('the totals config refuses main and the Clonometer branch as the store branch', () => {
   for (const store_branch of ['main', 'badges']) assert.throws(() => config({ store_branch }), /store_branch must not be/);
   assert.equal(config({ store_branch: 'numbers' }).store_branch, 'numbers');
+  assert.throws(() => config({ store_branch: 'numbers', clonometer_branch: 'numbers' }), /store_branch must not be/);
+  assert.equal(config({ store_branch: 'badges', clonometer_branch: 'other' }).store_branch, 'badges');
 });
 
 test('the shipped config lists only repositories that publish numbers, and repeats no default threshold', () => {

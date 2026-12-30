@@ -22,6 +22,10 @@ export const PLAIN_VIEW = Object.freeze({ hidden: () => false, compare: ([a], [b
 export const STATE_VERSION = '1.0';
 // The store branch a config, the widget and the totals script use when they name none.
 export const DEFAULT_STORE_BRANCH = 'footfall';
+// The ledger branch a config uses when it names none.
+export const DEFAULT_LEDGER_BRANCH = 'badges';
+// Why a store branch is refused: 'main' or 'ledger' (it is the ledger branch), else null. The config check and the totals config share it.
+export const refusedStoreBranch = (store, ledger = DEFAULT_LEDGER_BRANCH) => (store === 'main' ? 'main' : store === ledger ? 'ledger' : null);
 // The numbers file on the store branch: the writer writes it, the widget and the totals script read it.
 export const NUMBERS_FILE = 'footfall.numbers.json';
 // A repository as `owner/name`, in the config and the totals config.
