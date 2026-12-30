@@ -3,7 +3,7 @@
 # products/published.json, so a file that stops refreshing lowers the count. The count is saved even when the read fails.
 # Logic and tests: src/products.js. The key is a repository secret with the query:read scope, read by the read step only.
 # A file whose numbers are the same keeps its old time (until it is a day old), so the branch gets a commit only when a number or status changes.
-# Concurrent runs of this workflow share one group, so two of them never race. Actions are pinned like the others.
+# This workflow and consumer.yml share the one group footfall-consumer, so two writers of the store branch never race. Actions are pinned like the others.
 name: products
 
 on:
@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: footfall-products
+  group: footfall-consumer
   cancel-in-progress: false
 
 jobs:
