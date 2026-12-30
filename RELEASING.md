@@ -22,7 +22,7 @@ Users reference the Action by the full commit of the release, not by the tag nam
 - uses: oficiallyAkshay/footfall@<full commit of the release>
 ```
 
-The release page names that commit.
+The release page names that commit: the first line of its notes is `Commit: ` followed by the 40 hexadecimal characters of the full commit, which the `release` workflow writes above the generated notes.
 
 ## Rules
 
