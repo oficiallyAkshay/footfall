@@ -5,6 +5,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STORE_BRANCH, EXIT, REPO_PATTERN, checkVersion, floorText, isFloor, isNumbersEntry, isWholeNumber, parseNumbers, rawUrl, today as todayText } from './core/contract.js';
+import { createClient } from './core/client.js';
+import { createFileWriter } from './core/files.js';
 import { isFresh } from './core/flip.js';
 import { escape } from './widget/render.js';
 
@@ -123,8 +125,8 @@ export function parseTotals(raw) {
   return ok ? raw : null;
 }
 
-async function readNumbers(repo, branch, fetchFn, today) {
-  const res = await fetchFn(rawUrl(repo, branch), { signal: AbortSignal.timeout(15000) });
+async function readNumbers(repo, branch, http, today) {
+  const res = await http.get(rawUrl(repo, branch));
   if (!res.ok) throw new Error(`answered ${res.status}`);
   const numbers = parseNumbers(await res.text(), today);
   if (!numbers) throw new Error('not a numbers file of this major');
@@ -132,11 +134,11 @@ async function readNumbers(repo, branch, fetchFn, today) {
 }
 
 // Reads every listed repository; one that cannot be read is skipped and named in the log.
-async function collectTotals(config, today, fetchFn, out) {
+async function collectTotals(config, today, http, out) {
   const files = [];
   for (const repo of config.repositories) {
     try {
-      files.push(await readNumbers(repo, config.store_branch, fetchFn, today));
+      files.push(await readNumbers(repo, config.store_branch, http, today));
     } catch (e) {
       out.log(`skipped ${repo}: ${e.message}`);
     }
@@ -154,7 +156,8 @@ export async function main({ cwd = process.cwd(), out = console, fetch: fetchFn 
     out.error(`::error::totals config: ${e.message}`);
     return EXIT.INVALID;
   }
-  const { files, totals } = await collectTotals(config, today, fetchFn, out);
+  const writer = createFileWriter(cwd);
+  const { files, totals } = await collectTotals(config, today, createClient({ hosts: ['raw.githubusercontent.com'], fetch: fetchFn, log: () => {} }), out);
   const page = path.resolve(cwd, 'site/index.html');
   if (files.length === 0) {
     // The committed totals file ships; its numbers still go into the built page.
@@ -168,7 +171,7 @@ export async function main({ cwd = process.cwd(), out = console, fetch: fetchFn 
         out.error('::error::site/totals.json is not a totals file; fix it or run the totals again');
         return EXIT.INVALID;
       }
-      fs.writeFileSync(page, fillPage(fs.readFileSync(page, 'utf8'), file));
+      writer.writeText('site/index.html', fillPage(fs.readFileSync(page, 'utf8'), file));
       out.log('totals: no numbers file could be read (see the skipped lines above); site/index.html keeps the last filled totals of site/totals.json');
     }
     out.error('::error::no listed repository could be read; site/totals.json is unchanged');
@@ -177,9 +180,8 @@ export async function main({ cwd = process.cwd(), out = console, fetch: fetchFn 
     }
     return EXIT.NOTHING;
   }
-  fs.mkdirSync(path.resolve(cwd, 'site'), { recursive: true });
-  fs.writeFileSync(path.resolve(cwd, 'site/totals.json'), `${JSON.stringify(totals, null, 2)}\n`);
-  if (fs.existsSync(page)) fs.writeFileSync(page, fillPage(fs.readFileSync(page, 'utf8'), totals));
+  writer.writeJson('site/totals.json', totals);
+  if (fs.existsSync(page)) writer.writeText('site/index.html', fillPage(fs.readFileSync(page, 'utf8'), totals));
   out.log(`totals: ${files.length} of ${config.repositories.length} repositories read`);
   return EXIT.OK;
 }

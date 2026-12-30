@@ -294,6 +294,6 @@ test('with every fetch failing, the built index.html keeps the filled totals of 
     const cell = new RegExp(`<div class="t" data-total="${t.key}">.*?</div>`).exec(built)[0];
     assert.ok(cell.includes(`>${escape(kept.totals[t.key].display)}</dd>`), `${t.key} keeps its kept value`);
   }
-  assert.equal(out.lines.filter((l) => l.includes('network down')).length, REPOS.length, 'each reason is named');
+  assert.equal(out.lines.filter((l) => l.includes('could not reach raw.githubusercontent.com')).length, REPOS.length, 'each reason is named');
   assert.ok(out.lines.some((l) => /keeps the last filled totals/.test(l)), 'the log says the page keeps its totals');
 });

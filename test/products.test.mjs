@@ -447,3 +447,12 @@ test('a number key with a digit passes the config check and the public file chec
   assert.deepEqual(f.usage, { runs_24h: 90 });
   assert.deepEqual(checkPublic(f, p), []);
 });
+
+test('products and totals keep no copy of the network call or the file write', () => {
+  for (const f of ['src/products.js', 'src/totals.js']) {
+    const text = fs.readFileSync(f, 'utf8');
+    assert.match(text, /core\/client\.js/);
+    assert.match(text, /core\/files\.js/);
+    assert.doesNotMatch(text, /fetchFn\(|writeFileSync\(target/);
+  }
+});

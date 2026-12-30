@@ -21,30 +21,36 @@ export function createClient({ hosts, secrets = {}, fetch, log, timeoutMs = 1500
   const allowed = new Set(hosts);
   const schemes = Object.fromEntries(Object.entries(secrets).map(([name, s]) => [name, schemeOf(name, s.auth)]));
 
-  async function get(url, opts = {}) {
+  async function send(method, url, opts = {}) {
     let target = new URL(url);
     for (let hops = 0; hops <= MAX_REDIRECTS; hops++) {
       if (target.protocol !== 'https:') throw new AdapterError('INSECURE_URL', `refused non-https request to ${target.host}`);
       if (!allowed.has(target.hostname)) throw new AdapterError('HOST_NOT_DECLARED', `host ${target.hostname} is not declared`);
       const headers = { accept: 'application/json', 'user-agent': 'footfall', ...opts.headers };
+      const timeout = opts.timeoutMs ?? timeoutMs;
       const bound = opts.secret ? secrets[opts.secret] : undefined;
       if (bound && bound.host === target.hostname) headers[schemes[opts.secret].header] = `${schemes[opts.secret].prefix}${bound.value}`;
-      log(`GET ${target.hostname}${target.pathname}`);
+      log(`${method} ${target.hostname}${target.pathname}`);
       let res;
       try {
-        res = await fetch(target, { method: 'GET', headers, redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
+        res = await fetch(target.href, { method, headers, redirect: 'manual', signal: AbortSignal.timeout(timeout), ...(opts.body === undefined ? {} : { body: opts.body }) });
       } catch (e) {
         if (isStop(e)) throw new AdapterError('TIMEOUT', `no answer from ${target.hostname}`);
         throw new AdapterError('BAD_RESPONSE', `could not reach ${target.hostname}`);
       }
       const location = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
       if (!location) return res;
+      if (opts.noRedirect) throw new AdapterError('REDIRECT_FOREIGN', `redirect from ${target.hostname} refused for a POST`);
       const next = new URL(location, target);
       if (next.hostname !== target.hostname) throw new AdapterError('REDIRECT_FOREIGN', `redirect from ${target.hostname} to ${next.hostname} refused`);
       target = next;
     }
     throw new AdapterError('BAD_RESPONSE', 'too many redirects');
   }
+
+  const get = (url, opts) => send('GET', url, opts);
+  // A POST is never re-sent to a redirect target: the body would leave with it.
+  const post = (url, opts) => send('POST', url, { ...opts, noRedirect: true });
 
   // GET and parse JSON; every failure is an AdapterError with a code from the error table.
   async function getJson(url, opts = {}) {
@@ -61,5 +67,5 @@ export function createClient({ hosts, secrets = {}, fetch, log, timeoutMs = 1500
     }
   }
 
-  return { get, getJson };
+  return { get, post, getJson };
 }
