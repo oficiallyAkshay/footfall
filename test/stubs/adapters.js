@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const obs = (extra = '') => `{ metric: 'stub.n', value: 5, kind: 'count', as_of: '2026-11-02', bound: 'exact', scope: 'stub', owner_excluded: false${extra} }`;
+const obs = (extra = '') => `{ metric: 'stub.n', value: 5, kind: 'count', as_of: ctx.today, bound: 'exact', scope: 'stub', owner_excluded: false${extra} }`;
 const ok = (extra) => `return { status: 'ok', observations: [${obs(extra)}] };`;
 const secretNeed = "secrets: [{ name: 'token', host: 'api.example.com', required: true }]";
 
