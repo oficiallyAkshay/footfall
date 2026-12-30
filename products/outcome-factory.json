@@ -1,13 +1,13 @@
 {
   "version": "1.0",
   "product": "outcome-factory",
-  "generated": "2026-12-30T11:30:14.262Z",
+  "generated": "2026-12-30T15:11:50.083Z",
   "status": "ok",
   "window_days": 30,
   "installs_sending": 3,
   "active_installs": 2,
   "usage": {
-    "daily_reports": 116,
+    "daily_reports": 117,
     "tickets_open": 894,
     "outcomes_open": 214,
     "runs_total": 42669,
