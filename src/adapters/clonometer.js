@@ -1,5 +1,5 @@
 // Built-in adapter: reads the Clonometer ledger (last7, total, window uniques). It never writes.
-// An absent ledger branch is a skip; schema 1 is the one accepted value. The ledger only grows, so its counts flip at once (`exempt`).
+// An absent ledger branch is a skip; schema 1 is the one accepted value. The ledger only grows, so its all-time total flips at once (`exempt`); the 7 day and unique counts can fall and keep the two-run rule.
 
 import { AdapterError, rawUrl } from '../core/contract.js';
 import { observe } from '../core/observation.js';
@@ -32,7 +32,7 @@ export function createLedger({ http, repository, branch, file, sleep }) {
 export default {
   id: 'clonometer',
   api_version: '1.0',
-  exempt: true,
+  exempt: ['clonometer.clones_total'],
   metrics: { 'clonometer.clones_7d': 'count', 'clonometer.clones_total': 'count', 'clonometer.unique_cloners': 'count' },
   facts: { 'clonometer.clones_7d': { label: 'Clones, 7 days' }, 'clonometer.clones_total': { label: 'Clones, all time' }, 'clonometer.unique_cloners': { label: 'Unique cloners, 14 days' } },
   needs: { hosts: ['raw.githubusercontent.com'], files: [], secrets: [] },
