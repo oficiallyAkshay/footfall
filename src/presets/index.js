@@ -25,7 +25,6 @@ export function detect(facts, presets = PRESETS) {
     const reason = preset.detect(facts);
     if (reason) return { shape, reason };
   }
-  return undefined;
 }
 
 export const listed = (shape) => PRESETS[shape].groups.flatMap((g) => g.metrics);
