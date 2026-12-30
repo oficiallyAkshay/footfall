@@ -273,3 +273,22 @@ test('the totals step writes every total, label and rule into the cells of the b
   assert.match(built, new RegExp(`<p class="note basis">.*Generated <span class="asof">${TODAY}</span>`));
   assert.equal(fs.readFileSync(`${root}site/index.html`, 'utf8'), page);
 });
+
+test('with every fetch failing, the built index.html keeps the filled totals of the kept file and the log names each reason', async () => {
+  const page = fs.readFileSync(`${root}site/index.html`, 'utf8');
+  const dir = tmp(listed());
+  fs.mkdirSync(path.join(dir, 'site'));
+  fs.writeFileSync(path.join(dir, 'site/index.html'), page);
+  fs.writeFileSync(path.join(dir, 'site/totals.json'), committed());
+  const out = quiet();
+  const down = Object.fromEntries(REPOS.map((r) => [r, new Error('network down')]));
+  assert.equal(await main({ cwd: dir, out, fetch: stubFetch(down).fetch, today: TODAY }), 1);
+  const built = fs.readFileSync(path.join(dir, 'site/index.html'), 'utf8');
+  const kept = JSON.parse(committed());
+  for (const t of TOTALS) {
+    const cell = new RegExp(`<div class="t" data-total="${t.key}">.*?</div>`).exec(built)[0];
+    assert.ok(cell.includes(`>${escape(kept.totals[t.key].display)}</dd>`), `${t.key} keeps its kept value`);
+  }
+  assert.equal(out.lines.filter((l) => l.includes('network down')).length, REPOS.length, 'each reason is named');
+  assert.ok(out.lines.some((l) => /keeps the last filled totals/.test(l)), 'the log says the page keeps its totals');
+});
