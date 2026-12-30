@@ -10,6 +10,7 @@ import { EXIT, isWholeNumber } from './core/contract.js';
 const PRODUCTS_VERSION = '1.0';
 export const NO_DATA = 'no data yet';
 const FRESH_HOURS = 36;
+const NO_DAILY = 'no daily event in 36 hours';
 const NAME = /^[a-z][a-z0-9-]*$/;
 const EVENT = /^[\w$.-]+$/;
 const GROUPS = ['usage', 'adoption', 'impact'];
@@ -100,9 +101,9 @@ export function totalsQueryFor(product) {
   return `select ${totals.map((_, i) => `sum(t${i})`).join(', ')} from (select ${inner.join(', ')} ${eventsOf(product)} group by distinct_id)`;
 }
 
-// The query for the newest report (`daily_event`) of a product: its properties, as the fault check reads them.
+// The query for the newest report (`daily_event`) of a product received in the last 36 hours: its properties, as the fault check reads them.
 function diagQueryFor(product) {
-  return `select properties ${eventsOf(product)} and event = '${product.daily_event ?? DAILY_EVENT}' order by timestamp desc limit 1`;
+  return `select properties ${eventsOf(product)} and event = '${product.daily_event ?? DAILY_EVENT}' and timestamp > now() - interval ${FRESH_HOURS} hour order by timestamp desc limit 1`;
 }
 
 // `row` is the result row of diagQueryFor. Returns { schema, extra }: the diag_schema (0 when absent) and how many fields are outside the product's list.
@@ -187,13 +188,14 @@ export function coverage(files, products, now) {
     const f = files[p.name];
     const miss = state[p.name] === 'fresh' ? null : state[p.name];
     let fault = miss;
+    const noDaily = !miss && f.diag_schema === undefined ? NO_DAILY : null;
     if (!fault) {
-      if (f.diag_schema === undefined) fault = 'no daily event read';
+      if (noDaily) fault = noDaily;
       else if (f.diag_schema < 1) fault = 'diag_schema below 1';
       else if (f.diag_extra_fields > 0) fault = 'field outside the listed fields';
     }
     const gone = miss ? null : p.numbers.find((n) => f[n.group]?.[n.key] === undefined);
-    out[p.name] = { published: miss, fault_ready: fault, numbers_complete: miss ?? (gone ? `missing number ${gone.key}` : null) };
+    out[p.name] = { published: miss, fault_ready: fault, numbers_complete: miss ?? noDaily ?? (gone ? `missing number ${gone.key}` : null) };
   }
   const count = (k) => Object.values(out).filter((r) => r[k] === null).length;
   return { version: PRODUCTS_VERSION, at: new Date(now).toISOString(), products_published: count('published'), products_fault_ready: count('fault_ready'), products_numbers_complete: count('numbers_complete'), products: out };

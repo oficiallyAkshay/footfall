@@ -397,3 +397,21 @@ test('a no-install-id product with a daily event dated today and open_leaks 0 ke
   const c = coverage({ 'acme-scan': f }, [p], NOW);
   assert.equal(c.products['acme-scan'].numbers_complete, null);
 });
+
+test('a product with no daily event in 36 hours misses lines 2 and 3, and the query holds the window', () => {
+  const p = { ...product, name: 'old-daily', fields: ['team'] };
+  const file = buildFile(p, ROW, hoursAgo(1), diagOf(p, []));
+  const r = coverage({ 'old-daily': file }, [p], NOW);
+  assert.equal(r.products['old-daily'].fault_ready, 'no daily event in 36 hours');
+  assert.equal(r.products['old-daily'].numbers_complete, 'no daily event in 36 hours');
+  assert.deepEqual([r.products_fault_ready, r.products_numbers_complete], [0, 0]);
+});
+
+test('the daily event is asked for only within the last 36 hours', async () => {
+  const bodies = [];
+  const fetchFn = async (_u, init) => { bodies.push(String(init.body)); return { ok: true, status: 200, json: async () => ({ results: [] }) }; };
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'products.config.json'), JSON.stringify({ products: [{ ...product, fields: ['team'] }] }));
+  await read({ cwd: dir, outDir: dir, out: quiet, fetch: fetchFn, env: { POSTHOG_READ_KEY: 'k' } });
+  assert.ok(bodies.some((b) => b.includes(`order by timestamp desc limit 1`) && b.includes('interval 36 hour')));
+});
