@@ -12,6 +12,7 @@ export const NO_DATA = 'no data yet';
 const FRESH_HOURS = 36;
 const NO_DAILY = 'no daily event in 36 hours';
 const NAME = /^[a-z][a-z0-9-]*$/;
+const KEY = /^[a-z][a-z0-9_]*$/;
 const EVENT = /^[\w$.-]+$/;
 const GROUPS = ['usage', 'adoption', 'impact'];
 const TOTALS = ['sum', 'max', 'latest'];
@@ -39,7 +40,7 @@ export function loadProductsConfig(raw) {
     const quiet = p.project === undefined && (p.numbers ?? []).length === 0 && p.daily_event === undefined && (p.fields ?? []).length === 0;
     if (!quiet && !/^\d+$/.test(String(p.project ?? ''))) throw new Error(`product ${p.name}: project must be a PostHog project number`);
     const numbers = (p.numbers ?? []).map((n) => {
-      if (!/^[a-z][a-z0-9_]*$/.test(n?.key ?? '') || !GROUPS.includes(n.group) || !(n.event === undefined ? n.of === 'installs' : EVENT.test(n.event)) || !['events', 'installs', ...TOTALS].includes(n.of)) throw new Error(`product ${p.name}: a number needs a key, a group (${GROUPS.join(', ')}), an event (installs may leave it out) and of events, installs, ${TOTALS.join(', ')}`);
+      if (!KEY.test(n?.key ?? '') || !GROUPS.includes(n.group) || !(n.event === undefined ? n.of === 'installs' : EVENT.test(n.event)) || !['events', 'installs', ...TOTALS].includes(n.of)) throw new Error(`product ${p.name}: a number needs a key, a group (${GROUPS.join(', ')}), an event (installs may leave it out) and of events, installs, ${TOTALS.join(', ')}`);
       const several = n.fields !== undefined;
       if (several && !(n.of === 'latest' && n.field === undefined && Array.isArray(n.fields) && n.fields.length > 0 && n.fields.every((x) => FIELD.test(x ?? '')))) throw new Error(`product ${p.name}: only a latest number takes fields, a list of property names, in place of field`);
       if (isTotal(n) && !several && !FIELD.test(n.field ?? '')) throw new Error(`product ${p.name}: a total needs a field, a property name`);
@@ -173,7 +174,7 @@ export function checkPublic(file, product) {
     if (!isCount(file.window_days)) faults.push('window_days');
     for (const g of GROUPS) {
       if (!file[g] || typeof file[g] !== 'object') faults.push(g);
-      else for (const [k, v] of Object.entries(file[g])) if (!/^[a-z][a-z_]*[a-z0-9]?$/.test(k) || k.length > 40 || !isCount(v) || (product && !product.numbers.some((n) => n.group === g && n.key === k))) faults.push(`${g}.${k}`);
+      else for (const [k, v] of Object.entries(file[g])) if (!KEY.test(k) || k.length > 40 || !isCount(v) || (product && !product.numbers.some((n) => n.group === g && n.key === k))) faults.push(`${g}.${k}`);
     }
   } else if (file.status !== NO_DATA) faults.push('status');
   for (const k of Object.keys(file)) if (!allowed.has(k)) faults.push(`key ${k}`);

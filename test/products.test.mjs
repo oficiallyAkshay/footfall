@@ -438,3 +438,11 @@ test('an hourly read and check make no change to any file when only a generated 
   await read({ cwd: dir, outDir: dir, fetch: more, now: NOW + 27 * hour, env, out: quiet });
   assert.equal(JSON.parse(text()[0]).generated, new Date(NOW + 27 * hour).toISOString());
 });
+
+test('a number key with a digit passes the config check and the public file check', () => {
+  const keyed = { ...product, numbers: [{ key: 'runs_24h', group: 'usage', event: 'run_done', of: 'events' }] };
+  const [p] = loadProductsConfig({ products: [keyed] }).products;
+  const f = buildFile(p, [7, 4, 120, 90], hoursAgo(0));
+  assert.deepEqual(f.usage, { runs_24h: 90 });
+  assert.deepEqual(checkPublic(f, p), []);
+});
