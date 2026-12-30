@@ -1,6 +1,6 @@
 // The totals script: adds the numbers files of the listed public repositories into site/totals.json (Option A of the totals decision).
 // Reads each numbers file from the public store branch over https; sends nothing anywhere. Only a listed repository counts.
-// A floor adds zero. A total with no counted input shows the floor text of its inputs, or a bare cell, with no value. A total under its threshold is written as the floor only, with no value. Tests run it with a stub fetch.
+// A floor adds zero, so a total with a floored input is a lower bound: its display ends in "+" and it carries bound "lower". A total with no counted input shows the floor text of its inputs, or a bare cell, with no value. A total under its threshold is written as the floor only, with no value. Tests run it with a stub fetch.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -91,8 +91,9 @@ export function sumTotals(files, config, today) {
     const shown = sum >= floor; // a total with no threshold has floor 0 and always shows
     totals[t.key] = {
       label: t.label, window: t.window, rule: ruleFor(t, config),
-      display: shown ? compact(sum) : floorText(floor),
+      display: shown ? `${compact(sum)}${exact ? '' : '+'}` : floorText(floor), // a "+" marks a lower bound
       exact: shown && exact,
+      ...(shown && !exact && { bound: 'lower' }),
       ...(shown && { value: sum }),
     };
   }
