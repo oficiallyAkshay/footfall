@@ -270,6 +270,12 @@ export async function read({ cwd = process.cwd(), outDir, out = console, fetch: 
       skipped.push(product.name);
     }
   }
+  // A product taken out of the config keeps no file: its old numbers would be served as live.
+  const listed = new Set(config.products.map((p) => p.name));
+  for (const f of fs.readdirSync(path.resolve(outDir, 'products'))) {
+    const name = f.replace(/\.json$/, '');
+    if (name !== f && name !== 'published' && NAME.test(name) && !listed.has(name)) fs.rmSync(path.resolve(outDir, 'products', f));
+  }
   out.log(`products: ${written} of ${config.products.length} written`);
   // A skipped product keeps its old file, so the job would stay green until the file is 36 hours old.
   if (skipped.length > 0) out.log(`::warning::products skipped: ${skipped.join(', ')}`);
