@@ -60,6 +60,15 @@ export function loadProductsConfig(raw) {
   return { host, products };
 }
 
+// The one read of the products file: its parsed, checked config, or one Error that starts "products config:" and says what is wrong (a missing file, bad JSON or a bad list).
+export function readProducts(cwd) {
+  try {
+    return loadProductsConfig(readConfigFile(cwd, 'products.config.json'));
+  } catch (e) {
+    throw new Error(`products config: ${e.message}`);
+  }
+}
+
 const within = (days) => `timestamp > now() - interval ${days} day`;
 const isTotal = (n) => TOTALS.includes(n.of);
 
@@ -230,9 +239,9 @@ async function ask(product, config, http, query = queryFor(product)) {
 export async function read({ cwd = process.cwd(), outDir, out = console, fetch: fetchFn = fetch, now = Date.now(), env = {} } = {}) {
   let config;
   try {
-    config = loadProductsConfig(readConfigFile(cwd, 'products.config.json'));
+    config = readProducts(cwd);
   } catch (e) {
-    out.error(`::error::products config: ${e.message}`);
+    out.error(`::error::${e.message}`);
     return EXIT.INVALID;
   }
   if (!env.POSTHOG_READ_KEY) {
@@ -282,9 +291,15 @@ export async function read({ cwd = process.cwd(), outDir, out = console, fetch: 
   return skipped.length > 0 ? EXIT.HARD : EXIT.OK;
 }
 
-// The hourly check: reads the product files in `dir/products`, writes `dir/products/published.json` and `dir/posthog-coverage.json`. Always exit 0.
+// The hourly check: reads the product files in `dir/products`, writes `dir/products/published.json` and `dir/posthog-coverage.json`. Exit 0, or 2 when the products file is bad.
 export function check({ cwd = process.cwd(), dir, out = console, now = Date.now() } = {}) {
-  const config = loadProductsConfig(readConfigFile(cwd, 'products.config.json'));
+  let config;
+  try {
+    config = readProducts(cwd);
+  } catch (e) {
+    out.error(`::error::${e.message}`);
+    return EXIT.INVALID;
+  }
   const files = {};
   for (const p of config.products) {
     try {
