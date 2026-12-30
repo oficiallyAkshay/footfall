@@ -103,8 +103,8 @@ suite('the two-run rule', { concurrency: true }, () => {
     const shown = () => JSON.parse(store.read('footfall', NUMBERS)).metrics;
     await run({ config, writer: store.writer, fetch, today: '2026-11-02', env: {} });
     assert.equal(shown()['clonometer.clones_total'].display, '2853');
-    assert.equal(shown()['clonometer.clones_7d'], undefined, 'pending: not flipped on the first run');
-    assert.equal(shown()['clonometer.unique_cloners'], undefined);
+    assert.equal(shown()['clonometer.clones_7d'].display, '< 300', 'pending: not flipped on the first run');
+    assert.equal(shown()['clonometer.unique_cloners'].display, '< 200');
     await run({ config, writer: store.writer, fetch, today: '2026-11-03', env: {} });
     assert.equal(shown()['clonometer.clones_7d'].display, '334');
     assert.equal(shown()['clonometer.unique_cloners'].display, '226');
