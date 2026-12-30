@@ -23,7 +23,7 @@ function repo() {
 }
 
 test('a change to the action file or src is due, with the next patch version', () => {
-  for (const file of ['src/core/run.js', 'action.yml']) {
+  for (const file of ['src/run.js', 'src/core/flip.js', 'action.yml']) {
     const { cwd, commit } = repo();
     commit(file);
     assert.deepEqual(decide({ cwd }), { due: true, tag: 'v1.0.0', next: 'v1.0.1' }, file);
@@ -36,44 +36,46 @@ test('a change of only words, tests or CI is not due', () => {
   assert.equal(decide({ cwd }).due, false);
 });
 
-test('a change to the product list and the totals alone is not due', () => {
+test('a change to the product list, the totals, the widget or the contract text alone is not due', () => {
   const { cwd, commit } = repo();
   commit('src/products.js');
   commit('src/totals.js');
+  commit('src/widget/shell.js');
+  commit('src/contract/output.md');
   assert.equal(decide({ cwd }).due, false);
 });
 
 test('two merges close together make one release, then nothing is due', () => {
   const { cwd, git, commit } = repo();
-  commit('src/a.js');
-  commit('src/b.js');
+  commit('src/run.js');
+  commit('src/action.js');
   const first = decide({ cwd });
   assert.deepEqual([first.due, first.next], [true, 'v1.0.1']);
   git('tag', first.next);
   assert.equal(decide({ cwd }).due, false);
-  commit('src/c.js');
+  commit('src/core/c.js');
   assert.equal(decide({ cwd }).next, 'v1.0.2');
 });
 
 test('a repeated run at a released commit is not due', () => {
   const { cwd, git, commit } = repo();
-  commit('src/a.js');
+  commit('src/run.js');
   git('tag', 'v1.0.1');
   assert.equal(decide({ cwd }).due, false);
 });
 
 test('a release missed earlier is covered by a later run on a change of words only', () => {
   const { cwd, commit } = repo();
-  commit('src/a.js');
+  commit('src/run.js');
   commit('README.md');
   assert.deepEqual(decide({ cwd }), { due: true, tag: 'v1.0.0', next: 'v1.0.1' });
 });
 
 test('a run on a commit older than the newest tag is not due', () => {
   const { cwd, git, commit } = repo();
-  commit('src/a.js');
+  commit('src/run.js');
   const old = git('rev-parse', 'HEAD').trim();
-  commit('src/b.js');
+  commit('src/action.js');
   git('tag', 'v1.0.1');
   assert.equal(decide({ cwd, ref: old }).due, false);
 });
@@ -94,7 +96,7 @@ test('with no release tag yet, a release is due at v1.0.0', () => {
 
 test('the command prints the three output lines', () => {
   const { cwd, commit } = repo();
-  commit('src/a.js');
+  commit('src/run.js');
   const r = spawnSync('node', [path.resolve('scripts/release-due.mjs')], { cwd, encoding: 'utf8' });
   assert.equal(r.stdout, 'due=true\ntag=v1.0.0\nnext=v1.0.1\n', r.stderr);
   const forced = spawnSync('node', [path.resolve('scripts/release-due.mjs'), 'HEAD'], { cwd, encoding: 'utf8', env: { ...process.env, FORCE_VERSION: 'v3.0.0' } });
