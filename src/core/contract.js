@@ -86,7 +86,7 @@ export const isNumbersEntry = (m) => Boolean(m) && typeof m === 'object' && type
 // The one fresh test of an entry: a readable entry still inside its stale limit on `today`. `hidden` is the bar's own cut.
 export const isShown = (m, today) => isNumbersEntry(m) && isFresh(m.as_of, m.stale_after_days, today);
 
-// The one raw address of a file of a repository's branch: the numbers file, the Clonometer ledger.
+// The one raw address of a file of a repository's branch: the numbers file, a ledger file.
 export const rawUrl = (repo, branch, file = NUMBERS_FILE) => `https://raw.githubusercontent.com/${repo}/${branch}/${file}`;
 
 // The one date: `YYYY-MM-DD`, a real calendar day. `today` is the UTC day as that text.
