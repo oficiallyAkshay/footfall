@@ -75,3 +75,7 @@ test('any release tag the setup text names is the newest release tag', () => {
     }
   }
 });
+
+test('the contributor guide says a pin change shows the old commit inside the new', () => {
+  assert.match(read('CONTRIBUTING.md'), /^.*pin.*git merge-base --is-ancestor.*$/m);
+});
