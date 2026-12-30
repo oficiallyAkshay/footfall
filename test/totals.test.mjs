@@ -86,7 +86,7 @@ function assertCommittable(file) {
   const { thresholds } = loadTotalsConfig(shipped());
   for (const t of TOTALS) {
     const { key, label, window, threshold } = t;
-    const { display, exact, value, ...rest } = file.totals[key];
+    const { display, exact, value, bound, ...rest } = file.totals[key];
     assert.deepEqual(rest, { label, window, rule: ruleFor(t, shipped()) }, key);
     assert.equal(typeof exact, 'boolean', key);
     if (value === undefined) {
@@ -95,7 +95,8 @@ function assertCommittable(file) {
       assert.equal(exact, false, key);
     } else {
       assert.ok(Number.isInteger(value) && value >= (threshold ? thresholds[key] : 0), `${key} shows a value under its floor`);
-      assert.match(display, value < 1000 ? new RegExp(`^${value}$`) : /^\d+\.\dk$/, key);
+      assert.match(display, value < 1000 ? new RegExp(`^${value}\\+?$`) : /^\d+\.\dk\+?$/, key);
+      assert.equal(display.endsWith('+'), bound === 'lower', key);
     }
   }
 }
@@ -165,7 +166,9 @@ test('a floor adds zero, and a sum that has a floor in it is not exact', () => {
   const f = file({ 'github.stars': entry('< 50') });
   const big = file({ 'github.stars': entry('60') });
   const s = sum([f, big]).stars;
-  assert.deepEqual([s.display, s.value, s.exact], ['60', 60, false]);
+  assert.deepEqual([s.display, s.value, s.exact, s.bound], ['60+', 60, false, 'lower']);
+  const counted = sum([big, file({ 'github.stars': entry('70') })]).stars;
+  assert.deepEqual([counted.display, counted.exact, Object.hasOwn(counted, 'bound')], ['130', true, false], 'counted inputs only stay exact');
 });
 
 test('a total with nothing counted shows the floor text or collecting, never an exact zero', () => {
@@ -176,7 +179,7 @@ test('a total with nothing counted shows the floor text or collecting, never an 
   const stale = sum([file({ 'github.releases': entry('5', { as_of: '2026-10-20' }) })]).releases;
   assert.deepEqual(Object.keys(stale), ['label', 'window', 'rule']);
   const mixed = sum([file({ 'github.releases': entry('< 10') }), file({ 'github.releases': entry('3') })]).releases;
-  assert.deepEqual([mixed.display, mixed.value, mixed.exact], ['3', 3, false]);
+  assert.deepEqual([mixed.display, mixed.value, mixed.exact], ['3+', 3, false]);
   const real = sum([file({ 'github.releases': entry('0') })]).releases;
   assert.deepEqual([real.display, real.value, real.exact], ['0', 0, true], 'a counted zero stays exact');
 });
@@ -192,7 +195,7 @@ test('contributors are a per-repository sum', () => {
   const c = (d) => file({ 'github.contributors': entry(d, { owner_excluded: true }) });
   assert.equal(sum([c('3'), c('3')]).contributors.display, '6');
   assert.equal(sum([c('3'), c('< 5')]).contributors.display, '< 5');
-  assert.equal(sum([c('7'), c('< 5')]).contributors.display, '7');
+  assert.equal(sum([c('7'), c('< 5')]).contributors.display, '7+');
 });
 
 test('stale entries are dropped, and a repository with no fresh entry is not counted', () => {
