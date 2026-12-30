@@ -4,6 +4,7 @@
 
 import { AdapterError, ERRORS, isHard } from '../core/contract.js';
 import { observe } from '../core/observation.js';
+import { retryOnce } from '../core/retry.js';
 
 // Host allowed by the ticket: the GitHub adapter reads stars, forks, watchers and the rest from the GitHub API.
 const API = 'https://api.github.com';
@@ -90,13 +91,7 @@ async function references(ctx) {
   const opts = auth(ctx);
   let res;
   try {
-    try {
-      res = await ctx.http.getJson(url, opts);
-    } catch (e) {
-      if (e.code !== 'RATE_LIMITED') throw e;
-      await ctx.sleep(SEARCH_PAUSE_MS);
-      res = await ctx.http.getJson(url, opts);
-    }
+    res = await retryOnce(() => ctx.http.getJson(url, opts), { sleep: ctx.sleep, delayFor: ({ error }) => (error?.code === 'RATE_LIMITED' ? SEARCH_PAUSE_MS : null) });
   } catch (e) {
     // GitHub refuses code search without a token (401 or 403); that loses the references number only, so it is soft.
     if (!opts && e.code === 'BAD_RESPONSE' && /status 40[13] /.test(e.message)) throw new AdapterError('NOT_FOUND', 'code search needs a token');
