@@ -1,6 +1,6 @@
 # Adapter contract
 
-This document is the adapter side of Footfall and the config schema. The output side (numbers file, State, store operations) is in `output.md`. Contract version: `1.4`.
+This document is the adapter side of Footfall and the config schema. The output side (numbers file, State, store operations) is in `output.md`. Contract version: `1.5`.
 
 ## Version rule
 
@@ -39,20 +39,20 @@ export default {
 | `secrets` | `{ [name]: string }` | the secrets the adapter declared and the config bound; absent when not bound |
 | `http` | client | the only network path (typed operations below) |
 | `files` | reader | read-only file access inside the repository root only; the store branch checkout cannot be read |
-| `ledger` | reader | the Clonometer ledger reader |
+| `settings` | object | `clonometer_branch` and `clonometer_file` of the config, for the built-in `clonometer` adapter |
 | `sleep` | `(ms) => Promise` | a pause the tests can replace |
 
-`ledger` is handed to every adapter. Its consumers are the built-in `clonometer` adapter and an adapter loaded by path that derives its own metric from the clone numbers.
+There is no ledger reader in the context. The built-in `clonometer` adapter reads the ledger itself with `http.getJson` (see Built-in adapters); an adapter loaded by path that wants the clone numbers declares the host `raw.githubusercontent.com` and does the same.
 
 ## Typed operations
 
 | Operation | Signature | Rule |
 |---|---|---|
 | `http.get` | `(url: string, opts?: { secret?: string, headers?: object }) => Promise<Response>` | https only; the host must be in `needs.hosts`; a redirect is followed only inside the same host (at most 5); the named secret is attached, in the scheme its declaration names (see Auth schemes), only to the host it is bound to |
+| `http.post` | `(url: string, opts?: { secret?: string, headers?: object, body?: string }) => Promise<Response>` | like `get`, and a redirect is never followed: any redirect answer is `REDIRECT_FOREIGN`, so the body never leaves for another address |
 | `http.getJson` | `(url, opts?) => Promise<any>` | like `get`; checks in this order: 429, or 403 with `x-ratelimit-remaining: 0`, is `RATE_LIMITED`; any other 401 or 403 is `SECRET_REJECTED` when the request named a secret and `BAD_RESPONSE` when it did not; 404 is `NOT_FOUND`; any other failure or an unreadable body is `BAD_RESPONSE`; an abort or a timeout of the request is `TIMEOUT`, and any other network failure (unknown host, refused connection, certificate error) is `BAD_RESPONSE` |
 | `files.readText` | `(path: string) => Promise<string>` | read only; no absolute path, no `..`, no symlink out of the root (`PATH_ESCAPE`); an absent file is `FILE_ABSENT` |
 | `files.readJson` | `(path: string) => Promise<any>` | like `readText`; a file that is not JSON is `BAD_RESPONSE` |
-| `ledger.read` | `() => Promise<{ last7: number, total: number, uniques: number, updated: string }>` | reads the Clonometer ledger file on its own branch; never writes; an absent branch is `LEDGER_ABSENT`; the integer `schema` 1 is accepted and any other value is `SCHEMA_CHANGED`; a non-numeric field is `BAD_RESPONSE`; a `BAD_RESPONSE` or `TIMEOUT` from the file host is read once more after a 5 second `sleep`, and a second one fails the read |
 
 ### Auth schemes
 
@@ -69,7 +69,7 @@ The logger replaces every bound secret with `***` in every log line, status mess
 | `metric` | string | namespaced name, declared in `metrics` |
 | `value` | number or string | a non-negative number for `count`, a non-empty string for `label` |
 | `kind` | `count` or `label` | any other kind fails the source with `BAD_KIND` |
-| `as_of` | string | the date of the observation, `YYYY-MM-DD` |
+| `as_of` | string | the date of the observation: a real day, `YYYY-MM-DD`, not after the run date |
 | `bound` | `exact` or `lower` | `lower` when the number is a floor of the truth (a capped list, a search) |
 | `scope` | string | what the number covers, in plain words |
 | `owner_excluded` | boolean | `true` only when the adapter left the owner's accounts out; an aggregate that cannot (traffic, stars) is `false` |
@@ -92,7 +92,7 @@ Four shapes worked through the contract. Each member each one needs is in the co
 | Shape | Example | Members it uses | How it fits |
 |---|---|---|---|
 | Poll | `github` | `http.getJson`, `needs.hosts`, an optional secret, `sleep` | several calls per run, one observation per metric; a rate limit gives `partial` with `RATE_LIMITED` |
-| Bulk, one read | `clonometer` | `ledger.read` | one read of a file on another branch; an absent branch gives `LEDGER_ABSENT` |
+| Bulk, one read | `clonometer` | `http.getJson`, `needs.hosts`, `settings` | one read of a file on another branch; an absent branch gives `LEDGER_ABSENT` |
 | Paginated, multi-page or multi-file | release asset downloads (a list of releases read page by page and reduced to one count), or a sum over several report files whose paths the config slice names (the contract has no folder listing, so the adapter never lists a folder) | `http.getJson` once per page (the page number in the URL), or `files.readJson` once per named file; `needs.hosts` or the repository root; `sleep` between pages; `bound: 'lower'` and `scope` when a page cap stops the walk; `owner_excluded` and `isOwner` when it lists accounts; `today` for `as_of` | a rate limit or timeout on page 3 returns `partial` with the code and the pages read so far, as observations that are floors (`bound: 'lower'`); an absent named file gives `FILE_ABSENT`; a page that is not the expected shape gives `BAD_RESPONSE`; one source emits one total, so no per-page metric exists |
 | Push, as a file | a telemetry inbox: a file another job writes into the repository | `files.readJson`, `today` for `as_of` | the other job pushes, Footfall reads the file at run time; an absent file gives `FILE_ABSENT`, a path outside the root gives `PATH_ESCAPE`. A source that needs Footfall itself to receive a push (a listener) is not carried: the run is a scheduled job with no listener |
 
@@ -171,7 +171,7 @@ Each of these is `CONFIG_INVALID` (exit 2, before any call): `sources` empty or 
 | Adapter | Slice | Metrics |
 |---|---|---|
 | `github` | none; optional secret `token` for traffic | `github.stars`, `github.forks`, `github.watchers`, `github.contributors` (count); `github.releases`, `github.release_downloads` (count; the second only when a published release, not a draft, carries files); `github.references` (count, `lower`, from code search); `github.clones`, `github.page_views`, `github.unique_visitors` (count, 14 days, need `token`, owner visits included); `github.version`, `github.licence`, `github.last_commit` (label) |
-| `clonometer` | none | `clonometer.clones_7d`, `clonometer.clones_total`, `clonometer.unique_cloners` (count) |
+| `clonometer` | none | `clonometer.clones_7d`, `clonometer.clones_total`, `clonometer.unique_cloners` (count; read from the ledger file on its own branch, never written: an absent branch is `LEDGER_ABSENT`; the integer `schema` 1 is accepted and any other value is `SCHEMA_CHANGED`; a non-numeric field is `BAD_RESPONSE`; a `BAD_RESPONSE` or `TIMEOUT` from the file host is read once more after a 5 second `sleep`, and a second one fails the read) |
 | `json` | `url` or `file`, `path`, `metric`, `kind`, optional `label`, `show_at`, `scope` | the one metric named in `metric` |
 | `ecosystems` | `registry` (for example `npmjs.org`), `package`, optional `repository` (`owner/name`: a package whose repository address is not that GitHub repository (an address that starts, after an optional `git+`, with `https://`, `http://`, `git://`, `ssh://git@` or `git@` and then the host `github.com` or `www.github.com`; letter case, a `.git` ending and anything after `owner/name` that starts with `/`, `?` or `#` are ignored), is `NOT_FOUND`) | `package.downloads` (`lower`), `package.dependent_repos`, `package.dependent_packages` (count); `package.latest_version` (label); read from packages.ecosyste.ms |
 
@@ -231,4 +231,4 @@ The freeze rule: one freeze covers this document and `output.md` together, and i
 
 ## Handoff to the writer
 
-`run` loads the writer from `src/output/index.js`. The writer exports `readState(branch)` (the previous State, or `null` on a first run), optionally `readNumbers(branch)` (the previous numbers file, or `null`; `run` uses it to tell a first run from a later one) and `write({ date, config, statuses, entries, state })`, which returns the skipped sources that left no entry in the file it wrote. The entries already carry the flip result: a floor has no `value`. State read by `run` is `{ version, flips: { metric: 'YYYY-MM-DD' }, pending?: { metric: 'YYYY-MM-DD' } }`; `run` always passes the resolved store branch (config `store_branch` after the `branch` override) to `readState` and `readNumbers`, and `write` goes to that same branch; `run` halts with exit 2 on a State of another major. The numbers file, State and store operations are defined in `output.md`.
+`run` loads the writer from `src/output/index.js`. The writer exports `readState(branch)` (the previous State, or `null` on a first run), optionally `readNumbers(branch)` (the previous numbers file, or `null`; `run` uses it to tell a first run from a later one) and `write({ date, config, view, statuses, entries, state })`, which returns the skipped sources that left no entry in the file it wrote. The entries already carry the flip result: a floor has no `value`. State read by `run` is `{ version, flips: { metric: 'YYYY-MM-DD' }, pending?: { metric: 'YYYY-MM-DD' } }`; `run` always passes the resolved store branch (config `store_branch` after the `branch` override) to `readState` and `readNumbers`, and `write` goes to that same branch; `run` halts with exit 2 on a State of another major. The numbers file, State and store operations are defined in `output.md`.
