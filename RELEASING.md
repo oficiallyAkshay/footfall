@@ -6,8 +6,8 @@ Footfall ships no package. A release is a tag and a GitHub release. Nothing is s
 
 No release waits for a schedule and no person raises a version. Each pull request decides whether it is a release, and the merge cuts it.
 
-1. A file users run is `action.yml` or anything under `src/`. A pull request that changes one of them, compared with the newest release tag, is a release. A pull request that changes only words, tests or workflow files is not.
-2. Every pull request runs the check `release due` (`.github/workflows/release-due.yml`). It succeeds when the pull request is a release and is skipped when it is not. It needs no write access and is not a required check.
+1. A file users run is `action.yml` or anything under `src/` except `src/products.js` and `src/totals.js`, which feed only the product websites' totals. A pull request that changes one of them, compared with the newest release tag, is a release. A pull request that changes only words, tests or workflow files is not.
+2. Every pull request runs one job, `release due` (`.github/workflows/release-due.yml`). It prints a note when the pull request is a release and none when it is not. It needs no write access and is not a required check.
 3. A push to `main` starts the `release` workflow (`.github/workflows/release.yml`). It makes the same decision with the same code (`scripts/release-due.mjs`). When a release is due, it creates the tag and a GitHub release with generated notes at once, then starts the `pages` workflow on `main`, which deploys the site. The version is the newest release tag with its patch number raised by one.
 4. Two merges close together never overlap: runs go one at a time. A later run compares with the newest release tag, so it covers what an earlier run missed, and a repeated run at a released commit does nothing.
 5. A start by hand stays possible: run the `release` workflow from the Actions tab. Leave the version empty to release only when a release is due, or give a version such as `v2.0.0` to cut that release.
