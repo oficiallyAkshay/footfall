@@ -33,7 +33,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          git clone --quiet --branch footfall --single-branch "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" store || git init --quiet store
+          url="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          for attempt in 1 2 3; do
+            rm -rf store
+            if git clone --quiet --depth 1 --branch footfall --single-branch "$url" store; then break; fi
+            # a missing branch is a first run, not a network fault: start empty
+            code=0
+            git ls-remote --exit-code --heads "$url" footfall >/dev/null 2>&1 || code=$?
+            if [ "$code" = 2 ]; then git init --quiet store; break; fi
+            [ "$attempt" = 3 ] && { echo "clone failed after 3 tries"; exit 1; }
+            sleep $((attempt * 5))
+          done
           mkdir -p store/products
       - name: Read PostHog
         env:

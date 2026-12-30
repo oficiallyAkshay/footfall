@@ -162,6 +162,14 @@ test('code search refused with no token makes the source partial and keeps the o
   assert.equal(by['github.references'], undefined);
 });
 
+test('an empty contributors answer makes the source partial and keeps the other numbers', async () => {
+  const { r, by, status } = await collect({ over: { '/contributors': { raw: '' } } });
+  assert.deepEqual([status.status, status.hard], ['partial', false]);
+  assert.equal(r.exit, 0);
+  assert.ok(by['github.stars'] && by['github.releases'] && by['github.references']);
+  assert.equal(by['github.contributors'], undefined);
+});
+
 test('code search and its 429 retry both carry the token when one is set', async () => {
   let n = 0;
   const search = () => (n++ === 0 ? { status: 429, body: {} } : { body: fixture('code-search.json') });

@@ -158,7 +158,7 @@ test('floors: a total under its threshold is the floor with no value, at or over
   const under = sum([w(4), w(5)]).watchers; // 9, threshold 10
   assert.deepEqual([under.display, under.exact, Object.hasOwn(under, 'value')], ['< 10', false, false]);
   assert.deepEqual([sum([w(5), w(5)]).watchers.display, sum([w(5), w(5)]).watchers.value], ['10', 10]);
-  assert.equal(sum([w(40), w(9)]).stars.display, 'collecting', 'a total with no metric in any file is collecting');
+  assert.equal(Object.hasOwn(sum([w(40), w(9)]).stars, 'display'), false, 'a total with no metric in any file is a bare cell');
 });
 
 test('a floor adds zero, and a sum that has a floor in it is not exact', () => {
@@ -172,9 +172,9 @@ test('a total with nothing counted shows the floor text or collecting, never an 
   const floored = sum([file({ 'github.releases': entry('< 10') })]).releases;
   assert.deepEqual([floored.display, floored.exact, Object.hasOwn(floored, 'value')], ['< 10', false, false]);
   const missing = sum([file({ 'github.stars': entry('60') })]);
-  assert.deepEqual([missing.release_downloads.display, missing.release_downloads.exact, Object.hasOwn(missing.release_downloads, 'value')], ['collecting', false, false]);
+  assert.deepEqual(Object.keys(missing.release_downloads), ['label', 'window', 'rule'], 'a bare cell');
   const stale = sum([file({ 'github.releases': entry('5', { as_of: '2026-10-20' }) })]).releases;
-  assert.deepEqual([stale.display, stale.exact, Object.hasOwn(stale, 'value')], ['collecting', false, false]);
+  assert.deepEqual(Object.keys(stale), ['label', 'window', 'rule']);
   const mixed = sum([file({ 'github.releases': entry('< 10') }), file({ 'github.releases': entry('3') })]).releases;
   assert.deepEqual([mixed.display, mixed.value, mixed.exact], ['3', 3, false]);
   const real = sum([file({ 'github.releases': entry('0') })]).releases;
@@ -201,7 +201,7 @@ test('stale entries are dropped, and a repository with no fresh entry is not cou
   const t = sum(files);
   assert.equal(t.clones_7d.value, 150, 'the 7-day-old entry stays (at the limit), the 13-day-old entry goes');
   assert.equal(t.repositories.value, 2);
-  assert.equal(t.releases.display, 'collecting');
+  assert.equal(Object.hasOwn(t.releases, 'display'), false);
   assert.equal(Object.hasOwn(t.releases, 'value'), false);
 });
 
@@ -294,6 +294,25 @@ test('with every fetch failing, the built index.html keeps the filled totals of 
     const cell = new RegExp(`<div class="t" data-total="${t.key}">.*?</div>`).exec(built)[0];
     assert.ok(cell.includes(`>${escape(kept.totals[t.key].display)}</dd>`), `${t.key} keeps its kept value`);
   }
-  assert.equal(out.lines.filter((l) => l.includes('network down')).length, REPOS.length, 'each reason is named');
+  assert.equal(out.lines.filter((l) => l.includes('could not reach raw.githubusercontent.com')).length, REPOS.length, 'each reason is named');
   assert.ok(out.lines.some((l) => /keeps the last filled totals/.test(l)), 'the log says the page keeps its totals');
+});
+
+test('a million shows as 1.0M and a thousand as 1.0k', () => {
+  const m = (d) => sum([file({ 'github.releases': entry(d) })]).releases;
+  assert.deepEqual([m('1000000').display, m('2543210').display, m('1500').display, m('999999').display], ['1.0M', '2.5M', '1.5k', '999.9k']);
+});
+
+test('the file a run writes holds the million text, bare cells and the contract fields', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-totals-'));
+  fs.writeFileSync(path.join(dir, 'totals.config.json'), JSON.stringify({ version: '1.0', repositories: [REPOS[0]] }));
+  const raw = file({ 'github.releases': entry('1200000') });
+  const { fetch } = stubFetch({ [REPOS[0]]: raw });
+  const code = await main({ cwd: dir, out: { log() {}, error() {} }, fetch, today: TODAY });
+  assert.equal(code, 0);
+  const written = JSON.parse(fs.readFileSync(path.join(dir, 'site/totals.json'), 'utf8'));
+  assert.equal(written.version, '1.0');
+  assert.deepEqual(Object.keys(written.totals.releases), ['label', 'window', 'rule', 'display', 'exact', 'value']);
+  assert.equal(written.totals.releases.display, '1.2M');
+  assert.deepEqual(Object.keys(written.totals.stars), ['label', 'window', 'rule'], 'a total with no input is a bare cell');
 });

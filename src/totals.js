@@ -1,11 +1,13 @@
 // The totals script: adds the numbers files of the listed public repositories into site/totals.json (Option A of the totals decision).
 // Reads each numbers file from the public store branch over https; sends nothing anywhere. Only a listed repository counts.
-// A floor adds zero. A total with no counted input shows the floor text of its inputs, or collecting, with no value. A total under its threshold is written as the floor only, with no value. Tests run it with a stub fetch.
+// A floor adds zero. A total with no counted input shows the floor text of its inputs, or a bare cell, with no value. A total under its threshold is written as the floor only, with no value. Tests run it with a stub fetch.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { FACTS } from './adapters/index.js';
 import { DEFAULT_STORE_BRANCH, EXIT, REPO_PATTERN, checkVersion, floorText, isFloor, isNumbersEntry, isWholeNumber, parseNumbers, rawUrl, today as todayText } from './core/contract.js';
+import { createClient } from './core/client.js';
+import { createFileWriter } from './core/files.js';
 import { isFresh } from './core/flip.js';
 import { escape } from './widget/render.js';
 
@@ -47,7 +49,7 @@ export function loadTotalsConfig(raw) {
   return { repositories: repos, store_branch, thresholds };
 }
 
-const compact = (n) => (n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1)}k` : String(n));
+const compact = (n) => (n >= 1e6 ? `${(Math.floor(n / 1e5) / 10).toFixed(1)}M` : n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1)}k` : String(n));
 
 // An entry counts while it is a fresh count. A stale entry, or one with no usable date, is dropped.
 const fresh = (file, metric, today) => {
@@ -81,8 +83,9 @@ export function sumTotals(files, config, today) {
       }
     }
     if (counted === 0 && t.metric) {
-      // Nothing was counted: the floor text of the inputs, or collecting when no input had the metric. Never exact, never a value.
-      totals[t.key] = { label: t.label, window: t.window, rule: ruleFor(t, config), display: floors[0] ?? COLLECTING, exact: false };
+      // Nothing was counted: the floor text of the inputs, or a bare cell (label, window and rule only) when no input had the metric. Never exact, never a value.
+      const bare = { label: t.label, window: t.window, rule: ruleFor(t, config) };
+      totals[t.key] = floors.length ? { ...bare, display: floors[0], exact: false } : bare;
       continue;
     }
     const floor = t.threshold ? config.thresholds[t.key] : 0;
@@ -108,8 +111,8 @@ export function fillPage(html, file) {
     const last = words.pop();
     const svg = /<svg.*<\/svg>/.exec(rest)?.[0];
     if (svg === undefined) return whole; // no inline icon: keep the cell as it is
-    const fl = collecting || isFloor(x.display) || x.display === COLLECTING;
-    return `<div class="t" data-total="${key}"><dt><span>${escape(words.join(' '))}</span> <span class="end"><span>${escape(last)}</span> ${svg}</span></dt><dd${fl ? ' class="fl"' : ''}>${escape(collecting ? 'collecting' : x.display)}</dd><dd class="rule">${escape(x.rule)}</dd></div>`;
+    const fl = collecting || x.display === undefined || isFloor(x.display);
+    return `<div class="t" data-total="${key}"><dt><span>${escape(words.join(' '))}</span> <span class="end"><span>${escape(last)}</span> ${svg}</span></dt><dd${fl ? ' class="fl"' : ''}>${escape(collecting || x.display === undefined ? COLLECTING : x.display)}</dd><dd class="rule">${escape(x.rule)}</dd></div>`;
   });
   if (!collecting) out = out.replace(/(<p class="note basis") hidden>(.*?<span class="asof">)<\/span>/, `$1>$2${escape(file.generated)}</span>`);
   return out;
@@ -124,8 +127,8 @@ export function parseTotals(raw) {
   return ok ? raw : null;
 }
 
-async function readNumbers(repo, branch, fetchFn, today) {
-  const res = await fetchFn(rawUrl(repo, branch), { signal: AbortSignal.timeout(15000) });
+async function readNumbers(repo, branch, http, today) {
+  const res = await http.get(rawUrl(repo, branch));
   if (!res.ok) throw new Error(`answered ${res.status}`);
   const numbers = parseNumbers(await res.text(), today);
   if (!numbers) throw new Error('not a numbers file of this major');
@@ -133,11 +136,11 @@ async function readNumbers(repo, branch, fetchFn, today) {
 }
 
 // Reads every listed repository; one that cannot be read is skipped and named in the log.
-async function collectTotals(config, today, fetchFn, out) {
+async function collectTotals(config, today, http, out) {
   const files = [];
   for (const repo of config.repositories) {
     try {
-      files.push(await readNumbers(repo, config.store_branch, fetchFn, today));
+      files.push(await readNumbers(repo, config.store_branch, http, today));
     } catch (e) {
       out.log(`skipped ${repo}: ${e.message}`);
     }
@@ -155,7 +158,8 @@ export async function main({ cwd = process.cwd(), out = console, fetch: fetchFn 
     out.error(`::error::totals config: ${e.message}`);
     return EXIT.INVALID;
   }
-  const { files, totals } = await collectTotals(config, today, fetchFn, out);
+  const writer = createFileWriter(cwd);
+  const { files, totals } = await collectTotals(config, today, createClient({ hosts: ['raw.githubusercontent.com'], fetch: fetchFn, log: () => {} }), out);
   const page = path.resolve(cwd, 'site/index.html');
   if (files.length === 0) {
     // The committed totals file ships; its numbers still go into the built page.
@@ -169,7 +173,7 @@ export async function main({ cwd = process.cwd(), out = console, fetch: fetchFn 
         out.error('::error::site/totals.json is not a totals file; fix it or run the totals again');
         return EXIT.INVALID;
       }
-      fs.writeFileSync(page, fillPage(fs.readFileSync(page, 'utf8'), file));
+      writer.writeText('site/index.html', fillPage(fs.readFileSync(page, 'utf8'), file));
       out.log('totals: no numbers file could be read (see the skipped lines above); site/index.html keeps the last filled totals of site/totals.json');
     }
     out.error('::error::no listed repository could be read; site/totals.json is unchanged');
@@ -178,9 +182,8 @@ export async function main({ cwd = process.cwd(), out = console, fetch: fetchFn 
     }
     return EXIT.NOTHING;
   }
-  fs.mkdirSync(path.resolve(cwd, 'site'), { recursive: true });
-  fs.writeFileSync(path.resolve(cwd, 'site/totals.json'), `${JSON.stringify(totals, null, 2)}\n`);
-  if (fs.existsSync(page)) fs.writeFileSync(page, fillPage(fs.readFileSync(page, 'utf8'), totals));
+  writer.writeJson('site/totals.json', totals);
+  if (fs.existsSync(page)) writer.writeText('site/index.html', fillPage(fs.readFileSync(page, 'utf8'), totals));
   out.log(`totals: ${files.length} of ${config.repositories.length} repositories read`);
   return EXIT.OK;
 }
