@@ -6,6 +6,9 @@
 // and again only after a refused push. A push that is not a fast-forward is retried once on the new tip; any other refusal,
 // or a second one, fails the write (exit 3) with the first line git gave as the reason.
 
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { AdapterError, DEFAULT_STORE_BRANCH, NUMBERS_FILE, STATE_VERSION, parseNumbers } from '../core/contract.js';
 import { buildNumbers, emptiedSources, parseState } from './build.js';
 import { git as realGit } from './git.js';
@@ -47,10 +50,19 @@ export function createWriter({ dir, git = realGit }) {
     for (let attempt = 1; ; attempt++) {
       const parent = await tip(branch, attempt > 1);
       const files = await filesOf(parent);
-      const kept = parent ? (await sh(['ls-tree', parent])).split('\n').filter((l) => l && !Object.hasOwn(files, l.split('\t')[1])) : [];
-      const added = [];
-      for (const [name, text] of Object.entries(files)) added.push(`100644 blob ${(await sh(['hash-object', '-w', '--stdin'], { input: text })).trim()}\t${name}`);
-      const tree = (await sh(['mktree'], { input: `${[...kept, ...added].join('\n')}\n` })).trim();
+      // The tree is built in a throwaway index, so the working tree and the real index stay untouched and a path may sit in a folder.
+      const indexDir = fs.mkdtempSync(path.join(os.tmpdir(), 'footfall-index-'));
+      const env = { GIT_INDEX_FILE: path.join(indexDir, 'index') };
+      let tree;
+      try {
+        if (parent) await sh(['read-tree', parent], { env });
+        const lines = [];
+        for (const [name, text] of Object.entries(files)) lines.push(text === null ? `0 ${'0'.repeat(40)}\t${name}` : `100644 ${(await sh(['hash-object', '-w', '--stdin'], { input: text })).trim()}\t${name}`);
+        await sh(['update-index', '--index-info'], { env, input: `${lines.join('\n')}\n` });
+        tree = (await sh(['write-tree'], { env })).trim();
+      } finally {
+        fs.rmSync(indexDir, { recursive: true, force: true });
+      }
       const sha = (await sh(['commit-tree', tree, ...(parent ? ['-p', parent] : []), '-m', message], { env: IDENTITY })).trim();
       try {
         await sh(['push', '--quiet', 'origin', `${sha}:refs/heads/${branch}`]);
@@ -86,6 +98,26 @@ export function createWriter({ dir, git = realGit }) {
         return { [NUMBERS_FILE]: json(buildNumbers(input, prior)), [STATE_FILE]: json(stateOf(state)) };
       }, `Footfall numbers ${date}`);
       return emptied;
+    },
+
+    // Saves product files (a null text deletes the file) in one commit. `base` holds the text each file had in the clone
+    // the files come from; a file the branch changed since then to a text other than the new one is a conflict and nothing is pushed.
+    // Returns false when the branch already holds every file as given.
+    async saveFiles(files, { branch, base = {}, message }) {
+      let changed = false;
+      await commit(branch, async (parent) => {
+        const out = {};
+        for (const [name, text] of Object.entries(files)) {
+          const now = await file(parent, name);
+          if (now === text) continue;
+          if (now !== (base[name] ?? null)) throw new Error(`the commit conflicts with the moved branch: ${name}`);
+          out[name] = text;
+        }
+        changed = Object.keys(out).length > 0;
+        if (!changed) throw Object.assign(new Error('no change'), { noChange: true });
+        return out;
+      }, message).catch((e) => { if (!e.noChange) throw e; });
+      return changed;
     },
 
     // Deletes the flip key of one metric. The next run drops its entry while the value is under its threshold.

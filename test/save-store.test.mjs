@@ -77,3 +77,17 @@ test('the save script exits non-zero and pushes nothing when the other commit co
   assert.equal(git(bare, 'rev-parse', 'footfall'), tip);
   assert.equal(git(bare, 'show', 'footfall:products/shared.json'), '{"n":"theirs"}');
 });
+
+test('the save script goes through the store writer: it removes a product file the clone dropped and keeps the other writer file', () => {
+  const { bare, url, mine, other } = setup();
+  write(other, 'other.json', '{"n":2}\n');
+  git(other, 'add', 'products');
+  git(other, ...ID, 'commit', '--quiet', '-m', 'other writer');
+  git(other, 'push', '--quiet', url, 'HEAD:refs/heads/footfall');
+  fs.rmSync(path.join(mine, 'products', 'shared.json'));
+  const r = run(mine, url);
+  assert.equal(r.status, 0, r.stderr);
+  const files = git(bare, 'ls-tree', '-r', '--name-only', 'footfall').split('\n');
+  assert.deepEqual(files.sort(), ['posthog-coverage.json', 'products/other.json']);
+  assert.match(fs.readFileSync(script, 'utf8'), /save-products\.mjs/);
+});
