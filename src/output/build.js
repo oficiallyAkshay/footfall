@@ -1,8 +1,7 @@
 // The numbers file, built from one run's entries. Pure: no file, no network, no git.
 // An entry that reaches here already carries the flip result: a floor has no `value`, and none is copied.
 
-import { checkVersion, isNumbersFile, isShown } from '../core/contract.js';
-import { isFresh } from '../core/flip.js';
+import { checkVersion, isDate, isNumbersFile, isShown } from '../core/contract.js';
 import { arrange } from '../presets/index.js';
 
 const NUMBERS_VERSION = '1.1';
@@ -24,8 +23,7 @@ export function parseNumbers(text) {
 
 // The State file. Anything unreadable, of another major, or whose flips or pending are not metric-to-date maps comes back
 // as `{}`, which has no version, so the run halts on it. A readable State always holds both maps.
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const dateMap = (m) => m !== null && typeof m === 'object' && !Array.isArray(m) && Object.values(m).every((d) => typeof d === 'string' && DATE.test(d));
+const dateMap = (m) => m !== null && typeof m === 'object' && !Array.isArray(m) && Object.values(m).every((d) => isDate(d));
 export function parseState(text) {
   try {
     const v = JSON.parse(text);
@@ -56,13 +54,13 @@ function keptEntries({ date, statuses, entries, flips }, prior) {
 // The skipped sources that leave no entry in the numbers file: none kept from before, and none fresh from this run.
 export function emptiedSources({ date, statuses, entries, flips }, prior) {
   const present = new Set(keptEntries({ date, statuses, entries, flips }, prior).map(([, p]) => p.source));
-  for (const e of entries) if (isFresh(e.as_of, e.stale_after_days, date)) present.add(e.source);
+  for (const e of entries) if (isShown(e, date)) present.add(e.source);
   return statuses.filter((s) => s.status === 'skipped' && !present.has(s.id));
 }
 
 export function buildNumbers({ date, config, statuses, entries, flips }, prior) {
   const metrics = {};
-  for (const e of entries) if (isFresh(e.as_of, e.stale_after_days, date)) metrics[e.metric] = shape(e);
+  for (const e of entries) if (isShown(e, date)) metrics[e.metric] = shape(e);
   for (const [name, p] of keptEntries({ date, statuses, entries, flips }, prior)) metrics[name] = shape(p);
   // The preset of the run decides, for a kept entry too, what the bar leaves out and the order of the file.
   const view = arrange(config);

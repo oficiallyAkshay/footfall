@@ -39,6 +39,10 @@ export const DEFAULT_STORE_BRANCH = 'footfall';
 export const NUMBERS_FILE = 'footfall.numbers.json';
 // A repository as `owner/name`, in the config and the totals config.
 export const REPO_PATTERN = /^[\w.-]+\/[\w.-]+$/;
+// A date as `YYYY-MM-DD`, in an observation and in the State file, and today's date in that form.
+export const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+export const isDate = (v) => typeof v === 'string' && DATE_PATTERN.test(v);
+export const todayDate = () => new Date().toISOString().slice(0, 10);
 // A threshold, a stale age: a whole number of 1 or more.
 export const isWholeNumber = (v) => Number.isInteger(v) && v >= 1;
 // The floor text of a count under its threshold, and the test that a display is one.

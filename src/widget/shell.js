@@ -3,7 +3,7 @@
 // which gives the raw file on the store branch. It only reads: nothing is sent and no visitor is tracked.
 // The pure parts are render.js (the strip) and footer.js (the footer); this file is exempt from the changed-line rule and is load-tested with a stub document.
 
-import { DEFAULT_STORE_BRANCH, numbersUrl } from '../core/contract.js';
+import { DEFAULT_STORE_BRANCH, numbersUrl, todayDate } from '../core/contract.js';
 import { render } from './render.js';
 import { footer } from './footer.js';
 
@@ -29,4 +29,4 @@ async function draw(el, fetchFn, today) {
   }
 }
 
-if (typeof document !== 'undefined') mount(document, fetch, new Date().toISOString().slice(0, 10));
+if (typeof document !== 'undefined') mount(document, fetch, todayDate());

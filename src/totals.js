@@ -4,8 +4,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STORE_BRANCH, EXIT, REPO_PATTERN, checkVersion, floorText, isFloor, isNumbersEntry, isWholeNumber, numbersUrl } from './core/contract.js';
-import { isFresh } from './core/flip.js';
+import { DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STORE_BRANCH, EXIT, REPO_PATTERN, checkVersion, floorText, isFloor, isShown, isWholeNumber, numbersUrl, todayDate } from './core/contract.js';
 import { parseNumbers } from './output/build.js';
 import { escape } from './widget/render.js';
 
@@ -52,7 +51,7 @@ const compact = (n) => (n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1)}k` 
 // An entry counts while it is a fresh count. A stale entry, or one with no usable date, is dropped.
 const fresh = (file, metric, today) => {
   const e = file.metrics[metric];
-  return isNumbersEntry(e) && e.kind === 'count' && isFresh(e.as_of, e.stale_after_days, today) ? e : null;
+  return e?.kind === 'count' && isShown(e, today) ? e : null;
 };
 
 // `files`: the parsed numbers files that were read. Returns the totals file.
@@ -147,7 +146,7 @@ async function collectTotals(config, today, fetchFn, out) {
 
 // Exit 0 written, 1 no repository could be read (nothing written, the last file stays), 2 the config is not valid.
 // On exit 1 the job summary named by env.GITHUB_STEP_SUMMARY says the wall is unchanged and why.
-export async function main({ cwd = process.cwd(), out = console, fetch: fetchFn = fetch, today = new Date().toISOString().slice(0, 10), env = {} } = {}) {
+export async function main({ cwd = process.cwd(), out = console, fetch: fetchFn = fetch, today = todayDate(), env = {} } = {}) {
   let config;
   try {
     config = loadTotalsConfig(JSON.parse(fs.readFileSync(path.resolve(cwd, 'totals.config.json'), 'utf8')));

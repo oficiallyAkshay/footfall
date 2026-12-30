@@ -1,8 +1,6 @@
 // The observation an adapter returns, and its check. An adapter that returns anything else fails its source.
 
-import { AdapterError, KINDS, METRIC_NAME } from './contract.js';
-
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+import { AdapterError, KINDS, METRIC_NAME, isDate } from './contract.js';
 
 // declared: { metricName: kind } from the adapter. seen: a Set of metric names already taken by earlier sources.
 export function checkObservations(list, declared, seen) {
@@ -14,7 +12,7 @@ export function checkObservations(list, declared, seen) {
     if (seen.has(o.metric) || names.includes(o.metric)) throw new AdapterError('BAD_OBSERVATION', `metric ${o.metric} comes from two sources`);
     names.push(o.metric);
     const valueOk = o.kind === 'count' ? Number.isFinite(o.value) && o.value >= 0 : typeof o.value === 'string' && o.value !== '';
-    const ok = valueOk && METRIC_NAME.test(o.metric) && DATE.test(o.as_of) && ['exact', 'lower'].includes(o.bound) && typeof o.scope === 'string' && typeof o.owner_excluded === 'boolean';
+    const ok = valueOk && METRIC_NAME.test(o.metric) && isDate(o.as_of) && ['exact', 'lower'].includes(o.bound) && typeof o.scope === 'string' && typeof o.owner_excluded === 'boolean';
     if (!ok) throw new AdapterError('BAD_OBSERVATION', `observation for ${o.metric} is malformed`);
   }
   for (const n of names) seen.add(n);
