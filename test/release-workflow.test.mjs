@@ -103,11 +103,12 @@ test('two runs never overlap, and the release step runs only when the decision s
   assert.match(code('release.yml'), /VERSION: \$\{\{ steps\.decide\.outputs\.next \}\}/);
 });
 
-test('the pull request check job is named release due, runs on a pull request and takes no write access', () => {
+test('the pull request check is one job named release due, runs on a pull request and takes no write access', () => {
   const w = code('release-due.yml');
   assert.match(w, /^on:\n {2}pull_request:$/m);
   assert.match(w, /^permissions:\n {2}contents: read$/m);
-  assert.match(w, /^ {2}release-due:\n {4}name: release due\n {4}needs: decide\n {4}if: needs\.decide\.outputs\.due == 'true'$/m);
+  assert.match(w, /^ {2}release-due:\n {4}name: release due\n/m);
+  assert.equal(w.split(/^jobs:$/m)[1].match(/^ {2}[\w-]+:$/gm).length, 1);
   assert.match(w, /run: node scripts\/release-due\.mjs/);
   assert.doesNotMatch(w, /write|schedule/);
 });

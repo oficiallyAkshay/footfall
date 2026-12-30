@@ -36,9 +36,10 @@ test('a change of only words, tests or CI is not due', () => {
   assert.equal(decide({ cwd }).due, false);
 });
 
-test('a change to the product list alone is not due', () => {
+test('a change to the product list and the totals alone is not due', () => {
   const { cwd, commit } = repo();
   commit('src/products.js');
+  commit('src/totals.js');
   assert.equal(decide({ cwd }).due, false);
 });
 
