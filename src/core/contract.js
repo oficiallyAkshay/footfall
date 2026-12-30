@@ -99,7 +99,7 @@ export const rawUrl = (repo, branch, file = NUMBERS_FILE) => `https://raw.github
 
 // The one date: `YYYY-MM-DD`, a real calendar day. `today` is the UTC day as that text.
 export const DATE = /^\d{4}-\d{2}-\d{2}$/;
-export const isDate = (s) => typeof s === 'string' && DATE.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().startsWith(s);
+const isDate = (s) => typeof s === 'string' && DATE.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().startsWith(s);
 export const today = () => new Date().toISOString().slice(0, 10);
 // A date an observation or an entry may carry: a real day, not after `now`.
 export const isPastDate = (s, now = today()) => isDate(s) && s <= now;
