@@ -61,3 +61,8 @@ test('repo-checks runs on every pull request, in one read-only job with a step f
   assert.match(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'), /"@avifen\/agnix": "\d+\.\d+\.\d+"/);
   for (const u of checks.match(/uses: \S+@\S+/g)) assert.match(u, /@[0-9a-f]{40}$/, u);
 });
+
+test('the changed-line rule is one script that both Node versions call, never a copy in ci.yml', () => {
+  assert.equal(code.match(/node scripts\/changed-lines\.mjs$/gm).length, 2);
+  assert.doesNotMatch(code, /node - <<|lcov\.info", "utf8"/);
+});
