@@ -1,4 +1,4 @@
-// Product numbers: the file of each product, the privacy check, "no data yet", the 36-hour rule and the daily and hourly jobs.
+// Product numbers: the file of each product, the privacy check, "no data yet", the 36-hour rule and the hourly job.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -187,13 +187,11 @@ test('a product whose daily event cannot be read is still written and the log na
 const FIVE = ['outcome-factory', 'ensemble', 'swarmjanitor', 'poolshark', 'spillproof'];
 const shipped = () => JSON.parse(fs.readFileSync(new URL('../products.config.json', import.meta.url), 'utf8'));
 
-test('the shipped config lists exactly the five products, each with a daily event and fields, and a product with no telemetry says so', () => {
+test('the shipped config lists exactly the five products, each with a report event and fields', () => {
   const cfg = loadProductsConfig(shipped());
   assert.deepEqual(cfg.products.map((p) => p.name), FIVE);
   for (const p of cfg.products) {
-    if (p.name === 'spillproof') { assert.equal(p.project, null); assert.equal(p.daily_event, null); assert.deepEqual(p.fields, []); continue; }
     assert.match(p.daily_event, /^[a-z_]+$/, p.name);
-    assert.notEqual(p.daily_event, 'daily', p.name);
     assert.ok(p.fields.length > 0, p.name);
     assert.match(p.project, /^\d+$/);
   }
@@ -323,8 +321,8 @@ test('the shipped config reads outcome-factory done outcomes and open tickets fr
 
 test('unique_users counts the installs that ever sent any event of the product, filtered as installs_sending is', () => {
   const sending = loadProductsConfig(shipped()).products.filter((p) => p.project);
-  assert.equal(sending.length, 4);
-  for (const p of sending) {
+  assert.equal(sending.length, 5);
+  for (const p of sending.filter((x) => !x.no_install_id)) {
     const [columns, where] = queryFor(p).split(' from events where ');
     const at = p.numbers.filter((n) => n.of === 'events' || n.of === 'installs').findIndex((n) => n.key === 'unique_users');
     assert.equal(columns.replace(/^select /, '').split(/, (?=count)/)[3 + at], 'countDistinct(distinct_id)', p.name);
@@ -336,4 +334,53 @@ test('only a count of installs may leave out its event', () => {
   const one = (of) => ({ products: [{ ...product, numbers: [{ key: 'n', group: 'usage', of }] }] });
   assert.match(queryFor(loadProductsConfig(one('installs')).products[0]), /countDistinctIf\(distinct_id, timestamp > now\(\) - interval 30 day\)(, [^,]*)* from/);
   assert.throws(() => loadProductsConfig(one('events')), /event/);
+});
+
+const anon = { name: 'acme-tool', project: '12', daily_event: 'daily', no_install_id: true, numbers: [
+  { key: 'installs', group: 'adoption', event: 'installed', of: 'events', all_time: true },
+  { key: 'runs', group: 'usage', event: 'daily', of: 'sum', field: 'runs' },
+  { key: 'open_leaks', group: 'usage', event: 'daily', of: 'latest', field: 'open_leaks' },
+] };
+
+test('a product with no install id never counts by id, and its file has no install counts', () => {
+  const [p] = loadProductsConfig({ products: [anon] }).products;
+  assert.doesNotMatch(queryFor(p), /distinct/i);
+  assert.match(queryFor(p), /^select 0, 0, count\(\), countIf\(event = 'installed'\) from /);
+  assert.match(totalsQueryFor(p), /sumIf\(toFloat\(properties\.open_leaks\), event = 'daily' and toFloat\(properties\.open_leaks\) >= 0 and toDate\(timestamp\) = today\(\) - 1\) as t1/);
+  assert.doesNotMatch(totalsQueryFor(p), /argMax/);
+  const f = buildFile(p, [0, 0, 9, 2], hoursAgo(1), undefined, [40, null]);
+  assert.deepEqual(f, { version: '1.0', product: 'acme-tool', generated: hoursAgo(1), status: 'ok', window_days: 30, usage: { runs: 40 }, adoption: { installs: 2 }, impact: {} });
+  assert.deepEqual(checkPublic(f, p), []);
+  assert.equal(publishedCount({ 'acme-tool': f }, ['acme-tool'], NOW).products['acme-tool'], 'fresh');
+  assert.deepEqual(checkPublic({ ...f, installs_sending: 3 }, p), ['installs_sending']);
+  assert.deepEqual(checkPublic({ ...f, installs_sending: 3 }), ['active_installs']);
+  assert.deepEqual(checkPublic(f, product).filter((x) => ['installs_sending', 'active_installs'].includes(x)), ['installs_sending', 'active_installs']);
+  assert.deepEqual(buildFile(p, [0, 0, 0, 0], hoursAgo(1)).status, NO_DATA);
+});
+
+test('a product with no install id refuses a number that needs one', () => {
+  for (const edit of [{ of: 'installs' }, { of: 'max', field: 'runs' }]) {
+    assert.throws(() => loadProductsConfig({ products: [{ ...anon, numbers: [{ key: 'n', group: 'usage', event: 'daily', ...edit }] }] }), /install id/);
+  }
+});
+
+test('the shipped config reads the new report events', () => {
+  const by = Object.fromEntries(loadProductsConfig(shipped()).products.map((p) => [p.name, p]));
+  const sj = by.swarmjanitor;
+  assert.equal(sj.daily_event, 'usage_hourly');
+  assert.deepEqual(sj.numbers.filter((n) => n.event && n.key !== 'engine_starts').map((n) => `${n.key}:${n.event}`), ['daily_reports', 'installs_reporting', 'runs', 'hot_spells_ended'].map((k) => `${k}:usage_hourly`));
+  for (const f of ['minutes', 'rss_mb_peak', 'runs', 'fleet_size_max', 'new_install', 'diag_schema']) assert.ok(sj.fields.includes(f), f);
+  assert.equal(by.ensemble.daily_event, 'daily_summary');
+  assert.deepEqual(diagOf(by.ensemble, [{ product: 'ensemble', diag_schema: 1 }]), { schema: 1, extra: 0 });
+  const sp = by.spillproof;
+  assert.deepEqual([sp.project, sp.daily_event, sp.no_install_id], ['673207', 'daily', true]);
+  assert.deepEqual(sp.numbers.map((n) => `${n.group}.${n.key}:${n.of}`), ['adoption.installs:events', 'usage.runs:sum', 'impact.finds:sum', 'impact.fixed:sum', 'impact.open_leaks:latest', 'adoption.repos_protected:latest']);
+  assert.deepEqual(diagOf(sp, [{ product: 'spillproof', runs: 1, system: 'x', version: '1', diag_schema: 1 }]), { schema: 1, extra: 0 });
+});
+
+test('the workflow reads PostHog on every scheduled run, once an hour, and saves the count even after a failed read', () => {
+  const yml = fs.readFileSync(new URL('../.github/workflows/products.yml', import.meta.url), 'utf8');
+  assert.deepEqual([...yml.matchAll(/cron: "([^"]+)"/g)].map((m) => m[1]), ['23 * * * *']);
+  assert.doesNotMatch(yml, /github\.event\.schedule/);
+  assert.match(yml, /name: Save to the footfall branch\n {8}if: \$\{\{ !cancelled\(\) \}\}/);
 });

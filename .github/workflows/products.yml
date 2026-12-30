@@ -1,13 +1,12 @@
-# Product numbers. Once a day (04:41 UTC, after the consumer's run) it reads PostHog with the read-only key POSTHOG_READ_KEY
-# and writes products/<product>.json on the footfall branch: totals only. Every hour it counts the product files that have data and
-# are under 36 hours old, and writes products/published.json, so a file that stops refreshing lowers the count. Logic and tests:
-# src/products.js. The key is a repository secret with the query:read scope, read by the daily step only.
-# The two jobs share one concurrency group so two pushes to the branch never race. Actions are pinned like the others.
+# Product numbers. Every hour it reads PostHog with the read-only key POSTHOG_READ_KEY and writes products/<product>.json
+# on the footfall branch: totals only. It then counts the product files that have data and are under 36 hours old, and writes
+# products/published.json, so a file that stops refreshing lowers the count. The count is saved even when the read fails.
+# Logic and tests: src/products.js. The key is a repository secret with the query:read scope, read by the read step only.
+# Concurrent runs of this workflow share one group, so two of them never race. Actions are pinned like the others.
 name: products
 
 on:
   schedule:
-    - cron: "41 4 * * *"
     - cron: "23 * * * *"
   workflow_dispatch:
 
@@ -35,8 +34,7 @@ jobs:
         run: |
           git clone --quiet --branch footfall --single-branch "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" store || git init --quiet store
           mkdir -p store/products
-      - name: Read PostHog (the daily run, or a run by hand)
-        if: github.event.schedule != '23 * * * *'
+      - name: Read PostHog
         env:
           POSTHOG_READ_KEY: ${{ secrets.POSTHOG_READ_KEY }}
         run: node scripts/products.mjs read store
@@ -44,6 +42,7 @@ jobs:
         if: always()
         run: node scripts/products.mjs check store
       - name: Save to the footfall branch
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

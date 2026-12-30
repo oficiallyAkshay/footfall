@@ -1,4 +1,4 @@
-// Product numbers: reads PostHog once a day and builds one public totals-only file for each product.
+// Product numbers: reads PostHog every hour and builds one public totals-only file for each product.
 // A headline total is over all time; installs are those of the last 30 days. The file's keys are listed in docs/products.md.
 // A file holds counts and fixed words only: never an install id, an address or a place. `checkPublic` refuses any other key or value.
 // A product with no events gets a file that says "no data yet" and is not counted as published (`publishedCount`).
@@ -22,6 +22,7 @@ const DAILY_EVENT = 'daily';
 const BASE_FIELDS = ['product', 'is_test', 'diag_schema'];
 
 // Returns { host, products: [{ name, project, untagged, numbers: [{ key, group, event (absent: any), of, field or fields, all_time }] }] } or throws an Error that says what is wrong.
+// A product whose events carry a new random id each time says `no_install_id`: installs are then never counted by id.
 // `of` is "events" (how many were sent), "installs" (how many installs sent one), or a total of a field: "sum", "max" or "latest". The names the config lists are the only products read.
 export function loadProductsConfig(raw) {
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.products) || raw.products.length === 0) throw new Error('products must be a non-empty list');
@@ -41,11 +42,13 @@ export function loadProductsConfig(raw) {
       if (isTotal(n) && !several && !FIELD.test(n.field ?? '')) throw new Error(`product ${p.name}: a total needs a field, a property name`);
       return { key: n.key, group: n.group, ...(n.event === undefined ? {} : { event: n.event }), of: n.of, ...(several ? { fields: n.fields } : isTotal(n) ? { field: n.field } : {}), ...(n.all_time === true ? { all_time: true } : {}) };
     });
+    const noInstallId = p.no_install_id === true;
+    if (noInstallId && numbers.some((n) => n.of === 'installs' || n.of === 'max')) throw new Error(`product ${p.name}: with no install id a number cannot be installs or max`);
     if (new Set(numbers.map((n) => n.key)).size !== numbers.length) throw new Error(`product ${p.name}: number keys must be unique`);
     const fields = p.fields ?? [];
     if (!Array.isArray(fields) || fields.some((f) => !/^[a-z][a-z0-9_]*$/.test(f ?? ''))) throw new Error(`product ${p.name}: fields must be a list of property names`);
     if (!EVENT.test(p.daily_event ?? DAILY_EVENT)) throw new Error(`product ${p.name}: daily_event is not an event name`);
-    return { name: p.name, project: quiet ? null : String(p.project), untagged: p.untagged === true, numbers, fields, daily_event: quiet ? null : (p.daily_event ?? DAILY_EVENT) };
+    return { name: p.name, project: quiet ? null : String(p.project), untagged: p.untagged === true, ...(noInstallId ? { no_install_id: true } : {}), numbers, fields, daily_event: quiet ? null : (p.daily_event ?? DAILY_EVENT) };
   });
   return { host, products };
 }
@@ -65,6 +68,7 @@ function eventsOf(product) {
 }
 
 // The counts of a product: installs sending in 30 days, installs active in 7 days, events ever, then each listed count.
+// With no install id the two install counts are 0 here and are left out of the file.
 // A listed count is of the last 30 days unless it says all_time. A count of installs with no event takes any event of the product.
 export function queryFor(product) {
   const extra = product.numbers.filter((n) => !isTotal(n)).map((n) => {
@@ -72,12 +76,14 @@ export function queryFor(product) {
     if (!match) return 'countDistinct(distinct_id)';
     return n.of === 'events' ? `countIf(${match})` : `countDistinctIf(distinct_id, ${match})`;
   });
-  return [`select countDistinctIf(distinct_id, ${within(30)}), countDistinctIf(distinct_id, ${within(7)}), count()${extra.map((e) => `, ${e}`).join('')}`, eventsOf(product)].join(' ');
+  const headline = product.no_install_id ? '0, 0' : `countDistinctIf(distinct_id, ${within(30)}), countDistinctIf(distinct_id, ${within(7)})`;
+  return [`select ${headline}, count()${extra.map((e) => `, ${e}`).join('')}`, eventsOf(product)].join(' ');
 }
 
 // The totals of a product, or null when it lists none. Each install first gives one value: the sum of a field (amounts of
 // one day), its highest (a running total, so it is never added up twice) or its newest in 30 days (how many there are now).
 // The installs are then added up. An install with no such field gives no value.
+// With no install id a newest value cannot be told apart by install, so it is the values of the last full day added up.
 // A newest value may add several `fields` of one event: a missing one counts as nothing, and an event with none of them is passed over.
 export function totalsQueryFor(product) {
   const totals = product.numbers.filter(isTotal);
@@ -87,13 +93,14 @@ export function totalsQueryFor(product) {
     const value = n.fields ? values.map((v) => `if(${v} >= 0, ${v}, 0)`).join(' + ') : values[0];
     const held = values.map((v) => `${v} >= 0`).join(' or ');
     const match = `event = '${n.event}' and ${n.fields ? `(${held})` : held}`;
+    if (n.of === 'latest' && product.no_install_id) return `sumIf(${value}, ${match} and toDate(timestamp) = today() - 1) as t${i}`;
     if (n.of === 'latest') return `argMaxIf(${value}, timestamp, ${match} and ${within(30)}) as t${i}`;
     return `${n.of}If(${value}, ${match}) as t${i}`;
   });
   return `select ${totals.map((_, i) => `sum(t${i})`).join(', ')} from (select ${inner.join(', ')} ${eventsOf(product)} group by distinct_id)`;
 }
 
-// The query for the newest daily event of a product: its properties, as the fault check reads them.
+// The query for the newest report (`daily_event`) of a product: its properties, as the fault check reads them.
 function diagQueryFor(product) {
   return `select properties ${eventsOf(product)} and event = '${product.daily_event ?? DAILY_EVENT}' order by timestamp desc limit 1`;
 }
@@ -124,7 +131,8 @@ export function buildFile(product, row, generated, diag, totals = []) {
     const total = totals?.[summed++];
     if (typeof total === 'number' && total >= 0) groups[n.group][n.key] = Math.floor(total);
   }
-  return { ...base, status: 'ok', window_days: 30, installs_sending: installs, active_installs: active, ...groups, ...(diag ? { diag_schema: diag.schema, diag_extra_fields: diag.extra } : {}) };
+  const headline = product.no_install_id ? {} : { installs_sending: installs, active_installs: active };
+  return { ...base, status: 'ok', window_days: 30, ...headline, ...groups, ...(diag ? { diag_schema: diag.schema, diag_extra_fields: diag.extra } : {}) };
 }
 
 const isCount = (v) => Number.isInteger(v) && v >= 0;
@@ -142,7 +150,10 @@ export function checkPublic(file, product) {
   if (file.status === 'ok') {
     for (const k of ['window_days', 'installs_sending', 'active_installs', 'diag_schema', 'diag_extra_fields', ...GROUPS]) allowed.add(k);
     for (const k of ['diag_schema', 'diag_extra_fields']) if (k in file && !isCount(file[k])) faults.push(k);
-    for (const k of ['window_days', 'installs_sending', 'active_installs']) if (!isCount(file[k])) faults.push(k);
+    // The two install counts come as a pair. A product with no install id has neither; every other product has both.
+    const counted = product ? !product.no_install_id : 'installs_sending' in file || 'active_installs' in file;
+    for (const k of ['installs_sending', 'active_installs']) if (counted ? !isCount(file[k]) : k in file) faults.push(k);
+    if (!isCount(file.window_days)) faults.push('window_days');
     for (const g of GROUPS) {
       if (!file[g] || typeof file[g] !== 'object') faults.push(g);
       else for (const [k, v] of Object.entries(file[g])) if (!/^[a-z][a-z_]*[a-z0-9]?$/.test(k) || k.length > 40 || !isCount(v) || (product && !product.numbers.some((n) => n.group === g && n.key === k))) faults.push(`${g}.${k}`);
