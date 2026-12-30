@@ -8,7 +8,7 @@ import path from 'node:path';
 import { run } from '../../src/action.js';
 import { loadConfig as load } from '../../src/core/loader.js';
 import { ADAPTERS } from '../../src/adapters/index.js';
-import { SHAPES, arrange } from '../../src/presets/index.js';
+import { SHAPES, arrange, detect, loadPresets } from '../../src/presets/index.js';
 const loadConfig = (raw) => load(raw, { shapes: SHAPES, adapters: ADAPTERS });
 import { render } from '../../src/widget/render.js';
 import { footer } from '../../src/widget/footer.js';
@@ -277,10 +277,10 @@ suite('presets', { concurrency: true }, () => {
   test('the seven presets group their metrics by the six sources of the decision', async () => {
     const dir = new URL('../../src/presets/', import.meta.url);
     const names = ['cli', 'custom', 'github-action', 'library', 'prompt-pack', 'skill', 'template'];
-    assert.deepEqual(fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort(), names.map((n) => `${n}.json`));
+    assert.deepEqual(fs.readdirSync(dir).filter((f) => f !== 'index.js').sort(), names.map((n) => `${n}.js`));
     const github = ['stars', 'forks', 'watchers', 'contributors', 'clones', 'page_views', 'unique_visitors'].map((m) => `github.${m}`);
     for (const name of names) {
-      const preset = JSON.parse(fs.readFileSync(new URL(`${name}.json`, dir), 'utf8'));
+      const preset = await import(new URL(`${name}.js`, dir).href);
       const group = Object.fromEntries(preset.groups.map((g) => [g.source, [...g.metrics].sort()]));
       const registry = name === 'library' || name === 'cli';
       assert.deepEqual(Object.keys(group).sort(), ['clonometer', 'code-search', 'github', 'json', ...(registry ? ['registry'] : []), 'releases'], name);
@@ -289,7 +289,8 @@ suite('presets', { concurrency: true }, () => {
       assert.deepEqual(group['code-search'], ['github.references'], name);
       assert.deepEqual(group.clonometer, ['clonometer.unique_cloners'], name);
       assert.deepEqual(group.registry, registry ? ['package.downloads'] : undefined, name);
-      assert.deepEqual(Object.keys(preset), ['groups'], `${name}: a preset holds no threshold; the defaults live in src/core/contract.js`);
+      assert.deepEqual(Object.keys(preset).sort(), ['detect', 'groups', 'rank'], `${name}: a preset holds its groups and its detection rule, and no threshold; the defaults live in src/core/contract.js`);
+      assert.equal(typeof preset.detect, 'function', name);
     }
   });
 });
@@ -302,4 +303,17 @@ test('every shape but custom hides an unlisted metric of each built-in adapter b
     }
     assert.equal(arrange({ shape, sources: [{ id: 'p', adapter: './mine.js' }] }).hidden('nobody.lists_this', 'p'), false, `${shape} path adapter`);
   }
+});
+
+test('a preset file added alone to a folder is found by detection, with no other file changed', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'footfall-presets-'));
+  for (const f of fs.readdirSync(new URL('../../src/presets/', import.meta.url))) {
+    if (f !== 'index.js') fs.copyFileSync(new URL(`../../src/presets/${f}`, import.meta.url), path.join(dir, f));
+  }
+  const facts = { first: (names) => names.find((n) => n === 'game.cfg'), manifest: undefined, skill: false, prompts: false };
+  assert.deepEqual(detect(facts, await loadPresets(dir)), { shape: 'custom', reason: 'no file names a shape' });
+  fs.writeFileSync(path.join(dir, 'game.js'), "export const rank = 0;\nexport const groups = [];\nexport const detect = ({ first }) => first(['game.cfg']);\n");
+  const presets = await loadPresets(dir);
+  assert.ok('game' in presets);
+  assert.deepEqual(detect(facts, presets), { shape: 'game', reason: 'game.cfg' });
 });

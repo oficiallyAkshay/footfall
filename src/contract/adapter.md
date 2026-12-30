@@ -1,6 +1,6 @@
 # Adapter contract
 
-This document is the adapter side of Footfall and the config schema. The output side (numbers file, State, store operations) is in `output.md`. Contract version: `1.5`.
+This document is the adapter side of Footfall and the config schema. The output side (numbers file, State, store operations) is in `output.md`. Contract version: `1.6`.
 
 ## Version rule
 
@@ -200,7 +200,7 @@ The shape of a repository picks which metrics the bar shows and in what order. T
 | `prompt-pack` | a non-empty `prompts/` folder, and no skill file |
 | `custom` | no row above, or both a skill file and a non-empty `prompts/` folder; the run goes on |
 
-A preset is the file `src/presets/<shape>.json`. The files ship with Footfall and are not read from the repository it counts, so they carry no version field and no rule for a bad one. Until the first release a change to them needs no bump (see Stability).
+A preset is the file `src/presets/<shape>.js`. It exports `groups` (below), `rank` (the place of its rule in the table above; the lowest rank is asked first) and `detect`, the function that returns the reason when the repository has the shape. A new shape is one new file. The files ship with Footfall and are not read from the repository it counts, so they carry no version field and no rule for a bad one. Until the first release a change to them needs no bump (see Stability).
 
 | Key | Type | Meaning |
 |---|---|---|
