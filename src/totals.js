@@ -103,15 +103,25 @@ export function fillPage(html, file) {
   const collecting = !Object.values(file.totals).some((x) => 'value' in x);
   let out = html.replace(/<div class="t" data-total="(\w+)"><dt><span><\/span> <span class="end"><span><\/span>(.*?)<\/dd><dd class="rule"><\/dd><\/div>/g, (whole, key, rest) => {
     const x = file.totals[key];
-    if (!x) return whole;
+    if (!x || typeof x.label !== 'string' || typeof x.rule !== 'string') return whole;
     const words = x.label.split(' ');
     const last = words.pop();
-    const svg = /<svg.*<\/svg>/.exec(rest)[0];
+    const svg = /<svg.*<\/svg>/.exec(rest)?.[0];
+    if (svg === undefined) return whole; // no inline icon: keep the cell as it is
     const fl = collecting || isFloor(x.display) || x.display === COLLECTING;
     return `<div class="t" data-total="${key}"><dt><span>${escape(words.join(' '))}</span> <span class="end"><span>${escape(last)}</span> ${svg}</span></dt><dd${fl ? ' class="fl"' : ''}>${escape(collecting ? 'collecting' : x.display)}</dd><dd class="rule">${escape(x.rule)}</dd></div>`;
   });
   if (!collecting) out = out.replace(/(<p class="note basis") hidden>(.*?<span class="asof">)<\/span>/, `$1>$2${escape(file.generated)}</span>`);
   return out;
+}
+
+// A totals file as the page and the deploy read it: every total has a text label and rule, and a text display when it has a value.
+// Returns the file, or null when it is not one.
+export function parseTotals(raw) {
+  const t = raw && typeof raw === 'object' ? raw.totals : null;
+  if (!t || typeof t !== 'object' || typeof raw.generated !== 'string') return null;
+  const ok = Object.values(t).every((x) => x && typeof x.label === 'string' && typeof x.rule === 'string' && (!('value' in x) || typeof x.display === 'string'));
+  return ok ? raw : null;
 }
 
 async function readNumbers(repo, branch, fetchFn) {
@@ -151,7 +161,15 @@ export async function main({ cwd = process.cwd(), out = console, fetch: fetchFn 
     // The committed totals file ships; its numbers still go into the built page.
     const kept = path.resolve(cwd, 'site/totals.json');
     if (fs.existsSync(page) && fs.existsSync(kept)) {
-      fs.writeFileSync(page, fillPage(fs.readFileSync(page, 'utf8'), JSON.parse(fs.readFileSync(kept, 'utf8'))));
+      let file = null;
+      try {
+        file = parseTotals(JSON.parse(fs.readFileSync(kept, 'utf8')));
+      } catch { /* unreadable: the same as not a totals file */ }
+      if (!file) {
+        out.error('::error::site/totals.json is not a totals file; fix it or run the totals again');
+        return EXIT.INVALID;
+      }
+      fs.writeFileSync(page, fillPage(fs.readFileSync(page, 'utf8'), file));
       out.log('totals: no numbers file could be read (see the skipped lines above); site/index.html keeps the last filled totals of site/totals.json');
     }
     out.error('::error::no listed repository could be read; site/totals.json is unchanged');

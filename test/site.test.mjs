@@ -3,7 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { TOTALS, fillPage, sumTotals } from '../src/totals.js';
+import os from 'node:os';
+import path from 'node:path';
+import { TOTALS, fillPage, main, parseTotals, sumTotals } from '../src/totals.js';
 import { escape, render } from '../src/widget/render.js';
 import { css as themeCss } from '../src/widget/themes.js';
 
@@ -218,4 +220,34 @@ test('phone table headers hold 12 px without breaking a word, and headings balan
   assert.doesNotMatch(head, /hyphens/);
   assert.match(phone, /table\{min-width:760px\}/);
   assert.match(html, /h1,h2,h3\{text-wrap:balance\}/);
+});
+
+test('a cell with no icon is kept, and every cell of a filled page is filled', () => {
+  const file = sumTotals([], { repositories: ['a/b'], thresholds: {} }, '2026-11-02');
+  for (const t of Object.values(file.totals)) { t.value = 1; t.display = '1'; }
+  const bare = html.replace(/(<div class="t" data-total="stars">.*?)<svg.*?<\/svg>/, '$1');
+  assert.doesNotMatch(/<div class="t" data-total="stars">.*?<\/div>/.exec(bare)[0], /<svg/);
+  assert.doesNotThrow(() => fillPage(bare, file));
+  assert.match(/<div class="t" data-total="stars">.*?<\/div>/.exec(fillPage(bare, file))[0], /&hellip;/);
+  for (const [cell] of fillPage(html, file).matchAll(/<div class="t" data-total="\w+">.*?<\/div>/g)) assert.doesNotMatch(cell, /&hellip;/);
+});
+
+test('a totals file with label 5 is refused by parseTotals, by the page and by main with exit 2, and never throws', async () => {
+  const bad = { version: '1.0', generated: '2026-11-02', totals: { stars: { label: 5, rule: 'r', display: '1', value: 1 } } };
+  assert.equal(parseTotals(bad), null);
+  assert.equal(parseTotals(collecting), collecting);
+  const page = await draw(bad);
+  assert.equal(page.one['.failed'].hidden, false);
+  assert.deepEqual(page.walls.map((w) => w.hidden), [true, true]);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-'));
+  fs.mkdirSync(path.join(dir, 'site'));
+  fs.copyFileSync(new URL('../totals.config.json', import.meta.url), path.join(dir, 'totals.config.json'));
+  fs.writeFileSync(path.join(dir, 'site/index.html'), html);
+  fs.writeFileSync(path.join(dir, 'site/totals.json'), JSON.stringify(bad));
+  const quiet = { log() {}, error() {} };
+  const down = async () => ({ ok: false, status: 404 });
+  assert.equal(await main({ cwd: dir, out: quiet, fetch: down }), 2);
+  assert.equal(fs.readFileSync(path.join(dir, 'site/index.html'), 'utf8'), html);
+  fs.writeFileSync(path.join(dir, 'site/totals.json'), JSON.stringify(collecting));
+  assert.equal(await main({ cwd: dir, out: quiet, fetch: down }), 1);
 });
