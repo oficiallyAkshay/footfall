@@ -224,7 +224,7 @@ async function ask(product, config, http, query = queryFor(product)) {
   return (await res.json()).results?.[0];
 }
 
-// Exit 0 every product written, 1 none could be read, 2 the config or the key is missing.
+// Exit 0 every product written, 1 none could be read, 2 the config or the key is missing, 4 some product was skipped after the others were written.
 // A product that cannot be read keeps its last file (nothing is written for it) and is named in the log.
 export async function read({ cwd = process.cwd(), outDir, out = console, fetch: fetchFn = fetch, now = Date.now(), env = {} } = {}) {
   let config;
@@ -275,9 +275,10 @@ export async function read({ cwd = process.cwd(), outDir, out = console, fetch: 
     if (name !== f && name !== 'published' && NAME.test(name) && !listed.has(name)) fs.rmSync(path.resolve(outDir, 'products', f));
   }
   out.log(`products: ${written} of ${config.products.length} written`);
-  // A skipped product keeps its old file, so the job would stay green until the file is 36 hours old.
+  // A skipped product keeps its old file, so the run ends red now, after every other product is written.
   if (skipped.length > 0) out.log(`::warning::products skipped: ${skipped.join(', ')}`);
-  return written === 0 ? EXIT.NOTHING : EXIT.OK;
+  if (written === 0) return EXIT.NOTHING;
+  return skipped.length > 0 ? EXIT.HARD : EXIT.OK;
 }
 
 // The hourly check: reads the product files in `dir/products`, writes `dir/products/published.json` and `dir/posthog-coverage.json`. Always exit 0.
