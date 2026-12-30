@@ -22,6 +22,10 @@ export const PLAIN_VIEW = Object.freeze({ hidden: () => false, compare: ([a], [b
 export const STATE_VERSION = '1.0';
 // The store branch a config, the widget and the totals script use when they name none.
 export const DEFAULT_STORE_BRANCH = 'footfall';
+// The Clonometer branch a config uses when it names none.
+export const DEFAULT_CLONOMETER_BRANCH = 'badges';
+// Why a store branch is refused: 'main' or 'clonometer' (it is the Clonometer branch), else null. The config check and the totals config share it.
+export const refusedStoreBranch = (store, clonometer = DEFAULT_CLONOMETER_BRANCH) => (store === 'main' ? 'main' : store === clonometer ? 'clonometer' : null);
 // The numbers file on the store branch: the writer writes it, the widget and the totals script read it.
 export const NUMBERS_FILE = 'footfall.numbers.json';
 // A repository as `owner/name`, in the config and the totals config.

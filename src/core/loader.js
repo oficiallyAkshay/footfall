@@ -2,7 +2,7 @@
 
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { AdapterError, DEFAULT_STORE_BRANCH, METRIC_NAME, REPO_PATTERN, checkVersion, isWholeNumber } from './contract.js';
+import { AdapterError, DEFAULT_CLONOMETER_BRANCH, DEFAULT_STORE_BRANCH, METRIC_NAME, REPO_PATTERN, checkVersion, isWholeNumber, refusedStoreBranch } from './contract.js';
 
 const METRIC = /^[\w.-]+$/;
 
@@ -28,15 +28,16 @@ export function loadConfig(raw, { branch, shapes = [], adapters = {} } = {}) {
     repository: raw.repository,
     owner_accounts: owners,
     store_branch: branch ?? raw.store_branch ?? DEFAULT_STORE_BRANCH,
-    clonometer_branch: raw.clonometer_branch ?? 'badges',
+    clonometer_branch: raw.clonometer_branch ?? DEFAULT_CLONOMETER_BRANCH,
     clonometer_file: raw.clonometer_file ?? 'clones.json',
     sources: raw.sources,
     metrics: { ...raw.metrics },
   };
   // A list would pass the two comparisons below and still turn into a branch name when git reads it.
   for (const key of ['store_branch', 'clonometer_branch']) if (typeof config[key] !== 'string' || !config[key]) throw bad(`${key} must be a non-empty string`);
-  if (config.store_branch === 'main') throw bad('store branch must not be main');
-  if (config.store_branch === config.clonometer_branch) throw new AdapterError('SAME_BRANCH', `store branch ${config.store_branch} is the Clonometer branch`);
+  const refused = refusedStoreBranch(config.store_branch, config.clonometer_branch);
+  if (refused === 'main') throw bad('store branch must not be main');
+  if (refused === 'clonometer') throw new AdapterError('SAME_BRANCH', `store branch ${config.store_branch} is the Clonometer branch`);
   if (!Array.isArray(raw.sources) || raw.sources.length === 0) throw bad('sources must be a non-empty list');
   const ids = new Set();
   for (const s of raw.sources) {

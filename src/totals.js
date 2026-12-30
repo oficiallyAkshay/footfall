@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { FACTS } from './adapters/index.js';
-import { DEFAULT_STORE_BRANCH, EXIT, REPO_PATTERN, checkVersion, floorText, isFloor, isShown, isWholeNumber, parseNumbers, rawUrl, today as todayText } from './core/contract.js';
+import { DEFAULT_CLONOMETER_BRANCH, DEFAULT_STORE_BRANCH, EXIT, REPO_PATTERN, checkVersion, floorText, isFloor, isShown, isWholeNumber, parseNumbers, rawUrl, refusedStoreBranch, today as todayText } from './core/contract.js';
 import { createClient } from './core/client.js';
 import { createFileWriter } from './core/files.js';
 import { escape } from './widget/render.js';
@@ -44,7 +44,7 @@ export function loadTotalsConfig(raw) {
     thresholds[key] = v;
   }
   const store_branch = raw.store_branch ?? DEFAULT_STORE_BRANCH;
-  if (store_branch === 'main' || store_branch === 'badges') throw new Error(`store_branch must not be ${store_branch}: main and the Clonometer branch are never a store branch`);
+  if (refusedStoreBranch(store_branch, raw.clonometer_branch ?? DEFAULT_CLONOMETER_BRANCH)) throw new Error(`store_branch must not be ${store_branch}: main and the Clonometer branch are never a store branch`);
   return { repositories: repos, store_branch, thresholds };
 }
 
