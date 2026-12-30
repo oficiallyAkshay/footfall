@@ -14,7 +14,6 @@ A source names its adapter by a built-in id (`github`, `clonometer`, `json`, `ec
 export default {
   api_version: '1.0',
   metrics: { 'name.metric': 'count' },          // or a function of the config slice, for the JSON address
-  facts: { 'name.metric': { label: 'Plain name', show_at: 10 } }, // optional: the label and the threshold of each metric; the config key `metrics.<name>` wins
   needs: {
     hosts: ['api.example.com'],                 // or a function of the config slice
     files: [],                                  // documentation only; file access is limited to the repository root
