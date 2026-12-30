@@ -50,3 +50,18 @@ test("no contract row waits for the first release", () => {
     assert.doesNotMatch(read(`src/contract/${f}`), /Experimental until the first release/, f);
   }
 });
+
+test("the contributor guide names every tool the repo-checks workflow runs", () => {
+  const guide = read("CONTRIBUTING.md");
+  for (const tool of ["zizmor", "actionlint", "Spillproof", "osv-scanner", "lychee", "jscpd", "knip", "agnix"]) {
+    assert.match(guide, new RegExp(tool, "i"), tool);
+  }
+});
+
+test("the spec says when the Pages workflow runs", () => {
+  const spec = read("docs/spec.md");
+  assert.match(spec, /once a week, after each release, and on a merge to main/);
+  const pages = read(".github/workflows/pages.yml");
+  assert.match(pages, /schedule:/);
+  assert.match(pages, /branches: \[main\]/);
+});
