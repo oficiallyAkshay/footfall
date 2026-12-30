@@ -23,7 +23,6 @@ test('the script reports a new hole when run from a folder with a space', () => 
   writeFileSync(base, JSON.stringify(report()));
   const script = join(dir, 'osv-new.mjs');
   copyFileSync(fileURLToPath(new URL('../scripts/osv-new.mjs', import.meta.url)), script);
-  copyFileSync(fileURLToPath(new URL('../scripts/is-main.mjs', import.meta.url)), join(dir, 'is-main.mjs'));
   const r = spawnSync(process.execPath, [script, head, base], { encoding: 'utf8' });
   assert.equal(r.status, 1);
   assert.match(r.stdout, /A p@1\.0\.0/);

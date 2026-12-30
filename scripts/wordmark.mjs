@@ -1,6 +1,9 @@
 // Draws assets/wordmark.svg from its source, assets/wordmark.outline.json: one outline per letter, one ink.
 import fs from 'node:fs';
-import { isMain } from './is-main.mjs';
+import { realpathSync } from "node:fs";
+import { pathToFileURL } from 'node:url';
+// True when this file was started directly, also through a linked path.
+const startedDirectly = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
 
 const asset = (name) => new URL(`../assets/${name}`, import.meta.url);
 
@@ -11,4 +14,4 @@ export function draw({ label, ink, viewBox, glyphs }) {
 
 export const source = () => JSON.parse(fs.readFileSync(asset('wordmark.outline.json'), 'utf8'));
 
-if (isMain(import.meta.url)) fs.writeFileSync(asset('wordmark.svg'), draw(source()));
+if (startedDirectly) fs.writeFileSync(asset('wordmark.svg'), draw(source()));

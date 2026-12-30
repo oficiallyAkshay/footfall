@@ -1,9 +1,12 @@
 // Copies the bar files into site/ at deploy, so the site ships the tested files of src/ and keeps no copy of its own.
 // The files are src/widget/shell.js and every file it imports, found by reading the relative imports.
 import fs from 'node:fs';
+import { realpathSync } from "node:fs";
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isMain } from './is-main.mjs';
+import { pathToFileURL } from 'node:url';
+// True when this file was started directly, also through a linked path.
+const startedDirectly = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const src = path.join(root, 'src');
@@ -33,4 +36,4 @@ export function copyBar(to = path.join(root, 'site')) {
   return files;
 }
 
-if (isMain(import.meta.url)) console.log(copyBar().join('\n'));
+if (startedDirectly) console.log(copyBar().join('\n'));

@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 const scripts = fileURLToPath(new URL('../scripts/', import.meta.url));
 
 function linked() {
-  const dir = mkdtempSync(join(tmpdir(), 'is main '));
+  const dir = mkdtempSync(join(tmpdir(), 'linked start '));
   const link = join(dir, 'linked folder');
   symlinkSync(scripts, link);
   return { dir, link };
