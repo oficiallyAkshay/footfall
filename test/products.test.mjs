@@ -463,6 +463,15 @@ test('a number key with a digit passes the config check and the public file chec
   assert.deepEqual(checkPublic(f, p), []);
 });
 
+test('products and totals keep no copy of the network call or the file write', () => {
+  for (const f of ['src/products.js', 'src/totals.js']) {
+    const text = fs.readFileSync(f, 'utf8');
+    assert.match(text, /core\/client\.js/);
+    assert.match(text, /core\/files\.js/);
+    assert.doesNotMatch(text, /fetchFn\(|writeFileSync\(target/);
+  }
+});
+
 test('a read deletes the file of a product no longer in the config, and keeps the published file', async () => {
   const dir = tmp();
   fs.writeFileSync(path.join(dir, 'products.config.json'), JSON.stringify({ products: [product] }));

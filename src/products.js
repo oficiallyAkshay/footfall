@@ -6,6 +6,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { EXIT, isWholeNumber } from './core/contract.js';
+import { createClient } from './core/client.js';
+import { createFileWriter } from './core/files.js';
 
 const PRODUCTS_VERSION = '1.0';
 export const NO_DATA = 'no data yet';
@@ -140,17 +142,9 @@ export function buildFile(product, row, generated, diag, totals = []) {
 }
 
 // Writes `file` unless the file there says the same apart from its time (`generated` or `at`). A product file older than KEEP_HOURS is rewritten.
-function writeIfChanged(target, file, now, keepHours = Infinity) {
-  try {
-    const old = JSON.parse(fs.readFileSync(target, 'utf8'));
-    const bare = ({ generated, at, ...rest }) => JSON.stringify(rest);
-    const when = Date.parse(old.generated ?? old.at);
-    if (bare(old) === bare(file) && now - when < keepHours * HOURS) return false;
-  } catch {
-    // no file yet, or one that cannot be read: write it
-  }
-  fs.writeFileSync(target, `${JSON.stringify(file, null, 2)}\n`);
-  return true;
+function writeIfChanged(writer, rel, file, now, keepHours = Infinity) {
+  const bare = ({ generated, at, ...rest }) => JSON.stringify(rest);
+  return writer.writeJson(rel, file, (old) => old && bare(old) === bare(file) && now - Date.parse(old.generated ?? old.at) < keepHours * HOURS);
 }
 
 const isCount = (v) => Number.isInteger(v) && v >= 0;
@@ -218,13 +212,13 @@ export function coverage(files, products, now) {
   return { version: PRODUCTS_VERSION, at: new Date(now).toISOString(), products_published: count('published'), products_fault_ready: count('fault_ready'), products_numbers_complete: count('numbers_complete'), products: out };
 }
 
-async function ask(product, config, key, fetchFn, query = queryFor(product)) {
-  const res = await fetchFn(`${config.host}/api/projects/${product.project}/query/`, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-    // A forced refresh: the default answer can be an hour old and empty.
+async function ask(product, config, http, query = queryFor(product)) {
+  // A forced refresh: the default answer can be an hour old and empty.
+  const res = await http.post(`${config.host}/api/projects/${product.project}/query/`, {
+    secret: 'POSTHOG_READ_KEY',
+    headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ query: { kind: 'HogQLQuery', query }, refresh: 'force_blocking' }),
-    signal: AbortSignal.timeout(60000),
+    timeoutMs: 60000,
   });
   if (!res.ok) throw new Error(`answered ${res.status}`);
   return (await res.json()).results?.[0];
@@ -247,25 +241,27 @@ export async function read({ cwd = process.cwd(), outDir, out = console, fetch: 
   const generated = new Date(now).toISOString();
   let written = 0;
   const skipped = [];
+  const writer = createFileWriter(outDir);
+  const http = createClient({ hosts: [new URL(config.host).hostname], secrets: { POSTHOG_READ_KEY: { value: env.POSTHOG_READ_KEY, host: new URL(config.host).hostname } }, fetch: fetchFn, log: () => {} });
   fs.mkdirSync(path.resolve(outDir, 'products'), { recursive: true });
   for (const product of config.products) {
     try {
-      const row = product.project ? await ask(product, config, env.POSTHOG_READ_KEY, fetchFn) : undefined;
+      const row = product.project ? await ask(product, config, http) : undefined;
       // An aggregate answers with one row even for no events, so no row is an answer that cannot be read: keep the last file.
       if (product.project && !Array.isArray(row)) throw new Error('the answer has no result row');
       const sums = product.project ? totalsQueryFor(product) : null;
-      const totals = sums ? await ask(product, config, env.POSTHOG_READ_KEY, fetchFn, sums) : undefined;
+      const totals = sums ? await ask(product, config, http, sums) : undefined;
       let diag;
       try {
         if (!product.project) throw new Error('it sends no telemetry');
-        diag = diagOf(product, await ask(product, config, env.POSTHOG_READ_KEY, fetchFn, diagQueryFor(product)));
+        diag = diagOf(product, await ask(product, config, http, diagQueryFor(product)));
       } catch (e) {
         out.log(`no daily event for ${product.name}: ${e.message}`);
       }
       const file = buildFile(product, row, generated, diag, totals);
       const faults = checkPublic(file, product);
       if (faults.length > 0) throw new Error(`refused: ${faults.join(', ')}`);
-      writeIfChanged(path.resolve(outDir, 'products', `${product.name}.json`), file, now, KEEP_HOURS);
+      writeIfChanged(writer, `products/${product.name}.json`, file, now, KEEP_HOURS);
       written++;
     } catch (e) {
       out.log(`skipped ${product.name}: ${e.message}`);
@@ -296,9 +292,9 @@ export function check({ cwd = process.cwd(), dir, out = console, now = Date.now(
     }
   }
   const result = publishedCount(files, config.products.map((p) => p.name), now);
-  fs.mkdirSync(path.resolve(dir, 'products'), { recursive: true });
-  writeIfChanged(path.resolve(dir, 'products', 'published.json'), result, now);
-  writeIfChanged(path.resolve(dir, 'posthog-coverage.json'), coverage(files, config.products, now), now);
+  const writer = createFileWriter(dir);
+  writeIfChanged(writer, 'products/published.json', result, now);
+  writeIfChanged(writer, 'posthog-coverage.json', coverage(files, config.products, now), now);
   out.log(`products published: ${result.published} of ${config.products.length}`);
   return EXIT.OK;
 }
