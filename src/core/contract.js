@@ -87,6 +87,21 @@ export class AdapterError extends Error {
 // The one numbers-file test: a supported version and a metrics object.
 export const isNumbersFile = (v) => checkVersion(v?.version) && Boolean(v.metrics) && typeof v.metrics === 'object';
 
+// An entry is fresh while its date is at most `staleAfterDays` days before today.
+export function isFresh(asOf, staleAfterDays, today) {
+  const days = (Date.parse(today) - Date.parse(asOf)) / 86400000;
+  return days <= staleAfterDays;
+}
+
+// The one entry test: an object with a display text. Every reader of a numbers entry starts here.
+export const isNumbersEntry = (m) => Boolean(m) && typeof m === 'object' && typeof m.display === 'string';
+
+// The one shown test: a readable entry that is not hidden and is still fresh on `today`.
+export const isShown = (m, today) => isNumbersEntry(m) && !m.hidden && isFresh(m.as_of, m.stale_after_days, today);
+
+// The one raw address of a repository's numbers file on its store branch.
+export const numbersUrl = (repo, branch) => `https://raw.githubusercontent.com/${repo}/${branch}/${NUMBERS_FILE}`;
+
 export const isHard = (code) => ERRORS[code].exit === 4;
 
 // `major.minor` as a string. A higher or lower minor is accepted; any other major, a missing or an unreadable version is not.

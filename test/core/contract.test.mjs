@@ -95,3 +95,25 @@ test('the masker replaces every secret value in every line', () => {
   log('token abc123 and xyz789 and abc123');
   assert.deepEqual(lines, ['token *** and *** and ***']);
 });
+
+test('one malformed numbers entry gets the same refusal in the contract, the bar and the footer', async () => {
+  const { isNumbersEntry, isShown, numbersUrl } = await import('../../src/core/contract.js');
+  const { render } = await import('../../src/widget/render.js');
+  const { footer } = await import('../../src/widget/footer.js');
+  const good = { display: '12', as_of: '2026-01-02', stale_after_days: 7, kind: 'count' };
+  for (const bad of [null, 'x', { ...good, display: 5 }, { ...good, hidden: true }]) {
+    assert.equal(isShown(bad, '2026-01-02'), false);
+    const file = { version: '1.1', metrics: { 'clonometer.clones_total': bad, 'github.page_views': good } };
+    assert.doesNotMatch(render(file, '2026-01-02'), /<li[^>]*><strong>5/);
+    assert.doesNotMatch(footer(file, '2026-01-02'), /Clones/);
+  }
+  assert.equal(isNumbersEntry(good), true);
+  assert.equal(isShown(good, '2026-01-02'), true);
+  assert.equal(numbersUrl('a/b', 'footfall'), 'https://raw.githubusercontent.com/a/b/footfall/footfall.numbers.json');
+});
+
+test('the raw numbers address is built in the contract alone', () => {
+  for (const f of ['src/widget/shell.js', 'src/totals.js']) {
+    assert.doesNotMatch(fs.readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8'), /raw\.githubusercontent/);
+  }
+});

@@ -13,8 +13,4 @@ export function evaluateFlip({ kind, value }, showAt, flippedAt, today, twoRun) 
   return { shown: false, display: floorText(showAt), pending: twoRun.pending || today };
 }
 
-// An entry is fresh while its date is at most `staleAfterDays` days before today.
-export function isFresh(asOf, staleAfterDays, today) {
-  const days = (Date.parse(today) - Date.parse(asOf)) / 86400000;
-  return days <= staleAfterDays;
-}
+export { isFresh } from './contract.js';

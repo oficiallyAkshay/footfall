@@ -5,8 +5,7 @@
 // When every field the file gives is stale, they give way to "Numbers not updated since <generated>." the same way.
 // Colours and type come from the page through --k-ink, --k-mute, --k-line, --k-panel and --k-font. Everything it prints is escaped.
 
-import { isNumbersFile } from '../core/contract.js';
-import { isFresh } from '../core/flip.js';
+import { isNumbersEntry, isNumbersFile, isShown } from '../core/contract.js';
 import { escape, staleLine } from './render.js';
 
 // Clones is the all-time Clonometer count; github.clones is a 14-day count and is never used here.
@@ -52,9 +51,9 @@ export function footer(numbers, today, { name = '', repo, credit = true } = {}) 
   let given = 0;
   for (const [field, metric] of Object.entries(SOURCES)) {
     const m = read ? numbers.metrics[metric] : undefined;
-    if (!m || typeof m.display !== 'string') continue;
+    if (!isNumbersEntry(m) || m.hidden) continue;
     given += 1;
-    if (isFresh(m.as_of, m.stale_after_days, today)) n[field] = escape(m.display);
+    if (isShown(m, today)) n[field] = escape(m.display);
   }
   const num = (word, value) => (value === undefined ? '' : `<div><dt>${word}</dt><dd>${value}</dd></div>`);
   const nums = !read

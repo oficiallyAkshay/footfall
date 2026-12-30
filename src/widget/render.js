@@ -3,8 +3,7 @@
 // and shows nothing for a file of an unknown schema major. When every metric it could show is stale, it shows one line,
 // "Numbers not updated since <generated>.", so a stopped daily run does not make the bar vanish with no cue. Everything it prints is escaped.
 
-import { defaultLabel, isFloor, isNumbersFile } from '../core/contract.js';
-import { isFresh } from '../core/flip.js';
+import { defaultLabel, isFloor, isNumbersEntry, isNumbersFile, isShown } from '../core/contract.js';
 import { css, themeClass } from './themes.js';
 
 const ENTITY = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -14,9 +13,9 @@ export const escape = (text) => String(text).replace(/[&<>"']/g, (c) => ENTITY[c
 // options.showDate: print each metric's date; off unless asked for.
 export function render(numbers, today, { theme, showDate = false } = {}) {
   if (!isNumbersFile(numbers)) return '';
-  const shown = Object.entries(numbers.metrics).filter(([, m]) => m && typeof m.display === 'string' && !m.hidden);
+  const shown = Object.entries(numbers.metrics).filter(([, m]) => isNumbersEntry(m) && !m.hidden);
   const items = shown
-    .filter(([, m]) => isFresh(m.as_of, m.stale_after_days, today))
+    .filter(([, m]) => isShown(m, today))
     .map(([name, m]) => {
       const floor = m.kind !== 'label' && isFloor(m.display);
       // A label equal to its metric name is the old default (a file written before the default labels): it shows the plain name too.
