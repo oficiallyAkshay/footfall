@@ -1,10 +1,11 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   // Entry points that no import reaches: the action file (action.yml), the adapters (loaded by name in
-  // src/core/loader.js), the bar (a module script on the site), the scripts and the site's own scripts.
+  // src/core/loader.js), the presets (loaded by scanning their folder), the bar (a module script on the site), the scripts and the site's own scripts.
   "entry": [
     "src/action.js",
     "src/adapters/*.js",
+    "src/presets/*.js",
     "src/widget/shell.js",
     "scripts/*.mjs",
     "test/**/*.test.mjs",
