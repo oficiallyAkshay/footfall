@@ -7,7 +7,6 @@ const SUPPORTED_MAJOR = '1';
 export const KINDS = Object.freeze(['count', 'label']);
 export const STATUS = Object.freeze({ OK: 'ok', PARTIAL: 'partial', SKIPPED: 'skipped', FAILED: 'failed' });
 export const EXIT = Object.freeze({ OK: 0, NOTHING: 1, INVALID: 2, STORE: 3, HARD: 4 });
-export const EXIT_PRECEDENCE = Object.freeze([2, 3, 1, 4, 0]);
 export const METRIC_NAME = /^\w[\w-]*\.[\w.-]+$/; // namespaced: "github.stars"; a bare word such as "constructor" is not a metric
 export const DEFAULT_SHOW_AT = 10;
 // Default thresholds, used by every shape and by the summed totals; the config key `metrics.<name>.show_at` overrides each. Any other count uses DEFAULT_SHOW_AT.
@@ -95,8 +94,27 @@ export const isNumbersEntry = (m) => Boolean(m) && typeof m === 'object' && type
 // The one fresh test of an entry: a readable entry still inside its stale limit on `today`. `hidden` is the bar's own cut.
 export const isShown = (m, today) => isNumbersEntry(m) && isFresh(m.as_of, m.stale_after_days, today);
 
-// The one raw address of a repository's numbers file on its store branch.
-export const numbersUrl = (repo, branch) => `https://raw.githubusercontent.com/${repo}/${branch}/${NUMBERS_FILE}`;
+// The one raw address of a file of a repository's branch: the numbers file, the Clonometer ledger.
+export const rawUrl = (repo, branch, file = NUMBERS_FILE) => `https://raw.githubusercontent.com/${repo}/${branch}/${file}`;
+
+// The one date: `YYYY-MM-DD`, a real calendar day. `today` is the UTC day as that text.
+export const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const isDate = (s) => typeof s === 'string' && DATE.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().startsWith(s);
+export const today = () => new Date().toISOString().slice(0, 10);
+// A date an observation or an entry may carry: a real day, not after `now`.
+export const isPastDate = (s, now = today()) => isDate(s) && s <= now;
+
+// The one reader of a numbers file's text: a supported file whose entries each have a display and a real as_of not after `now`.
+// An entry that fails is left out; a file that cannot be read, or is of another major, is null.
+export function parseNumbers(text, now = today()) {
+  try {
+    const v = JSON.parse(text);
+    if (!isNumbersFile(v)) return null;
+    return { ...v, metrics: Object.fromEntries(Object.entries(v.metrics).filter(([, m]) => isNumbersEntry(m) && isPastDate(m.as_of, now))) };
+  } catch {
+    return null;
+  }
+}
 
 export const isHard = (code) => ERRORS[code].exit === 4;
 

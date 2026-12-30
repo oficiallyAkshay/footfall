@@ -2,7 +2,7 @@
 // Exit codes: 0 ok, 1 nothing collected, 2 invalid input or state, 3 store failure, 4 published with hard failures.
 // When several apply the most severe ends the run, in the order 2, 3, 1, 4, 0.
 
-import { AdapterError, DEFAULT_SHOW_AT, DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STALE_AFTER_DAYS, ERRORS, defaultLabel, EXIT, STATE_VERSION, STATUS, isHard } from './core/contract.js';
+import { AdapterError, DEFAULT_SHOW_AT, DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STALE_AFTER_DAYS, ERRORS, defaultLabel, EXIT, STATE_VERSION, STATUS, isHard, today as todayText } from './core/contract.js';
 import { createClient, schemeOf } from './core/client.js';
 import { createFileReader } from './core/files.js';
 import { createLedger } from './core/ledger.js';
@@ -47,7 +47,7 @@ async function collect(args, seen) {
   if (code !== undefined && (status !== STATUS.PARTIAL || !ERRORS[code] || ERRORS[code].log !== 'info')) {
     throw new AdapterError('BAD_OBSERVATION', `a ${status} result may not carry the code ${String(code)}`);
   }
-  return { status, code, observations: checkObservations(result?.observations, declared, seen) };
+  return { status, code, observations: checkObservations(result?.observations, declared, seen, args.today) };
 }
 
 // Runs one source. Every failure becomes a status; nothing here throws.
@@ -99,7 +99,7 @@ async function isFirstRun(state, writer, branch) {
 
 export async function run(opts = {}) {
   const { env = {}, root = '.', fetch = globalThis.fetch, timeoutMs, branch } = opts;
-  const today = opts.today ?? new Date().toISOString().slice(0, 10);
+  const today = opts.today ?? todayText();
   const sleep = opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   const secretNames = Array.isArray(opts.config?.sources) ? opts.config.sources.flatMap((s) => Object.values(s?.secrets ?? {})) : [];
   const mask = createMasker(secretNames.map((n) => env[n]));

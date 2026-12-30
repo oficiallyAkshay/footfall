@@ -1,13 +1,13 @@
 // The Clonometer ledger reader. It only reads. An absent ledger branch is a skip; schema 1 is the one accepted value.
 
-import { AdapterError } from './contract.js';
+import { AdapterError, rawUrl } from './contract.js';
 
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
 
 export function createLedger({ http, repository, branch, file, sleep }) {
   async function read() {
     let doc;
-    const url = `https://raw.githubusercontent.com/${repository}/${branch}/${file}`;
+    const url = rawUrl(repository, branch, file);
     try {
       // Host allowed by the ticket: the Clonometer reader reads the public ledger file (no token, see test/fixtures/token-matrix.md).
       try {

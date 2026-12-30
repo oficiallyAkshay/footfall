@@ -12,7 +12,7 @@ const stubFetch = (body, ok = true) => {
   const urls = [];
   const fetch = async (url) => {
     urls.push(url);
-    return { ok, json: async () => body };
+    return { ok, text: async () => JSON.stringify(body) };
   };
   fetch.urls = urls;
   return fetch;

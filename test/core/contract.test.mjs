@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { BUILT_IN, ERRORS, EXIT, EXIT_PRECEDENCE, KINDS, STATUS, checkVersion } from '../../src/core/contract.js';
+import { BUILT_IN, ERRORS, EXIT, KINDS, STATUS, checkVersion } from '../../src/core/contract.js';
 import { createLogger, createMasker } from '../../src/core/log.js';
 
 const adaptersDir = new URL('../../src/adapters/', import.meta.url);
@@ -30,7 +30,6 @@ test('the contract names: two kinds, four statuses, five exit codes in the prece
   assert.deepEqual([...KINDS], ['count', 'label']);
   assert.deepEqual(Object.values(STATUS).sort(), ['failed', 'ok', 'partial', 'skipped']);
   assert.deepEqual(Object.values(EXIT).sort(), [0, 1, 2, 3, 4]);
-  assert.deepEqual([...EXIT_PRECEDENCE], [2, 3, 1, 4, 0]);
 });
 
 test('adapter.md has one error row per code with action, status, report, exit and attempts', () => {
@@ -97,7 +96,7 @@ test('the masker replaces every secret value in every line', () => {
 });
 
 test('one malformed numbers entry gets the same refusal in the contract, the bar and the footer', async () => {
-  const { isNumbersEntry, isShown, numbersUrl } = await import('../../src/core/contract.js');
+  const { isNumbersEntry, isShown, rawUrl } = await import('../../src/core/contract.js');
   const { render } = await import('../../src/widget/render.js');
   const { footer } = await import('../../src/widget/footer.js');
   const good = { display: '12', as_of: '2026-01-02', stale_after_days: 7, kind: 'count' };
@@ -109,11 +108,23 @@ test('one malformed numbers entry gets the same refusal in the contract, the bar
   }
   assert.equal(isNumbersEntry(good), true);
   assert.equal(isShown(good, '2026-01-02'), true);
-  assert.equal(numbersUrl('a/b', 'footfall'), 'https://raw.githubusercontent.com/a/b/footfall/footfall.numbers.json');
+  assert.equal(rawUrl('a/b', 'footfall'), 'https://raw.githubusercontent.com/a/b/footfall/footfall.numbers.json');
 });
 
-test('the raw numbers address is built in the contract alone', () => {
-  for (const f of ['src/widget/shell.js', 'src/totals.js']) {
-    assert.doesNotMatch(fs.readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8'), /raw\.githubusercontent/);
+test('the raw address and the date pattern are built in the contract alone', () => {
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
+  const root = new URL('../../src', import.meta.url).pathname;
+  for (const f of walk(root).filter((x) => x.endsWith('.js') && !x.endsWith('/core/contract.js') && !x.includes('/adapters/'))) {
+    const text = fs.readFileSync(f, 'utf8');
+    assert.doesNotMatch(text, /https:\/\/raw\.githubusercontent/, f);
+    assert.doesNotMatch(text, /\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$/, f);
   }
+});
+
+test('parseNumbers keeps real entries only and reads nothing else', async () => {
+  const { parseNumbers } = await import('../../src/core/contract.js');
+  const e = (as_of) => ({ display: '5', as_of });
+  const text = JSON.stringify({ version: '1.0', metrics: { 'a.ok': e('2026-01-02'), 'a.month': e('2026-13-45'), 'a.future': e('2026-01-03'), 'a.none': { as_of: '2026-01-02' } } });
+  assert.deepEqual(Object.keys(parseNumbers(text, '2026-01-02').metrics), ['a.ok']);
+  for (const bad of ['not json', '{"version":"2.0","metrics":{}}', '[]']) assert.equal(parseNumbers(bad, '2026-01-02'), null);
 });

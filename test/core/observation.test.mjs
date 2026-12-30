@@ -20,3 +20,10 @@ test('a passing list reserves its names and a repeat fails', () => {
   assert.throws(() => checkObservations([observe('github.stars', 3, 'count', ctx)], declared, seen), /two sources/);
   assert.throws(() => checkObservations([observe('github.stars', 1, 'count', ctx), observe('github.stars', 2, 'count', ctx)], declared, new Set()), /two sources/);
 });
+
+test('an as_of that is not a real day, or is after today, is BAD_OBSERVATION', () => {
+  for (const as_of of ['2026-13-45', '2026-02-30', '2026-01-03']) {
+    const o = observe('github.stars', 3, 'count', { today: as_of });
+    assert.throws(() => checkObservations([o], { 'github.stars': 'count' }, new Set(), '2026-01-02'), { code: 'BAD_OBSERVATION' }, as_of);
+  }
+});

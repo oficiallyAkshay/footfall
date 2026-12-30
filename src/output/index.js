@@ -6,8 +6,8 @@
 // and again only after a refused push. A push that is not a fast-forward is retried once on the new tip; any other refusal,
 // or a second one, fails the write (exit 3) with the first line git gave as the reason.
 
-import { AdapterError, DEFAULT_STORE_BRANCH, NUMBERS_FILE, STATE_VERSION } from '../core/contract.js';
-import { buildNumbers, emptiedSources, parseNumbers, parseState } from './build.js';
+import { AdapterError, DEFAULT_STORE_BRANCH, NUMBERS_FILE, STATE_VERSION, parseNumbers } from '../core/contract.js';
+import { buildNumbers, emptiedSources, parseState } from './build.js';
 import { git as realGit } from './git.js';
 
 export const STATE_FILE = 'footfall.state.json';
@@ -81,7 +81,7 @@ export function createWriter({ dir, git = realGit }) {
       const input = { date, config, statuses, entries, flips: state.flips };
       let emptied;
       await commit(config.store_branch, async (parent) => {
-        const prior = parseNumbers(await file(parent, NUMBERS_FILE));
+        const prior = parseNumbers(await file(parent, NUMBERS_FILE), date);
         emptied = emptiedSources(input, prior);
         return { [NUMBERS_FILE]: json(buildNumbers(input, prior)), [STATE_FILE]: json(stateOf(state)) };
       }, `Footfall numbers ${date}`);

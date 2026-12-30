@@ -4,9 +4,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STORE_BRANCH, EXIT, REPO_PATTERN, checkVersion, floorText, isFloor, isNumbersEntry, isWholeNumber, numbersUrl } from './core/contract.js';
+import { DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STORE_BRANCH, EXIT, REPO_PATTERN, checkVersion, floorText, isFloor, isNumbersEntry, isWholeNumber, parseNumbers, rawUrl, today as todayText } from './core/contract.js';
 import { isFresh } from './core/flip.js';
-import { parseNumbers } from './output/build.js';
 import { escape } from './widget/render.js';
 
 const TOTALS_VERSION = '1.0';
@@ -124,10 +123,10 @@ export function parseTotals(raw) {
   return ok ? raw : null;
 }
 
-async function readNumbers(repo, branch, fetchFn) {
-  const res = await fetchFn(numbersUrl(repo, branch), { signal: AbortSignal.timeout(15000) });
+async function readNumbers(repo, branch, fetchFn, today) {
+  const res = await fetchFn(rawUrl(repo, branch), { signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`answered ${res.status}`);
-  const numbers = parseNumbers(await res.text());
+  const numbers = parseNumbers(await res.text(), today);
   if (!numbers) throw new Error('not a numbers file of this major');
   return numbers;
 }
@@ -137,7 +136,7 @@ async function collectTotals(config, today, fetchFn, out) {
   const files = [];
   for (const repo of config.repositories) {
     try {
-      files.push(await readNumbers(repo, config.store_branch, fetchFn));
+      files.push(await readNumbers(repo, config.store_branch, fetchFn, today));
     } catch (e) {
       out.log(`skipped ${repo}: ${e.message}`);
     }
@@ -147,7 +146,7 @@ async function collectTotals(config, today, fetchFn, out) {
 
 // Exit 0 written, 1 no repository could be read (nothing written, the last file stays), 2 the config is not valid.
 // On exit 1 the job summary named by env.GITHUB_STEP_SUMMARY says the wall is unchanged and why.
-export async function main({ cwd = process.cwd(), out = console, fetch: fetchFn = fetch, today = new Date().toISOString().slice(0, 10), env = {} } = {}) {
+export async function main({ cwd = process.cwd(), out = console, fetch: fetchFn = fetch, today = todayText(), env = {} } = {}) {
   let config;
   try {
     config = loadTotalsConfig(JSON.parse(fs.readFileSync(path.resolve(cwd, 'totals.config.json'), 'utf8')));

@@ -3,7 +3,7 @@
 // which gives the raw file on the store branch. It only reads: nothing is sent and no visitor is tracked.
 // The pure parts are render.js (the strip) and footer.js (the footer); this file is exempt from the changed-line rule and is load-tested with a stub document.
 
-import { DEFAULT_STORE_BRANCH, numbersUrl } from '../core/contract.js';
+import { DEFAULT_STORE_BRANCH, parseNumbers, rawUrl, today as todayText } from '../core/contract.js';
 import { render } from './render.js';
 import { footer } from './footer.js';
 
@@ -17,16 +17,16 @@ export async function mount(doc, fetchFn, today) {
 // Each element on the page is drawn on its own, so a page can carry the strip and the footer together.
 async function draw(el, fetchFn, today) {
   const { address, repo, branch = DEFAULT_STORE_BRANCH, theme, showDate, shape, name, credit } = el.dataset;
-  const url = address ?? numbersUrl(repo, branch);
+  const url = address ?? rawUrl(repo, branch);
   const html = shape === 'footer'
     ? (numbers) => footer(numbers, today, { name, repo, credit: credit !== 'off' })
     : (numbers) => (numbers ? render(numbers, today, { theme, showDate: showDate !== undefined }) : '');
   try {
     const res = await fetchFn(url);
-    el.innerHTML = html(res.ok ? await res.json() : null);
+    el.innerHTML = html(res.ok ? parseNumbers(await res.text(), today) : null);
   } catch {
     el.innerHTML = html(null);
   }
 }
 
-if (typeof document !== 'undefined') mount(document, fetch, new Date().toISOString().slice(0, 10));
+if (typeof document !== 'undefined') mount(document, fetch, todayText());
