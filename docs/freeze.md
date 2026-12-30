@@ -2,7 +2,7 @@
 
 Date: 2026-12-05
 
-Contract version: `1.4` for `adapter.md`, `1.7` for `output.md`.
+Contract version: `1.5` for `adapter.md`, `1.8` for `output.md`.
 
 Result: no major. A fresh reader ran the contract-lock review on `src/contract/adapter.md` and `src/contract/output.md` together and found no major.
 
@@ -10,8 +10,8 @@ The ids below are the current texts (see the dated notes). Each id is the `git h
 
 | Document | Content id |
 |---|---|
-| `src/contract/adapter.md` | `ff5e210d1db8b0a4052492b7dd64036a6ab63c4e` |
-| `src/contract/output.md` | `e3d306bacc22e232c166e83f8e37d5afecd319a7` |
+| `src/contract/adapter.md` | `b4c705ef6620d2df5f2a7c5b376959e11b36e1e1` |
+| `src/contract/output.md` | `cec24ca5a587c52f41481f461f31d2e05e308ee2` |
 
 2026-12-19, version `1.3`: after the release of 2026-12-07 the preset files and the default `show_at` values are Stable, so the changes made after the freeze raise the contract version of both documents to `1.3`. A preset holds no threshold: the preset `show_at` key is gone, and every shape uses the default `show_at` values of `output.md`, which equal the removed preset values, so no output changes. The totals workflow runs once a week and by hand. Config schema, numbers file and State keep their versions (`1.1`, `1.1`, `1.0`). A fresh reader ran the contract-lock review again on the changes since `1.2` and found no major.
 
@@ -42,3 +42,5 @@ Version `1.1` changed these members of `1.0`: the default `clonometer_branch` is
 After this freeze, a change to a Stable member of either document bumps its version and runs the review again on the changed document.
 
 2026-12-27, versions unchanged (`adapter.md` `1.4`, `output.md` `1.7`): the `ledger.read` row now says the reader reads again once, after a 5 second `sleep`, when the file host answers with an error or no answer. No member, key or output changes.
+
+2026-12-30, `adapter.md` version `1.5`, `output.md` version `1.8`: the text now matches the code. The context has no `ledger` reader (the `clonometer` adapter reads the ledger with `http.getJson`; its rules moved to Built-in adapters) and has `settings`; `http.post` is listed; `as_of` must be a real day not after the run date; `write` takes `view`; `run` takes `adapters`, `shapes`, `arrange`, `detected` and `added`; the totals config reads `clonometer_branch`; the totals exit rules name the kept file. No code, key or output changes.
