@@ -64,6 +64,14 @@ jobs:
 <script type="module" src="src/widget/shell.js"></script>
 ```
 
+**One line instead of step 3.** Load the bar from a pinned release commit (v1.0.13), with no copy:
+
+```html
+<div data-footfall data-repo="owner/name"></div><script type="module" src="https://cdn.jsdelivr.net/gh/oficiallyAkshay/footfall@c04f12c2adba9e5c04cc849a4f8ca532906abac0/src/widget/shell.js"></script>
+```
+
+To update, take the full commit of a newer release from the [release page](https://github.com/oficiallyAkshay/footfall/releases).
+
 Or tell your coding assistant to set it up from [AGENTS.md](AGENTS.md).
 
 Footfall uses no LLM.
