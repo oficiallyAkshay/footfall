@@ -149,7 +149,10 @@ export async function main({ cwd = process.cwd(), out = console, fetch: fetchFn 
   if (files.length === 0) {
     // The committed totals file ships; its numbers still go into the built page.
     const kept = path.resolve(cwd, 'site/totals.json');
-    if (fs.existsSync(page) && fs.existsSync(kept)) fs.writeFileSync(page, fillPage(fs.readFileSync(page, 'utf8'), JSON.parse(fs.readFileSync(kept, 'utf8'))));
+    if (fs.existsSync(page) && fs.existsSync(kept)) {
+      fs.writeFileSync(page, fillPage(fs.readFileSync(page, 'utf8'), JSON.parse(fs.readFileSync(kept, 'utf8'))));
+      out.log('totals: no numbers file could be read (see the skipped lines above); site/index.html keeps the last filled totals of site/totals.json');
+    }
     out.error('::error::no listed repository could be read; site/totals.json is unchanged');
     if (env.GITHUB_STEP_SUMMARY) {
       fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `Totals: the wall is unchanged, because none of the ${config.repositories.length} listed repositories had a readable numbers file.\n`);
