@@ -1,6 +1,6 @@
 # Product files
 
-`scripts/products.mjs` writes `products/<name>.json` on the `footfall` branch every hour (`src/products.js`, `products.config.json`). The product websites read these files.
+`scripts/products.mjs` writes `products/<name>.json` on the `footfall` branch once a day (`src/products.js`, `products.config.json`). The product websites read these files.
 
 ## Shape
 
@@ -23,7 +23,7 @@
 - `installs_sending` is the installs of the last `window_days` days, `active_installs` those of the last 7 days. A product whose events carry no install id (spillproof) has neither.
 - A read of the newest report event also adds `diag_schema` and `diag_extra_fields`.
 - Every number is a whole count of zero or more. A total that no event holds yet is left out, never written as 0. A count of events or installs can be 0.
-- `daily_reports`, `engine_starts` and `installs_reporting` count the last 30 days. `daily_reports` counts report events, which ensemble and swarmjanitor send hourly, so it is not a count of days. Every other number is over all time, as far back as the events are kept, except `tickets_open`, `outcomes_open`, `pools` and `keys`: the newest value of each install seen in the last 30 days, added up. spillproof's `open_leaks` and `repos_protected` are covered below.
+- `daily_reports`, `engine_starts` and `installs_reporting` count the last 30 days. `daily_reports` counts report events, which swarmjanitor sends hourly, so it is not a count of days. Every other number is over all time, as far back as the events are kept, except `tickets_open`, `outcomes_open`, `pools` and `keys`: the newest value of each install seen in the last 30 days, added up. spillproof's `open_leaks` and `repos_protected` are covered below.
 - No sum is held back for resting on few installs: product files have no small-group limit. The thresholds in `src/contract/output.md` apply to the other files.
 - A new install id (sharing turned off and on again) counts as a new install, so a running total can then be added twice.
 
