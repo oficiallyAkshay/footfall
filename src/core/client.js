@@ -4,6 +4,7 @@
 import { AdapterError } from './contract.js';
 
 const MAX_REDIRECTS = 5;
+const MAX_RETRY_WAIT_MS = 60000;
 
 const BEARER = Object.freeze({ header: 'authorization', prefix: 'Bearer ' });
 
@@ -17,7 +18,7 @@ export function schemeOf(name, auth = 'bearer') {
 }
 
 // secrets: { NAME: { value, host, auth? } }. Adapters name a secret in `opts.secret`.
-export function createClient({ hosts, secrets = {}, fetch, log, timeoutMs = 15000 }) {
+export function createClient({ hosts, secrets = {}, fetch, log, timeoutMs = 15000, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   const allowed = new Set(hosts);
   const schemes = Object.fromEntries(Object.entries(secrets).map(([name, s]) => [name, schemeOf(name, s.auth)]));
 
@@ -53,8 +54,16 @@ export function createClient({ hosts, secrets = {}, fetch, log, timeoutMs = 1500
   const post = (url, opts) => send('POST', url, { ...opts, noRedirect: true });
 
   // GET and parse JSON; every failure is an AdapterError with a code from the error table.
+  // A rate limit with a retry-after header waits that long (capped) and asks once more.
   async function getJson(url, opts = {}) {
-    const res = await get(url, opts);
+    let res = await get(url, opts);
+    if (res.status === 429 || (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0')) {
+      const seconds = Number(res.headers.get('retry-after'));
+      if (Number.isFinite(seconds) && seconds >= 0 && res.headers.get('retry-after') !== null) {
+        await sleep(Math.min(seconds * 1000, MAX_RETRY_WAIT_MS));
+        res = await get(url, opts);
+      }
+    }
     if (res.status === 429 || (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0')) throw new AdapterError('RATE_LIMITED', `rate limited by ${new URL(url).hostname}`);
     if (res.status === 401 || res.status === 403) throw new AdapterError(opts.secret ? 'SECRET_REJECTED' : 'BAD_RESPONSE', `status ${res.status} from ${new URL(url).hostname}`);
     if (res.status === 404) throw new AdapterError('NOT_FOUND', `not found at ${new URL(url).hostname}`);
