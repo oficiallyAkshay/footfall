@@ -57,7 +57,7 @@ test('a totals file with no value shows one counting line in place of the wall',
 test('a totals file with values shows its figures and floors, and the rule line with its date', async () => {
   const file = sumTotals([{ metrics: { 'github.releases': { kind: 'count', display: '7', as_of: '2026-11-02', stale_after_days: 7 } } }], { repositories: ['example/one'], thresholds: { contributors: 5, watchers: 10, page_views: 50, stars: 50, referenced_by: 10 } }, '2026-11-02');
   const page = await draw(file);
-  assert.deepEqual(page.values, TOTALS.map((t) => file.totals[t.key].display));
+  assert.deepEqual(page.values, TOTALS.map((t) => file.totals[t.key].display ?? 'collecting'));
   assert.equal(page.values[TOTALS.findIndex((t) => t.key === 'releases')], '7');
   assert.equal(page.one['.empty'].hidden, true);
   assert.deepEqual(page.walls.map((w) => w.hidden), [false, false]);

@@ -1,6 +1,6 @@
 // The totals script: adds the numbers files of the listed public repositories into site/totals.json (Option A of the totals decision).
 // Reads each numbers file from the public store branch over https; sends nothing anywhere. Only a listed repository counts.
-// A floor adds zero. A total with no counted input shows the floor text of its inputs, or collecting, with no value. A total under its threshold is written as the floor only, with no value. Tests run it with a stub fetch.
+// A floor adds zero. A total with no counted input shows the floor text of its inputs, or a bare cell, with no value. A total under its threshold is written as the floor only, with no value. Tests run it with a stub fetch.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,7 +48,7 @@ export function loadTotalsConfig(raw) {
   return { repositories: repos, store_branch, thresholds };
 }
 
-const compact = (n) => (n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1)}k` : String(n));
+const compact = (n) => (n >= 1e6 ? `${(Math.floor(n / 1e5) / 10).toFixed(1)}M` : n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1)}k` : String(n));
 
 // An entry counts while it is a fresh count. A stale entry, or one with no usable date, is dropped.
 const fresh = (file, metric, today) => {
@@ -82,8 +82,9 @@ export function sumTotals(files, config, today) {
       }
     }
     if (counted === 0 && t.metric) {
-      // Nothing was counted: the floor text of the inputs, or collecting when no input had the metric. Never exact, never a value.
-      totals[t.key] = { label: t.label, window: t.window, rule: ruleFor(t, config), display: floors[0] ?? COLLECTING, exact: false };
+      // Nothing was counted: the floor text of the inputs, or a bare cell (label, window and rule only) when no input had the metric. Never exact, never a value.
+      const bare = { label: t.label, window: t.window, rule: ruleFor(t, config) };
+      totals[t.key] = floors.length ? { ...bare, display: floors[0], exact: false } : bare;
       continue;
     }
     const floor = t.threshold ? config.thresholds[t.key] : 0;
@@ -109,8 +110,8 @@ export function fillPage(html, file) {
     const last = words.pop();
     const svg = /<svg.*<\/svg>/.exec(rest)?.[0];
     if (svg === undefined) return whole; // no inline icon: keep the cell as it is
-    const fl = collecting || isFloor(x.display) || x.display === COLLECTING;
-    return `<div class="t" data-total="${key}"><dt><span>${escape(words.join(' '))}</span> <span class="end"><span>${escape(last)}</span> ${svg}</span></dt><dd${fl ? ' class="fl"' : ''}>${escape(collecting ? 'collecting' : x.display)}</dd><dd class="rule">${escape(x.rule)}</dd></div>`;
+    const fl = collecting || x.display === undefined || isFloor(x.display);
+    return `<div class="t" data-total="${key}"><dt><span>${escape(words.join(' '))}</span> <span class="end"><span>${escape(last)}</span> ${svg}</span></dt><dd${fl ? ' class="fl"' : ''}>${escape(collecting || x.display === undefined ? COLLECTING : x.display)}</dd><dd class="rule">${escape(x.rule)}</dd></div>`;
   });
   if (!collecting) out = out.replace(/(<p class="note basis") hidden>(.*?<span class="asof">)<\/span>/, `$1>$2${escape(file.generated)}</span>`);
   return out;

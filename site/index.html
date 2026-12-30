@@ -350,7 +350,7 @@ Promise.race([
   if(!t||typeof file.generated!=='string'||Object.keys(t).some(function(k){var x=t[k];return !x||typeof x.label!=='string'||typeof x.rule!=='string'||('value' in x&&typeof x.display!=='string')}))throw new Error('not a totals file');
   // No total has a value: no run has read a repository yet, so no figure shows.
   var collecting=!Object.keys(t).some(function(k){return 'value' in t[k]});
-  var shown=function(x){return collecting?'collecting':x.display};
+  var shown=function(x){return collecting||x.display===undefined?'collecting':x.display};
   document.querySelector('.asof').textContent=file.generated;
   // Before the first run: one line in place of the cells.
   document.querySelector('.empty').hidden=!collecting;
