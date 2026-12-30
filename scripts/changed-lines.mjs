@@ -1,9 +1,12 @@
 // The changed-line rule: a changed line of a .js file under src/ that no test runs fails the pull request.
 // Run after the suite wrote lcov.info, with BASE_REF set to the pull request's base branch. ci.yml calls it once for each Node version.
 import fs from "node:fs";
+import { realpathSync } from "node:fs";
 import path from "node:path";
 import cp from "node:child_process";
-import { isMain } from "./is-main.mjs";
+import { pathToFileURL } from "node:url";
+// True when this file was started directly, also through a linked path.
+const startedDirectly = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
 
 // The added or changed line numbers of each file in a `git diff -U0` text.
 export function changedLines(diff) {
@@ -44,7 +47,7 @@ export function faults(changed, cov) {
   return bad;
 }
 
-if (isMain(import.meta.url)) {
+if (startedDirectly) {
   const diff = cp.execFileSync("git", ["diff", "-U0", "--diff-filter=AMR", "origin/" + process.env.BASE_REF + "...HEAD"], { encoding: "utf8", maxBuffer: 1 << 28 });
   const bad = faults(changedLines(diff), coverage(fs.readFileSync("lcov.info", "utf8"), fs.realpathSync(process.cwd())));
   if (bad.length) { console.error(bad.join("\n")); process.exit(1); }
