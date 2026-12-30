@@ -3,6 +3,10 @@ import { suite, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { mkdtempSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { main } from '../../src/action.js';
 import { makeStore } from '../stubs/store.js';
 
@@ -92,4 +96,13 @@ suite('the Action', { concurrency: true }, () => {
     assert.equal(await act({ repair: 'reset-state' }), 3);
     assert.equal(await act(), 3);
   });
+});
+
+test('the Action starts when run through a linked folder path', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'action linked '));
+  const link = path.join(dir, 'linked src');
+  symlinkSync(fileURLToPath(new URL('../../src/', import.meta.url)), link);
+  const r = spawnSync(process.execPath, [path.join(link, 'action.js')], { cwd: dir, encoding: 'utf8' });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /CONFIG_INVALID/);
 });

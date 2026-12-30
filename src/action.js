@@ -5,7 +5,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../scripts/is-main.mjs';
 import { ADAPTERS } from './adapters/index.js';
 import { EXIT } from './core/contract.js';
 import { createFileReader } from './core/files.js';
@@ -161,4 +161,4 @@ export async function main(env = process.env, cwd = process.cwd(), out = console
   return result.exit;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = await main();
+if (isMain(import.meta.url)) process.exitCode = await main();
