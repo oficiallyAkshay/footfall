@@ -4,7 +4,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STORE_BRANCH, EXIT, REPO_PATTERN, checkVersion, floorText, isFloor, isNumbersEntry, isWholeNumber, parseNumbers, rawUrl, today as todayText } from './core/contract.js';
+import { FACTS } from './adapters/index.js';
+import { DEFAULT_STORE_BRANCH, EXIT, REPO_PATTERN, checkVersion, floorText, isFloor, isNumbersEntry, isWholeNumber, parseNumbers, rawUrl, today as todayText } from './core/contract.js';
 import { isFresh } from './core/flip.js';
 import { escape } from './widget/render.js';
 
@@ -36,7 +37,7 @@ export function loadTotalsConfig(raw) {
   if (!Array.isArray(repos) || repos.length === 0 || repos.some((r) => !REPO_PATTERN.test(r)) || new Set(repos).size !== repos.length) {
     throw new Error('repositories must be a non-empty list of unique owner/name');
   }
-  const thresholds = Object.fromEntries(TOTALS.filter((t) => t.threshold).map((t) => [t.key, DEFAULT_SHOW_AT_BY_METRIC[t.metric]]));
+  const thresholds = Object.fromEntries(TOTALS.filter((t) => t.threshold).map((t) => [t.key, FACTS[t.metric].show_at]));
   for (const [key, v] of Object.entries(raw.thresholds ?? {})) {
     if (!Object.hasOwn(thresholds, key) || !isWholeNumber(v)) throw new Error(`threshold ${key} must be a whole number of 1 or more, for a total that has one`);
     thresholds[key] = v;

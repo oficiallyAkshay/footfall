@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { run } from '../../src/run.js';
+import { run } from '../../src/action.js';
 import { createStubWriter } from '../stubs/writer.js';
 import { createFetch, fixture } from '../stubs/fetch.js';
 

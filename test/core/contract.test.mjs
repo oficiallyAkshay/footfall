@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { BUILT_IN, ERRORS, EXIT, KINDS, STATUS, checkVersion } from '../../src/core/contract.js';
+import { ADAPTERS } from '../../src/adapters/index.js';
+import { ERRORS, EXIT, KINDS, STATUS, checkVersion } from '../../src/core/contract.js';
 import { createLogger, createMasker } from '../../src/core/log.js';
 
 const adaptersDir = new URL('../../src/adapters/', import.meta.url);
@@ -9,8 +10,8 @@ const doc = fs.readFileSync(new URL('../../src/contract/adapter.md', import.meta
 
 test('built-in adapters import no network module', () => {
   const banned = /node:(https?|http2|net|tls|dns|dgram)\b|from\s+['"](https?|net|tls|dns|dgram|undici|node-fetch|axios)['"]|\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b/;
-  const files = fs.readdirSync(adaptersDir).filter((f) => f.endsWith('.js'));
-  assert.deepEqual(files.map((f) => f.replace('.js', '')).sort(), [...BUILT_IN].sort());
+  const files = fs.readdirSync(adaptersDir).filter((f) => f.endsWith('.js') && f !== 'index.js');
+  assert.deepEqual(files.map((f) => f.replace('.js', '')).sort(), Object.keys(ADAPTERS).sort());
   for (const f of files) assert.doesNotMatch(fs.readFileSync(new URL(f, adaptersDir), 'utf8'), banned, f);
 });
 

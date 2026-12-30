@@ -2,22 +2,21 @@
 
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { AdapterError, BUILT_IN, DEFAULT_STORE_BRANCH, KINDS, METRIC_NAME, REPO_PATTERN, checkVersion, isWholeNumber } from './contract.js';
-import { SHAPES } from '../presets/index.js';
+import { AdapterError, DEFAULT_STORE_BRANCH, METRIC_NAME, REPO_PATTERN, checkVersion, isWholeNumber } from './contract.js';
 
 const METRIC = /^[\w.-]+$/;
 
 const bad = (message) => new AdapterError('CONFIG_INVALID', message);
 
-// Returns the normalised config, or throws CONFIG_INVALID, SAME_BRANCH. `branch` is the Action input that overrides store_branch.
-export function loadConfig(raw, { branch } = {}) {
+// Returns the normalised config, or throws CONFIG_INVALID, SAME_BRANCH. `branch` is the Action input that overrides store_branch;
+// `shapes` lists the shapes a config may name and `adapters` maps each built-in adapter id to its module.
+export function loadConfig(raw, { branch, shapes = [], adapters = {} } = {}) {
   if (!raw || typeof raw !== 'object') throw bad('config is not an object');
   if (!checkVersion(raw.version)) throw bad('config version is missing, unreadable or of another major');
   if (!REPO_PATTERN.test(raw.repository ?? '')) throw bad('repository must be owner/name');
   const owners = raw.owner_accounts ?? [raw.repository.split('/')[0]];
   if (!Array.isArray(owners) || owners.some((o) => typeof o !== 'string')) throw bad('owner_accounts must be a list of names');
-  if (raw.shape !== undefined && !SHAPES.includes(raw.shape)) throw bad(`shape must be one of ${SHAPES.join(', ')}`);
-  // Checked as written, before a json source's own label and threshold are merged in: a merge would hide a bad entry.
+  if (raw.shape !== undefined && !shapes.includes(raw.shape)) throw bad(`shape must be one of ${shapes.join(', ')}`);
   const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
   if (raw.metrics !== undefined && !(isObject(raw.metrics) && Object.values(raw.metrics).every(isObject))) throw bad('metrics must be an object of objects');
   const order = raw.order === undefined ? [] : raw.order;
@@ -43,14 +42,11 @@ export function loadConfig(raw, { branch } = {}) {
   for (const s of raw.sources) {
     if (typeof s?.id !== 'string' || !METRIC.test(s.id) || ids.has(s.id)) throw bad('each source needs a unique id');
     ids.add(s.id);
-    if (typeof s.adapter !== 'string' || !(BUILT_IN.includes(s.adapter) || /^\.\.?\//.test(s.adapter))) throw bad(`source ${s.id}: adapter must be a built-in id or a relative path`);
+    const builtIn = typeof s.adapter === 'string' && Object.hasOwn(adapters, s.adapter);
+    if (typeof s.adapter !== 'string' || !(builtIn || /^\.\.?\//.test(s.adapter))) throw bad(`source ${s.id}: adapter must be a built-in id or a relative path`);
     if (s.secrets !== undefined && !(s.secrets && typeof s.secrets === 'object' && Object.values(s.secrets).every((v) => typeof v === 'string'))) throw bad(`source ${s.id}: secrets must map a name to an environment variable name`);
-    if (s.adapter === 'json') {
-      const c = s.config ?? {};
-      if (!METRIC_NAME.test(c.metric ?? '') || !KINDS.includes(c.kind) || typeof c.path !== 'string' || !(Boolean(c.url) !== Boolean(c.file))) throw bad(`source ${s.id}: json needs metric, kind, path and one of url or file`);
-      const entry = { ...(c.label !== undefined && { label: c.label }),...(c.show_at !== undefined && { show_at: c.show_at }) };
-      config.metrics[c.metric] = { ...entry, ...config.metrics[c.metric] };
-    }
+    const fault = builtIn ? adapters[s.adapter].check?.(s) : undefined;
+    if (fault) throw bad(`source ${s.id}: ${fault}`);
   }
   for (const [name, m] of Object.entries(config.metrics)) {
     if (m.label !== undefined && !(typeof m.label === 'string' && m.label)) throw bad(`metric ${name}: label must be a non-empty string`);
@@ -60,11 +56,11 @@ export function loadConfig(raw, { branch } = {}) {
 }
 
 // Loads the adapter module for a source and checks its api_version.
-export async function loadAdapter(source, root) {
+export async function loadAdapter(source, root, adapters = {}) {
   let adapter;
   try {
-    if (BUILT_IN.includes(source.adapter)) {
-      adapter = (await import(`../adapters/${source.adapter}.js`)).default;
+    if (Object.hasOwn(adapters, source.adapter)) {
+      adapter = adapters[source.adapter];
     } else {
       const file = path.resolve(root, source.adapter);
       if (!file.startsWith(path.resolve(root) + path.sep)) throw new Error('outside the repository');

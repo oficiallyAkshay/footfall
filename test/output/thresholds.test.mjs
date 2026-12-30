@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { run } from '../../src/run.js';
+import { run } from '../../src/action.js';
+import { ADAPTERS, FACTS } from '../../src/adapters/index.js';
 import { createStubWriter } from '../stubs/writer.js';
 import { createFetch } from '../stubs/fetch.js';
 import { makeStore } from '../stubs/store.js';
@@ -14,7 +15,9 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'footfall-thresholds-'));
 async function display(metric, value, metrics) {
   fs.writeFileSync(path.join(dir, 't.json'), JSON.stringify({ v: value }));
   const config = { version: '1.0', repository: 'o/r', sources: [{ id: 's', adapter: 'json', config: { file: 't.json', path: 'v', metric, kind: 'count' } }], ...(metrics && { metrics }) };
-  const r = await run({ config, root: dir, writer: createStubWriter(), today: '2026-11-02', env: {} });
+  // The json source stands in for the adapter that owns the metric, so it carries that metric's built-in facts.
+  const adapters = { ...ADAPTERS, json: { ...ADAPTERS.json, facts: () => ({ [metric]: FACTS[metric] ?? {} }) } };
+  const r = await run({ config, adapters, root: dir, writer: createStubWriter(), today: '2026-11-02', env: {} });
   return r.entries[0].display;
 }
 

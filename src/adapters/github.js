@@ -115,6 +115,13 @@ export default {
     'github.page_views': 'count', 'github.unique_visitors': 'count', 'github.releases': 'count', 'github.release_downloads': 'count', 'github.references': 'count',
     'github.version': 'label', 'github.licence': 'label', 'github.last_commit': 'label',
   },
+  // The plain label of each metric and, where a count has one, its default threshold; the config key `metrics.<name>` overrides each.
+  facts: {
+    'github.stars': { label: 'Stars', show_at: 50 }, 'github.forks': { label: 'Forks' }, 'github.watchers': { label: 'Watchers', show_at: 10 },
+    'github.contributors': { label: 'Contributors', show_at: 5 }, 'github.releases': { label: 'Releases' }, 'github.release_downloads': { label: 'Release downloads' },
+    'github.references': { label: 'Referenced by', show_at: 10 }, 'github.clones': { label: 'Clones, 14 days' }, 'github.page_views': { label: 'Page views, 14 days', show_at: 50 },
+    'github.unique_visitors': { label: 'Unique visitors, 14 days' }, 'github.version': { label: 'Version' }, 'github.licence': { label: 'Licence' }, 'github.last_commit': { label: 'Last commit' },
+  },
   needs: { hosts: ['api.github.com'], files: [], secrets: [{ name: 'token', host: 'api.github.com', required: false }] },
   async collect(ctx) {
     const observations = [];

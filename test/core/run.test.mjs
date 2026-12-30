@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { loadConfig } from '../../src/core/loader.js';
-import { run } from '../../src/run.js';
+import { loadConfig as load } from '../../src/core/loader.js';
+import { ADAPTERS } from '../../src/adapters/index.js';
+import { run } from '../../src/action.js';
 import { createStubWriter } from '../stubs/writer.js';
 import { createFetch } from '../stubs/fetch.js';
 import { makeRoot } from '../stubs/adapters.js';
@@ -87,7 +88,7 @@ test('a store branch of main is refused before any call, from the config and fro
 });
 
 test('the committed footfall.config.json loads: the github source reads TRAFFIC_TOKEN, the clonometer source no secret', () => {
-  const config = loadConfig(JSON.parse(fs.readFileSync(new URL('../../footfall.config.json', import.meta.url), 'utf8')));
+  const config = load(JSON.parse(fs.readFileSync(new URL('../../footfall.config.json', import.meta.url), 'utf8')), { adapters: ADAPTERS });
   assert.equal(config.repository, 'oficiallyAkshay/footfall');
   assert.deepEqual(config.sources.map((s) => s.adapter), ['github', 'clonometer']);
   assert.deepEqual(config.sources.map((s) => s.secrets), [{ token: 'TRAFFIC_TOKEN' }, undefined]);

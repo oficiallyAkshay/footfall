@@ -2,7 +2,7 @@
 // A first run (no earlier evidence) and a ledger-fed count flip on the first run at or over show_at.
 import { suite, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { run } from '../../src/run.js';
+import { run } from '../../src/action.js';
 import { makeRoot } from '../stubs/adapters.js';
 import { makeStore } from '../stubs/store.js';
 import { createFetch, fixture } from '../stubs/fetch.js';
