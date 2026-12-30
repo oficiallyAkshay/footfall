@@ -1,7 +1,7 @@
 // The numbers file, built from one run's entries. Pure: no file, no network, no git.
 // An entry that reaches here already carries the flip result: a floor has no `value`, and none is copied.
 
-import { checkVersion, isNumbersFile, isShown } from '../core/contract.js';
+import { DATE, checkVersion, isShown } from '../core/contract.js';
 import { isFresh } from '../core/flip.js';
 import { arrange } from '../presets/index.js';
 
@@ -12,19 +12,8 @@ const shape = (e) => ({
   stale_after_days: e.stale_after_days, bound: e.bound, owner_excluded: e.owner_excluded, source: e.source,
 });
 
-// The previous numbers file. Absent, unreadable, or of another major means no prior entries, by design.
-export function parseNumbers(text) {
-  try {
-    const v = JSON.parse(text);
-    return isNumbersFile(v) ? v : null;
-  } catch {
-    return null;
-  }
-}
-
 // The State file. Anything unreadable, of another major, or whose flips or pending are not metric-to-date maps comes back
 // as `{}`, which has no version, so the run halts on it. A readable State always holds both maps.
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const dateMap = (m) => m !== null && typeof m === 'object' && !Array.isArray(m) && Object.values(m).every((d) => typeof d === 'string' && DATE.test(d));
 export function parseState(text) {
   try {
