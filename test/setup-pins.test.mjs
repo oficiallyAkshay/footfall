@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 
 const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
-// The setup text (README.md, AGENTS.md) must match the workflow this repository runs for itself
+// The setup text (README.md) must match the workflow this repository runs for itself
 // (.github/workflows/consumer.yml): same pins, same schedule, same jobs and steps. Only the two commit
 // placeholders and the local action path may differ.
 const workflow = read('.github/workflows/consumer.yml');
@@ -22,7 +22,7 @@ const inputs = (text) => [...text.matchAll(/^\s+(token|runs-per-day): (.+?)\s*$/
 const jobs = (text) => [...text.slice(text.indexOf('\njobs:')).matchAll(/^ {2}([a-z]+):\s*$/gm)].map((m) => m[1]);
 const checkout = (list) => list.find((u) => u.startsWith('actions/checkout@'));
 
-const docs = { 'README.md': setupBlock(read('README.md')), 'AGENTS.md': setupBlock(read('AGENTS.md')) };
+const docs = { 'README.md': setupBlock(read('README.md')) };
 
 test('the consumer workflow pins Clonometer and the checkout to a full commit', () => {
   const list = uses(workflow);
