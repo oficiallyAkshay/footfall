@@ -7,7 +7,7 @@
 # Every step after the checkout is skipped unless site/index.html exists (hashFiles needs the checkout and is not
 # available in a job-level if, so the guard sits on each step). No secret, no publish.
 # Adapted from the package Pages template. Every action is pinned to the full
-# commit of its release tag (configure-pages v6.0.0, upload-pages-artifact v5.0.0, deploy-pages v5.0.1).
+# commit of its release tag (configure-pages v6.0.0, upload-pages-artifact v5.0.1, deploy-pages v5.0.1).
 name: pages
 
 on:
