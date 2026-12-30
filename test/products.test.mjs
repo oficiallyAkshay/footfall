@@ -346,7 +346,7 @@ test('a product with no install id never counts by id, and its file has no insta
   const [p] = loadProductsConfig({ products: [anon] }).products;
   assert.doesNotMatch(queryFor(p), /distinct/i);
   assert.match(queryFor(p), /^select 0, 0, count\(\), countIf\(event = 'installed'\) from /);
-  assert.match(totalsQueryFor(p), /sumIf\(toFloat\(properties\.open_leaks\), event = 'daily' and toFloat\(properties\.open_leaks\) >= 0 and toDate\(timestamp\) = \(select max\(toDate\(timestamp\)\) X/);
+  assert.match(totalsQueryFor(p), /sumIf\(toFloat\(properties\.open_leaks\), event = 'daily' and toFloat\(properties\.open_leaks\) >= 0 and toDate\(timestamp\) = \(select max\(toDate\(timestamp\)\) from events where .*>= 0\)\) as t1/);
   assert.doesNotMatch(totalsQueryFor(p), /today\(\)/);
   assert.doesNotMatch(totalsQueryFor(p), /argMax/);
   const f = buildFile(p, [0, 0, 9, 2], hoursAgo(1), undefined, [40, null]);
