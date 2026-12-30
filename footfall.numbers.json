@@ -12,7 +12,7 @@
   },
   "metrics": {
     "github.clones": {
-      "display": "2104",
+      "display": "2337",
       "label": "Clones, 14 days",
       "kind": "count",
       "exact": true,
@@ -23,7 +23,7 @@
       "source": "github"
     },
     "clonometer.unique_cloners": {
-      "display": "535",
+      "display": "596",
       "label": "Unique cloners, 14 days",
       "kind": "count",
       "exact": true,
@@ -34,7 +34,7 @@
       "source": "clonometer"
     },
     "clonometer.clones_7d": {
-      "display": "1929",
+      "display": "1931",
       "label": "Clones, 7 days",
       "kind": "count",
       "exact": true,
@@ -46,7 +46,7 @@
       "hidden": true
     },
     "clonometer.clones_total": {
-      "display": "2913",
+      "display": "3164",
       "label": "Clones, all time",
       "kind": "count",
       "exact": true,
@@ -58,7 +58,7 @@
       "hidden": true
     },
     "github.last_commit": {
-      "display": "2026-12-29",
+      "display": "2026-12-30",
       "label": "Last commit",
       "kind": "label",
       "exact": true,
@@ -82,7 +82,7 @@
       "hidden": true
     },
     "github.version": {
-      "display": "v1.0.7",
+      "display": "v1.0.34",
       "label": "Version",
       "kind": "label",
       "exact": true,
