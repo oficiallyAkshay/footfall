@@ -2,7 +2,8 @@
 // The files are src/widget/shell.js and every file it imports, found by reading the relative imports.
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { isMain } from './is-main.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const src = path.join(root, 'src');
@@ -32,4 +33,4 @@ export function copyBar(to = path.join(root, 'site')) {
   return files;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) console.log(copyBar().join('\n'));
+if (isMain(import.meta.url)) console.log(copyBar().join('\n'));

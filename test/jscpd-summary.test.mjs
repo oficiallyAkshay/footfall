@@ -22,6 +22,7 @@ test('the script prints its summary when run from a folder with a space', () => 
   writeFileSync(report, JSON.stringify({ duplicates: [dup('a.js', 'b.js')] }));
   const script = join(dir, 'jscpd-summary.mjs');
   copyFileSync(fileURLToPath(new URL('../scripts/jscpd-summary.mjs', import.meta.url)), script);
+  copyFileSync(fileURLToPath(new URL('../scripts/is-main.mjs', import.meta.url)), join(dir, 'is-main.mjs'));
   const r = spawnSync(process.execPath, [script, report], { encoding: 'utf8' });
   assert.match(r.stdout, /^jscpd: 1 copies/);
 });
