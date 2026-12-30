@@ -1,7 +1,8 @@
 // The numbers file, built from one run's entries. Pure: no file, no network, no git.
 // An entry that reaches here already carries the flip result: a floor has no `value`, and none is copied.
 
-import { checkVersion, isFresh, isNumbersFile, isShown } from '../core/contract.js';
+import { checkVersion, isNumbersFile, isShown } from '../core/contract.js';
+import { isFresh } from '../core/flip.js';
 import { arrange } from '../presets/index.js';
 
 const NUMBERS_VERSION = '1.1';

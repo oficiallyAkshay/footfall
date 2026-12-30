@@ -51,7 +51,7 @@ export function footer(numbers, today, { name = '', repo, credit = true } = {}) 
   let given = 0;
   for (const [field, metric] of Object.entries(SOURCES)) {
     const m = read ? numbers.metrics[metric] : undefined;
-    if (!isNumbersEntry(m) || m.hidden) continue;
+    if (!isNumbersEntry(m)) continue;
     given += 1;
     if (isShown(m, today)) n[field] = escape(m.display);
   }

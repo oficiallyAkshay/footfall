@@ -101,7 +101,7 @@ test('one malformed numbers entry gets the same refusal in the contract, the bar
   const { render } = await import('../../src/widget/render.js');
   const { footer } = await import('../../src/widget/footer.js');
   const good = { display: '12', as_of: '2026-01-02', stale_after_days: 7, kind: 'count' };
-  for (const bad of [null, 'x', { ...good, display: 5 }, { ...good, hidden: true }]) {
+  for (const bad of [null, 'x', { ...good, display: 5 }, { ...good, display: undefined }]) {
     assert.equal(isShown(bad, '2026-01-02'), false);
     const file = { version: '1.1', metrics: { 'clonometer.clones_total': bad, 'github.page_views': good } };
     assert.doesNotMatch(render(file, '2026-01-02'), /<li[^>]*><strong>5/);

@@ -4,7 +4,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STORE_BRANCH, EXIT, REPO_PATTERN, checkVersion, floorText, isFloor, isFresh, isNumbersEntry, isWholeNumber, numbersUrl } from './core/contract.js';
+import { DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STORE_BRANCH, EXIT, REPO_PATTERN, checkVersion, floorText, isFloor, isNumbersEntry, isWholeNumber, numbersUrl } from './core/contract.js';
+import { isFresh } from './core/flip.js';
 import { parseNumbers } from './output/build.js';
 import { escape } from './widget/render.js';
 
