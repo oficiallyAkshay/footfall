@@ -84,7 +84,7 @@ export function queryFor(product) {
 // The totals of a product, or null when it lists none. Each install first gives one value: the sum of a field (amounts of
 // one day), its highest (a running total, so it is never added up twice) or its newest in 30 days (how many there are now).
 // The installs are then added up. An install with no such field gives no value.
-// With no install id a newest value cannot be told apart by install, so it is the values of the last full day added up.
+// With no install id a newest value cannot be told apart by install, so it is the values of the newest day that holds the event added up (a daily event may be stamped at the start of the current day).
 // A newest value may add several `fields` of one event: a missing one counts as nothing, and an event with none of them is passed over.
 export function totalsQueryFor(product) {
   const totals = product.numbers.filter(isTotal);
@@ -94,7 +94,7 @@ export function totalsQueryFor(product) {
     const value = n.fields ? values.map((v) => `if(${v} >= 0, ${v}, 0)`).join(' + ') : values[0];
     const held = values.map((v) => `${v} >= 0`).join(' or ');
     const match = `event = '${n.event}' and ${n.fields ? `(${held})` : held}`;
-    if (n.of === 'latest' && product.no_install_id) return `sumIf(${value}, ${match} and toDate(timestamp) = today() - 1) as t${i}`;
+    if (n.of === 'latest' && product.no_install_id) return `sumIf(${value}, ${match} and toDate(timestamp) = (select max(toDate(timestamp)) ${eventsOf(product)} and ${match})) as t${i}`;
     if (n.of === 'latest') return `argMaxIf(${value}, timestamp, ${match} and ${within(30)}) as t${i}`;
     return `${n.of}If(${value}, ${match}) as t${i}`;
   });

@@ -346,7 +346,8 @@ test('a product with no install id never counts by id, and its file has no insta
   const [p] = loadProductsConfig({ products: [anon] }).products;
   assert.doesNotMatch(queryFor(p), /distinct/i);
   assert.match(queryFor(p), /^select 0, 0, count\(\), countIf\(event = 'installed'\) from /);
-  assert.match(totalsQueryFor(p), /sumIf\(toFloat\(properties\.open_leaks\), event = 'daily' and toFloat\(properties\.open_leaks\) >= 0 and toDate\(timestamp\) = today\(\) - 1\) as t1/);
+  assert.match(totalsQueryFor(p), /sumIf\(toFloat\(properties\.open_leaks\), event = 'daily' and toFloat\(properties\.open_leaks\) >= 0 and toDate\(timestamp\) = \(select max\(toDate\(timestamp\)\) from events where .*>= 0\)\) as t1/);
+  assert.doesNotMatch(totalsQueryFor(p), /today\(\)/);
   assert.doesNotMatch(totalsQueryFor(p), /argMax/);
   const f = buildFile(p, [0, 0, 9, 2], hoursAgo(1), undefined, [40, null]);
   assert.deepEqual(f, { version: '1.0', product: 'acme-tool', generated: hoursAgo(1), status: 'ok', window_days: 30, usage: { runs: 40 }, adoption: { installs: 2 }, impact: {} });
@@ -383,6 +384,18 @@ test('the workflow reads PostHog on every scheduled run, once an hour, and saves
   assert.deepEqual([...yml.matchAll(/cron: "([^"]+)"/g)].map((m) => m[1]), ['23 * * * *']);
   assert.doesNotMatch(yml, /github\.event\.schedule/);
   assert.match(yml, /name: Save to the footfall branch\n {8}if: \$\{\{ !cancelled\(\) \}\}/);
+});
+
+test('a no-install-id product with a daily event dated today and open_leaks 0 keeps the 0 and is complete', () => {
+  const sp = { name: 'acme-scan', project: '12', daily_event: 'daily', no_install_id: true, numbers: [
+    { key: 'open_leaks', group: 'impact', event: 'daily', of: 'latest', field: 'open_leaks' },
+  ] };
+  const [p] = loadProductsConfig({ products: [sp] }).products;
+  assert.doesNotMatch(totalsQueryFor(p), /today\(\)/);
+  const f = buildFile(p, [0, 0, 5], hoursAgo(1), { schema: 1, extra: 0 }, [0]);
+  assert.equal(f.impact.open_leaks, 0);
+  const c = coverage({ 'acme-scan': f }, [p], NOW);
+  assert.equal(c.products['acme-scan'].numbers_complete, null);
 });
 
 test('a product with no daily event in 36 hours misses lines 2 and 3, and the query holds the window', () => {
