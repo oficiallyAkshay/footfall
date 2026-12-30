@@ -81,7 +81,7 @@ export function createWriter({ dir, git = realGit }) {
       const input = { date, config, statuses, entries, flips: state.flips };
       let emptied;
       await commit(config.store_branch, async (parent) => {
-        const prior = parseNumbers(await file(parent, NUMBERS_FILE));
+        const prior = parseNumbers(await file(parent, NUMBERS_FILE), date);
         emptied = emptiedSources(input, prior);
         return { [NUMBERS_FILE]: json(buildNumbers(input, prior)), [STATE_FILE]: json(stateOf(state)) };
       }, `Footfall numbers ${date}`);
