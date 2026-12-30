@@ -245,6 +245,11 @@ test('a config that is not valid exits 2: bad repository, unknown threshold, thr
   assert.equal(await main({ cwd: fs.mkdtempSync(path.join(os.tmpdir(), 'footfall-totals-')), out: quiet() }), 2, 'no config file');
 });
 
+test('the totals config refuses main and the Clonometer branch as the store branch', () => {
+  for (const store_branch of ['main', 'badges']) assert.throws(() => config({ store_branch }), /store_branch must not be/);
+  assert.equal(config({ store_branch: 'numbers' }).store_branch, 'numbers');
+});
+
 test('the shipped config lists only repositories that publish numbers, and repeats no default threshold', () => {
   const raw = JSON.parse(fs.readFileSync(`${root}totals.config.json`, 'utf8'));
   const cfg = loadTotalsConfig(raw);
