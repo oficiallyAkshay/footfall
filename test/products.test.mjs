@@ -447,3 +447,13 @@ test('a number key with a digit passes the config check and the public file chec
   assert.deepEqual(f.usage, { runs_24h: 90 });
   assert.deepEqual(checkPublic(f, p), []);
 });
+
+test('a read deletes the file of a product no longer in the config, and keeps the published file', async () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'products.config.json'), JSON.stringify({ products: [product] }));
+  fs.mkdirSync(path.join(dir, 'products'));
+  for (const name of ['gone-tool.json', 'published.json', 'notes.txt']) fs.writeFileSync(path.join(dir, 'products', name), '{}');
+  const fetch = async () => ({ ok: true, json: async () => ({ results: [ROW] }) });
+  await read({ cwd: dir, outDir: dir, fetch, now: NOW, env: { POSTHOG_READ_KEY: 'k' }, out: quiet });
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'products')).sort(), ['acme-tool.json', 'notes.txt', 'published.json']);
+});
