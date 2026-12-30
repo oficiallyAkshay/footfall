@@ -19,6 +19,7 @@ CI runs the full suite on every pull request. A change runs lint and the test fi
 - Add or update a test for each change in behaviour. Do not edit a test only to make it pass.
 - The changed-line rule: on a pull request, CI fails when a changed line of a `.js` file under `src/` is not run by any test. `src/action.js` and `src/widget/shell.js` are exempt.
 - The output rules are in `src/contract/output.md` and the adapter rules in `src/contract/adapter.md`. A change to either needs an issue first.
+- A change to a pin must show the old commit inside the new one: run `git merge-base --is-ancestor <old commit> <new commit>` and say in the pull request that it passed.
 - Never put a token, key or private address in a file, a commit or an issue.
 
 ## Pull requests
