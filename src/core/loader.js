@@ -28,16 +28,21 @@ export function loadConfig(raw, { branch, shapes = [], adapters = {} } = {}) {
     repository: raw.repository,
     owner_accounts: owners,
     store_branch: branch ?? raw.store_branch ?? DEFAULT_STORE_BRANCH,
-    clonometer_branch: raw.clonometer_branch ?? DEFAULT_LEDGER_BRANCH,
-    clonometer_file: raw.clonometer_file ?? 'clones.json',
     sources: raw.sources,
     metrics: { ...raw.metrics },
   };
+  // Each adapter declares the config keys it reads, with their defaults; the core only copies them.
+  const declared = Object.values(adapters).filter((a) => a.settings);
+  for (const a of declared) for (const [key, dflt] of Object.entries(a.settings)) config[key] = raw[key] ?? dflt;
+  const ledgerKeys = declared.map((a) => a.ledger_branch).filter(Boolean);
+  config.settings = Object.fromEntries(declared.flatMap((a) => Object.keys(a.settings)).map((k) => [k, config[k]]));
   // A list would pass the two comparisons below and still turn into a branch name when git reads it.
-  for (const key of ['store_branch', 'clonometer_branch']) if (typeof config[key] !== 'string' || !config[key]) throw bad(`${key} must be a non-empty string`);
-  const refused = refusedStoreBranch(config.store_branch, config.clonometer_branch);
-  if (refused === 'main') throw bad('store branch must not be main');
-  if (refused === 'ledger') throw new AdapterError('SAME_BRANCH', `store branch ${config.store_branch} is the Clonometer branch`);
+  for (const key of ['store_branch', ...ledgerKeys]) if (typeof config[key] !== 'string' || !config[key]) throw bad(`${key} must be a non-empty string`);
+  for (const key of ledgerKeys.length ? ledgerKeys : [undefined]) {
+    const refused = refusedStoreBranch(config.store_branch, key ? config[key] : DEFAULT_LEDGER_BRANCH);
+    if (refused === 'main') throw bad('store branch must not be main');
+    if (refused === 'ledger') throw new AdapterError('SAME_BRANCH', `store branch ${config.store_branch} is the ledger branch`);
+  }
   if (!Array.isArray(raw.sources) || raw.sources.length === 0) throw bad('sources must be a non-empty list');
   const ids = new Set();
   for (const s of raw.sources) {
@@ -56,7 +61,9 @@ export function loadConfig(raw, { branch, shapes = [], adapters = {} } = {}) {
   return config;
 }
 
-// Loads the adapter module for a source and checks its api_version.
+const checked = new WeakSet(); // adapters whose api_version passed: each is checked once, at load
+
+// Loads the adapter module for a source and checks its api_version once.
 export async function loadAdapter(source, root, adapters = {}) {
   let adapter;
   try {
@@ -70,6 +77,8 @@ export async function loadAdapter(source, root, adapters = {}) {
   } catch (e) {
     throw new AdapterError('ADAPTER_LOAD', `adapter ${source.adapter} did not load: ${e.message}`);
   }
+  if (checked.has(adapter)) return adapter;
   if (!checkVersion(adapter?.api_version)) throw new AdapterError('UNSUPPORTED_VERSION', `adapter ${source.adapter} has api_version ${adapter?.api_version}`);
+  checked.add(adapter);
   return adapter;
 }

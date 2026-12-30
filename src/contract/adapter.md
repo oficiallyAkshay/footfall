@@ -39,7 +39,7 @@ export default {
 | `secrets` | `{ [name]: string }` | the secrets the adapter declared and the config bound; absent when not bound |
 | `http` | client | the only network path (typed operations below) |
 | `files` | reader | read-only file access inside the repository root only; the store branch checkout cannot be read |
-| `settings` | object | `clonometer_branch` and `clonometer_file` of the config, for the built-in `clonometer` adapter |
+| `settings` | object | the config keys an adapter lists in its own `settings`, with their defaults (the built-in `clonometer` adapter lists `clonometer_branch` and `clonometer_file`) |
 | `sleep` | `(ms) => Promise` | a pause the tests can replace |
 
 There is no ledger reader in the context. The built-in `clonometer` adapter reads the ledger itself with `http.getJson` (see Built-in adapters); an adapter loaded by path that wants the clone numbers declares the host `raw.githubusercontent.com` and does the same.

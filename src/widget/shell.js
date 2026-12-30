@@ -3,7 +3,8 @@
 // which gives the raw file on the store branch. It only reads: nothing is sent and no visitor is tracked.
 // The pure parts are render.js (the strip) and footer.js (the footer); this file is exempt from the changed-line rule and is load-tested with a stub document.
 
-import { DEFAULT_STORE_BRANCH, parseNumbers, rawUrl, today as todayText } from '../core/contract.js';
+import { DEFAULT_STORE_BRANCH, parseNumbers, today as todayText } from '../core/contract.js';
+import { rawUrl } from '../raw-url.js';
 import { render } from './render.js';
 import { footer } from './footer.js';
 
