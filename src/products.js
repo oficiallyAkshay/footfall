@@ -3,6 +3,7 @@
 // A file holds counts and fixed words only: never an install id, an address or a place. `checkPublic` refuses any other key or value.
 // A product with no events gets a file that says "no data yet" and is not counted as published (`publishedCount`).
 
+import { readConfigFile } from './core/config-file.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { EXIT, isWholeNumber } from './core/contract.js';
@@ -229,7 +230,7 @@ async function ask(product, config, http, query = queryFor(product)) {
 export async function read({ cwd = process.cwd(), outDir, out = console, fetch: fetchFn = fetch, now = Date.now(), env = {} } = {}) {
   let config;
   try {
-    config = loadProductsConfig(JSON.parse(fs.readFileSync(path.resolve(cwd, 'products.config.json'), 'utf8')));
+    config = loadProductsConfig(readConfigFile(cwd, 'products.config.json'));
   } catch (e) {
     out.error(`::error::products config: ${e.message}`);
     return EXIT.INVALID;
@@ -283,7 +284,7 @@ export async function read({ cwd = process.cwd(), outDir, out = console, fetch: 
 
 // The hourly check: reads the product files in `dir/products`, writes `dir/products/published.json` and `dir/posthog-coverage.json`. Always exit 0.
 export function check({ cwd = process.cwd(), dir, out = console, now = Date.now() } = {}) {
-  const config = loadProductsConfig(JSON.parse(fs.readFileSync(path.resolve(cwd, 'products.config.json'), 'utf8')));
+  const config = loadProductsConfig(readConfigFile(cwd, 'products.config.json'));
   const files = {};
   for (const p of config.products) {
     try {

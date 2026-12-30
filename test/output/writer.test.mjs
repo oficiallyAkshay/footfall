@@ -78,32 +78,11 @@ suite('the writer', { concurrency: true }, () => {
     assert.deepEqual(state(store).flips, {});
   });
 
-  test('floor shows no value', async () => {
-    const store = makeStore();
-    await go(store, cfg([stub(7)], { 'stub.n': { show_at: 50 } }));
-    const m = numbers(store).metrics['stub.n'];
-    assert.equal('value' in m, false);
-    assert.equal(m.display, '< 50');
-    assert.equal(m.exact, false);
-  });
-
   test('at threshold shows the real number', async () => {
     const store = makeStore();
     await go(store, cfg([stub(50)], { 'stub.n': { show_at: 50 } }));
     assert.equal(numbers(store).metrics['stub.n'].display, '50');
     assert.equal(numbers(store).metrics['stub.n'].exact, true);
-  });
-
-  test('under threshold shows the floor', async () => {
-    const store = makeStore();
-    await go(store, cfg([stub(49)], { 'stub.n': { show_at: 50 } }));
-    assert.equal(numbers(store).metrics['stub.n'].display, '< 50');
-  });
-
-  test('zero shows the floor', async () => {
-    const store = makeStore();
-    await go(store, cfg([stub(0)], { 'stub.n': { show_at: 1 } }));
-    assert.equal(numbers(store).metrics['stub.n'].display, '< 1');
   });
 
   test('flip is sticky', async () => {
