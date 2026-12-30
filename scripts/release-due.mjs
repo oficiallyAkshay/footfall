@@ -6,7 +6,8 @@ import { isMain } from "./is-main.mjs";
 
 const TAG = /^v(\d+)\.(\d+)\.(\d+)$/;
 
-export const runsForUsers = (file) => file === "action.yml" || file.startsWith("src/");
+// src/products.js feeds only the totals the product websites show (scripts/products.mjs), never a run of the action.
+export const runsForUsers = (file) => file === "action.yml" || (file.startsWith("src/") && file !== "src/products.js");
 
 export function newestTag(tags) {
   const key = (t) => TAG.exec(t).slice(1).map(Number);
