@@ -1,7 +1,7 @@
 {
   "version": "1.0",
-  "at": "2026-12-30T08:29:07.060Z",
-  "products_published": 3,
+  "at": "2026-12-30T08:55:44.071Z",
+  "products_published": 4,
   "products_fault_ready": 1,
   "products_numbers_complete": 0,
   "products": {
@@ -17,13 +17,13 @@
     },
     "swarmjanitor": {
       "published": null,
-      "fault_ready": "no daily event read",
+      "fault_ready": "diag_schema below 1",
       "numbers_complete": "missing number runs"
     },
     "poolshark": {
-      "published": "no data yet",
-      "fault_ready": "no data yet",
-      "numbers_complete": "no data yet"
+      "published": null,
+      "fault_ready": "diag_schema below 1",
+      "numbers_complete": "missing number pools"
     },
     "spillproof": {
       "published": "no data yet",

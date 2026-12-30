@@ -1,12 +1,12 @@
 {
   "version": "1.0",
-  "generated": "2026-12-30T08:29:07.060Z",
-  "published": 3,
+  "generated": "2026-12-30T08:55:44.071Z",
+  "published": 4,
   "products": {
     "outcome-factory": "fresh",
     "ensemble": "fresh",
     "swarmjanitor": "fresh",
-    "poolshark": "no data yet",
+    "poolshark": "fresh",
     "spillproof": "no data yet"
   }
 }
