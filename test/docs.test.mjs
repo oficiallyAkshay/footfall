@@ -65,3 +65,9 @@ test("the spec says when the Pages workflow runs", () => {
   assert.match(pages, /schedule:/);
   assert.match(pages, /branches: \[main\]/);
 });
+
+test("products doc reads spillproof totals from the newest day that holds the event", () => {
+  const text = read("docs/products.md");
+  assert.doesNotMatch(text, /last full day/);
+  assert.equal(text.match(/newest day that holds the event/g).length, 3);
+});
