@@ -96,3 +96,20 @@ test('the request log holds the host and path, never the query or a secret', asy
   await client.get('https://api.example.com/a?q=secret-query', { secret: 'token' });
   assert.deepEqual(lines, ['GET api.example.com/a']);
 });
+
+test('client waits for retry-after on a 429 and succeeds on the second try', async () => {
+  let n = 0;
+  const slept = [];
+  const { client, fetch } = make(() => (++n === 1 ? { status: 429, headers: { 'retry-after': '3' } } : { body: { ok: 1 } }), { sleep: async (ms) => { slept.push(ms); } });
+  assert.deepEqual(await client.getJson('https://api.example.com/a'), { ok: 1 });
+  assert.deepEqual(slept, [3000]);
+  assert.equal(fetch.calls.length, 2);
+});
+
+test('client caps the retry wait and fails when the second try is limited too', async () => {
+  const slept = [];
+  const { client, fetch } = make(() => ({ status: 429, headers: { 'retry-after': '9999' } }), { sleep: async (ms) => { slept.push(ms); } });
+  await rejectsWith(client.getJson('https://api.example.com/a'), 'RATE_LIMITED');
+  assert.deepEqual(slept, [60000]);
+  assert.equal(fetch.calls.length, 2);
+});
