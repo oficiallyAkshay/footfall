@@ -402,6 +402,12 @@ test('the workflow reads PostHog on every scheduled run, once a day, and saves t
   assert.match(yml, /name: Save to the footfall branch\n {8}if: \$\{\{ !cancelled\(\) \}\}/);
 });
 
+test('the workflow clones the footfall branch shallow and retries a failed clone before it gives up', () => {
+  const yml = fs.readFileSync(new URL('../.github/workflows/products.yml', import.meta.url), 'utf8');
+  assert.match(yml, /git clone --quiet --depth 1 --branch footfall --single-branch/);
+  assert.match(yml, /for attempt in 1 2 3/);
+});
+
 test('a no-install-id product with a daily event dated today and open_leaks 0 keeps the 0 and is complete', () => {
   const sp = { name: 'acme-scan', project: '12', daily_event: 'daily', no_install_id: true, numbers: [
     { key: 'open_leaks', group: 'impact', event: 'daily', of: 'latest', field: 'open_leaks' },
