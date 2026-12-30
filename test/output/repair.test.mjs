@@ -1,7 +1,7 @@
 // Feature state-repair (enrich.json): forgetFlip and resetState.
 import { suite, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { run } from '../../src/run.js';
+import { run } from '../../src/action.js';
 import { forgetFlip, readState, resetState, write } from '../../src/output/index.js';
 import { makeRoot } from '../stubs/adapters.js';
 import { makeStore } from '../stubs/store.js';

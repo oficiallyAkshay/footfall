@@ -77,8 +77,8 @@ export function createWriter({ dir, git = realGit }) {
 
     // Keeps from the previous numbers file of the commit's parent what State vouches for, and returns the skipped
     // sources that left no entry in the file it wrote.
-    async write({ date, config, statuses, entries, state }) {
-      const input = { date, config, statuses, entries, flips: state.flips };
+    async write({ date, config, view, statuses, entries, state }) {
+      const input = { date, config, view, statuses, entries, flips: state.flips };
       let emptied;
       await commit(config.store_branch, async (parent) => {
         const prior = parseNumbers(await file(parent, NUMBERS_FILE), date);

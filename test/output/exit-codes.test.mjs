@@ -3,7 +3,7 @@ import { suite, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { run } from '../../src/run.js';
+import { run } from '../../src/action.js';
 import { createWriter } from '../../src/output/index.js';
 import { git as realGit } from '../../src/output/git.js';
 import { makeRoot } from '../stubs/adapters.js';

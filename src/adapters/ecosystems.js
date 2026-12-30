@@ -18,6 +18,7 @@ export default {
   id: 'ecosystems',
   api_version: '1.0',
   metrics: { 'package.downloads': 'count', 'package.dependent_repos': 'count', 'package.dependent_packages': 'count', 'package.latest_version': 'label' },
+  facts: { 'package.downloads': { label: 'Downloads' }, 'package.dependent_repos': { label: 'Dependent repositories' }, 'package.dependent_packages': { label: 'Dependent packages' }, 'package.latest_version': { label: 'Latest version' } },
   needs: { hosts: ['packages.ecosyste.ms'], files: [], secrets: [] },
   async collect(ctx) {
     const { registry, package: name, repository } = ctx.config;

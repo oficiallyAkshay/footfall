@@ -5,10 +5,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { run } from '../../src/run.js';
-import { loadConfig } from '../../src/core/loader.js';
-import { BUILT_IN } from '../../src/core/contract.js';
+import { run } from '../../src/action.js';
+import { loadConfig as load } from '../../src/core/loader.js';
+import { ADAPTERS } from '../../src/adapters/index.js';
 import { SHAPES, arrange } from '../../src/presets/index.js';
+const loadConfig = (raw) => load(raw, { shapes: SHAPES, adapters: ADAPTERS });
 import { render } from '../../src/widget/render.js';
 import { footer } from '../../src/widget/footer.js';
 import { createStubWriter } from '../stubs/writer.js';
@@ -110,7 +111,7 @@ suite('presets', { concurrency: true }, () => {
       const r = await go(repo(), { config: { metrics, sources: [GH, json] } });
       assert.deepEqual([r.exit, r.code], [2, 'CONFIG_INVALID'], JSON.stringify(metrics));
     }
-    assert.deepEqual(loadConfig(config({ sources: [json], metrics: { 'custom.n': { label: 'L' } } })).metrics['custom.n'], { show_at: 100, label: 'L' });
+    assert.deepEqual(loadConfig(config({ sources: [json], metrics: { 'custom.n': { label: 'L' } } })).metrics['custom.n'], { label: 'L' });
   });
 
   test('a label that is not a non-empty string is invalid input, and every GitHub address form of the repository counts', async () => {
@@ -295,7 +296,7 @@ suite('presets', { concurrency: true }, () => {
 
 test('every shape but custom hides an unlisted metric of each built-in adapter but json, so a new built-in adapter is never left out', () => {
   for (const shape of SHAPES) {
-    for (const adapter of BUILT_IN) {
+    for (const adapter of Object.keys(ADAPTERS)) {
       const { hidden } = arrange({ shape, sources: [{ id: 's', adapter, config: { metric: 'own.metric' } }] });
       assert.equal(hidden('nobody.lists_this', 's'), shape !== 'custom' && adapter !== 'json', `${shape} ${adapter}`);
     }

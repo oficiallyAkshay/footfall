@@ -1,4 +1,4 @@
-// The fixed names of the adapter contract: kinds, statuses, exit codes, error codes and the version rule.
+// The fixed names of the adapter contract (no adapter, label or threshold): kinds, statuses, exit codes, error codes and the version rule.
 // src/contract/adapter.md documents each of them; a test keeps the two in step.
 
 import { isFresh } from './flip.js';
@@ -8,30 +8,18 @@ export const KINDS = Object.freeze(['count', 'label']);
 export const STATUS = Object.freeze({ OK: 'ok', PARTIAL: 'partial', SKIPPED: 'skipped', FAILED: 'failed' });
 export const EXIT = Object.freeze({ OK: 0, NOTHING: 1, INVALID: 2, STORE: 3, HARD: 4 });
 export const METRIC_NAME = /^\w[\w-]*\.[\w.-]+$/; // namespaced: "github.stars"; a bare word such as "constructor" is not a metric
-export const DEFAULT_SHOW_AT = 10;
-// Default thresholds, used by every shape and by the summed totals; the config key `metrics.<name>.show_at` overrides each. Any other count uses DEFAULT_SHOW_AT.
-export const DEFAULT_SHOW_AT_BY_METRIC = Object.freeze({ 'github.contributors': 5, 'github.watchers': 10, 'github.page_views': 50, 'github.stars': 50, 'github.references': 10 });
+export const DEFAULT_SHOW_AT = 10; // a count whose adapter names no threshold
 export const DEFAULT_STALE_AFTER_DAYS = 7;
-// Default labels: the plain name of each built-in metric; the config key `metrics.<name>.label` overrides each.
-export const DEFAULT_LABELS = Object.freeze({
-  'github.stars': 'Stars', 'github.forks': 'Forks', 'github.watchers': 'Watchers', 'github.contributors': 'Contributors',
-  'github.releases': 'Releases', 'github.release_downloads': 'Release downloads', 'github.references': 'Referenced by',
-  'github.clones': 'Clones, 14 days', 'github.page_views': 'Page views, 14 days', 'github.unique_visitors': 'Unique visitors, 14 days',
-  'github.version': 'Version', 'github.licence': 'Licence', 'github.last_commit': 'Last commit',
-  'clonometer.clones_7d': 'Clones, 7 days', 'clonometer.clones_total': 'Clones, all time', 'clonometer.unique_cloners': 'Unique cloners, 14 days',
-  'package.downloads': 'Downloads', 'package.dependent_repos': 'Dependent repositories', 'package.dependent_packages': 'Dependent packages',
-  'package.latest_version': 'Latest version',
-});
+// A metric's threshold and label come from the `facts` of its adapter; the config key `metrics.<name>` overrides each.
 // Any other metric: the part after its last dot, with spaces for underscores and a capital first letter ("custom.weekly_signups": "Weekly signups").
 export function defaultLabel(metric) {
   const word = metric.slice(metric.lastIndexOf('.') + 1).replaceAll('_', ' ');
-  return DEFAULT_LABELS[metric] ?? word.charAt(0).toUpperCase() + word.slice(1);
+  return word.charAt(0).toUpperCase() + word.slice(1);
 }
+// The view of a run that has no preset: nothing hidden, the entries in name order.
+export const PLAIN_VIEW = Object.freeze({ hidden: () => false, compare: ([a], [b]) => (a < b ? -1 : 1) });
 // The State file version: `run` writes it and the writer's resetState writes it.
 export const STATE_VERSION = '1.0';
-export const BUILT_IN = Object.freeze(['github', 'clonometer', 'json', 'ecosystems']);
-// The built-in adapters whose metrics a shape may hide: every one but `json`, whose metric is the maker's own.
-export const HIDEABLE = Object.freeze(BUILT_IN.filter((id) => id !== 'json'));
 // The store branch a config, the widget and the totals script use when they name none.
 export const DEFAULT_STORE_BRANCH = 'footfall';
 // The numbers file on the store branch: the writer writes it, the widget and the totals script read it.

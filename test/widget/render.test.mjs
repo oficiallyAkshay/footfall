@@ -99,14 +99,15 @@ test('a metric shows its value over its label, and no date unless asked for', ()
   assert.match(render(SAMPLE, TODAY, { showDate: true }), /<span>Stars<\/span><time datetime="2026-11-02">/);
 });
 
-// Live shape: the numbers file of this repository's footfall branch, captured on 2026-12-22. Its labels are the metric names.
+// Live shape: the numbers file of this repository's footfall branch, captured on 2026-12-22. Its labels are the metric names,
+// so the bar names each from its metric alone: the contract holds no built-in label.
 const LIVE = JSON.parse(fs.readFileSync(new URL('../fixtures/footfall-numbers.json', import.meta.url), 'utf8'));
 
 test('the bar drawn from this repository\'s numbers file shows plain names, with no dot or underscore in any label', () => {
   const labels = [...strip(render(LIVE, LIVE.generated)).matchAll(/<span>([^<]*)<\/span>/g)].map((m) => m[1]);
   assert.equal(labels.length, Object.values(LIVE.metrics).filter((m) => !m.hidden).length);
   for (const label of labels) assert.doesNotMatch(label, /[._]/, label);
-  assert.deepEqual(labels, ['Clones, 14 days', 'Unique cloners, 14 days', 'Referenced by', 'Page views, 14 days', 'Unique visitors, 14 days']);
+  assert.deepEqual(labels, ['Clones', 'Unique cloners', 'References', 'Page views', 'Unique visitors']);
 });
 
 test('a label the owner set shows as written; a missing one shows the plain name', () => {

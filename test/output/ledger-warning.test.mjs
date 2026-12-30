@@ -3,7 +3,7 @@ import { suite, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { run } from '../../src/run.js';
+import { run } from '../../src/action.js';
 import { emptiedSources } from '../../src/output/build.js';
 import { makeRoot } from '../stubs/adapters.js';
 import { makeStore } from '../stubs/store.js';

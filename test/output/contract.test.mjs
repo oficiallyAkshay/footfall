@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { DEFAULT_LABELS, DEFAULT_SHOW_AT, DEFAULT_SHOW_AT_BY_METRIC, ERRORS, defaultLabel, EXIT, STATE_VERSION, STATUS } from '../../src/core/contract.js';
+import { FACTS } from '../../src/adapters/index.js';
+import { DEFAULT_SHOW_AT, ERRORS, defaultLabel, EXIT, STATE_VERSION, STATUS } from '../../src/core/contract.js';
 
 const doc = fs.readFileSync(new URL('../../src/contract/output.md', import.meta.url), 'utf8');
 const rows = doc.split('\n');
@@ -35,15 +36,15 @@ test('output.md types the write input, the run result, the entries and the statu
 
 test('output.md names the store operations, the files and the default thresholds', () => {
   for (const name of ['readState', 'write', 'forgetFlip', 'resetState', 'footfall.numbers.json', 'footfall.state.json', 'render', 'FOOTFALL_STORE_DIR']) assert.match(doc, new RegExp(name));
-  for (const [metric, n] of Object.entries(DEFAULT_SHOW_AT_BY_METRIC)) assert.match(doc, new RegExp(`\`${metric}\` ${n}[,\\s]`), metric);
+  for (const [metric, { show_at: n }] of Object.entries(FACTS).filter(([, f]) => f.show_at)) assert.match(doc, new RegExp(`\`${metric}\` ${n}[,\\s]`), metric);
   assert.match(doc, new RegExp(`any other count ${DEFAULT_SHOW_AT}`));
 });
 
 test('every built-in metric has a plain default label, with no dot or underscore, and output.md lists each one', async () => {
   const builtIn = [];
   for (const id of ['github', 'clonometer', 'ecosystems']) builtIn.push(...Object.keys((await import(`../../src/adapters/${id}.js`)).default.metrics));
-  assert.deepEqual(Object.keys(DEFAULT_LABELS).sort(), builtIn.sort());
-  for (const [metric, label] of Object.entries(DEFAULT_LABELS)) {
+  assert.deepEqual(Object.keys(FACTS).sort(), builtIn.sort());
+  for (const [metric, label] of Object.entries(FACTS).map(([m, f]) => [m, f.label])) {
     assert.doesNotMatch(label, /[._]/, metric);
     assert.ok(doc.includes(`\`${metric}\` ${label};`) || doc.includes(`\`${metric}\` ${label}.`), metric);
   }

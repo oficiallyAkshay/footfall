@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createLedger } from '../../src/core/ledger.js';
+import { createLedger } from '../../src/adapters/clonometer.js';
 import { AdapterError } from '../../src/core/contract.js';
 
 const doc = { schema: 1, last7: 3, total: 9, window: { uniques: 2 }, updated: '2026-12-27' };
