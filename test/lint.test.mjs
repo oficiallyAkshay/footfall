@@ -41,3 +41,15 @@ test("lint exits non-zero on a file that does not parse", () => {
   assert.equal(r.status, 1);
   assert.match(r.stdout, /1 failed/);
 });
+
+test("lint fails on an unused export through knip and passes without it", () => {
+  const dir = mkdtempSync(join(tmpdir(), "lint-knip-"));
+  mkdirSync(join(dir, "src"));
+  writeFileSync(join(dir, "package.json"), '{"type":"module"}\n');
+  writeFileSync(join(dir, "knip.jsonc"), '{"entry":["src/main.js"],"project":["src/**/*.js"]}\n');
+  writeFileSync(join(dir, "src", "main.js"), 'import { used } from "./lib.js";\nconsole.log(used);\n');
+  writeFileSync(join(dir, "src", "lib.js"), "export const used = 1;\n");
+  assert.equal(spawnSync(process.execPath, [script], { encoding: "utf8", cwd: dir }).status, 0);
+  writeFileSync(join(dir, "src", "lib.js"), "export const used = 1;\nexport const unused = 2;\n");
+  assert.equal(spawnSync(process.execPath, [script], { encoding: "utf8", cwd: dir }).status, 1);
+});

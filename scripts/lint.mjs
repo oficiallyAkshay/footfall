@@ -30,4 +30,13 @@ await Promise.all(Array.from({ length: availableParallelism() }, worker));
 const failed = errors.filter(Boolean);
 for (const e of failed) console.error(e);
 console.log(`lint: ${files.length} files checked, ${failed.length} failed`);
-process.exit(failed.length ? 1 : 0);
+// With the default folders, knip then reports an unused file or export, as the repo-checks workflow does.
+let knipFailed = false;
+if (process.argv.length <= 2 && existsSync("knip.jsonc")) {
+  const knip = join(import.meta.dirname, "..", "node_modules", ".bin", "knip");
+  knipFailed = await new Promise((resolve) => execFile(knip, { encoding: "utf8" }, (error, out, err) => {
+    if (error) console.error(out + err);
+    resolve(Boolean(error));
+  }));
+}
+process.exit(failed.length || knipFailed ? 1 : 0);
