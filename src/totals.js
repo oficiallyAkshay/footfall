@@ -43,7 +43,9 @@ export function loadTotalsConfig(raw) {
     if (!Object.hasOwn(thresholds, key) || !isWholeNumber(v)) throw new Error(`threshold ${key} must be a whole number of 1 or more, for a total that has one`);
     thresholds[key] = v;
   }
-  return { repositories: repos, store_branch: raw.store_branch ?? DEFAULT_STORE_BRANCH, thresholds };
+  const store_branch = raw.store_branch ?? DEFAULT_STORE_BRANCH;
+  if (store_branch === 'main' || store_branch === 'badges') throw new Error(`store_branch must not be ${store_branch}: main and the Clonometer branch are never a store branch`);
+  return { repositories: repos, store_branch, thresholds };
 }
 
 const compact = (n) => (n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1)}k` : String(n));
