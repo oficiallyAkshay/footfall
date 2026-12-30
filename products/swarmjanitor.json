@@ -1,14 +1,14 @@
 {
   "version": "1.0",
   "product": "swarmjanitor",
-  "generated": "2026-12-29T04:53:40.024Z",
+  "generated": "2026-12-30T04:44:31.620Z",
   "status": "ok",
   "window_days": 30,
   "installs_sending": 3,
   "active_installs": 2,
   "usage": {
     "daily_reports": 0,
-    "engine_starts": 920
+    "engine_starts": 950
   },
   "adoption": {
     "installs_reporting": 0,
