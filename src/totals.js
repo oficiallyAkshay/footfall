@@ -5,10 +5,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { FACTS } from './adapters/index.js';
-import { DEFAULT_STORE_BRANCH, EXIT, REPO_PATTERN, checkVersion, floorText, isFloor, isNumbersEntry, isWholeNumber, parseNumbers, rawUrl, today as todayText } from './core/contract.js';
+import { DEFAULT_STORE_BRANCH, EXIT, REPO_PATTERN, checkVersion, floorText, isFloor, isShown, isWholeNumber, parseNumbers, rawUrl, today as todayText } from './core/contract.js';
 import { createClient } from './core/client.js';
 import { createFileWriter } from './core/files.js';
-import { isFresh } from './core/flip.js';
 import { escape } from './widget/render.js';
 
 const TOTALS_VERSION = '1.0';
@@ -54,7 +53,7 @@ const compact = (n) => (n >= 1e6 ? `${(Math.floor(n / 1e5) / 10).toFixed(1)}M` :
 // An entry counts while it is a fresh count. A stale entry, or one with no usable date, is dropped.
 const fresh = (file, metric, today) => {
   const e = file.metrics[metric];
-  return isNumbersEntry(e) && e.kind === 'count' && isFresh(e.as_of, e.stale_after_days, today) ? e : null;
+  return e?.kind === 'count' && isShown(e, today) ? e : null;
 };
 
 // `files`: the parsed numbers files that were read. Returns the totals file.

@@ -2,7 +2,6 @@
 // An entry that reaches here already carries the flip result: a floor has no `value`, and none is copied.
 
 import { DATE, PLAIN_VIEW, checkVersion, isShown } from '../core/contract.js';
-import { isFresh } from '../core/flip.js';
 
 const NUMBERS_VERSION = '1.1';
 
@@ -44,13 +43,13 @@ function keptEntries({ date, statuses, entries, flips }, prior) {
 // The skipped sources that leave no entry in the numbers file: none kept from before, and none fresh from this run.
 export function emptiedSources({ date, statuses, entries, flips }, prior) {
   const present = new Set(keptEntries({ date, statuses, entries, flips }, prior).map(([, p]) => p.source));
-  for (const e of entries) if (isFresh(e.as_of, e.stale_after_days, date)) present.add(e.source);
+  for (const e of entries) if (isShown(e, date)) present.add(e.source);
   return statuses.filter((s) => s.status === 'skipped' && !present.has(s.id));
 }
 
 export function buildNumbers({ date, config, view = PLAIN_VIEW, statuses, entries, flips }, prior) {
   const metrics = {};
-  for (const e of entries) if (isFresh(e.as_of, e.stale_after_days, date)) metrics[e.metric] = shape(e);
+  for (const e of entries) if (isShown(e, date)) metrics[e.metric] = shape(e);
   for (const [name, p] of keptEntries({ date, statuses, entries, flips }, prior)) metrics[name] = shape(p);
   // The view of the run (its preset) decides, for a kept entry too, what the bar leaves out and the order of the file.
   for (const [name, m] of Object.entries(metrics)) if (view.hidden(name, m.source)) m.hidden = true;
