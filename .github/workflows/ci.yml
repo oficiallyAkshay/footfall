@@ -1,4 +1,4 @@
-# ci for a repository with no package: one job `ci` (the required status check) that runs the suite on Node 22 and then on Node 24 (the suite also runs lint, in test/lint.test.mjs; a pull request runs the suite once for each version, with coverage). One job bills one rounded minute, where two matrix jobs and an aggregate job billed three. Read-only token, no secrets, no publish. Adapted from the package template: package, size and audit jobs dropped; the changed-line rule covers src/ only.
+# ci for a repository with no package: one job `ci` (the required status check) that runs the suite on Node 22 and then on Node 24 (the suite also runs lint, in test/lint.test.mjs). A pull request runs the suite with coverage and the changed-line rule once, on Node 22; Node 24 runs the plain suite. Read-only token, no secrets, no publish. Adapted from the package template: package, size and audit jobs dropped; the changed-line rule covers src/ only.
 name: ci
 
 on:
@@ -42,14 +42,5 @@ jobs:
           node-version: 24
       - if: ${{ !cancelled() }}
         run: npm ci --ignore-scripts --no-audit
-      - if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+      - if: ${{ !cancelled() }}
         run: npm test --if-present
-      - name: Coverage and the changed-line rule (a changed source line no test runs fails the pull request)
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        env:
-          BASE_REF: ${{ github.base_ref }}
-          # Node reads no flag after the test file pattern, so the flags go in before it (package.json scripts.test).
-          TEST_FLAGS: --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info
-        run: |
-          npm test --if-present
-          node scripts/changed-lines.mjs
