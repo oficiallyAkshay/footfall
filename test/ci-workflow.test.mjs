@@ -13,13 +13,13 @@ function steps() {
   return job.split(/^      - /m).slice(1).map((s) => [/^\s*if:\s*(.+)$/m.exec(s)?.[1].trim() ?? '', s]);
 }
 
-test('each Node version runs the suite one time on a pull request and one time on a push, in the one job', () => {
+test('Node 22 runs the suite with coverage once on a pull request, Node 24 runs it plain, and both run it once on a push, in the one job', () => {
   const all = steps();
   assert.deepEqual(all.filter(([, t]) => /node-version:/.test(t)).map(([, t]) => /node-version: (\d+)/.exec(t)[1]), ['22', '24']);
   assert.equal(all.filter(([, t]) => /npm ci --ignore-scripts --no-audit$/m.test(t)).length, 2);
   const runs = all.filter(([, t]) => /npm test/.test(t));
   const on = (event) => runs.filter(([cond]) => {
-    if (!cond) return true;
+    if (!cond || cond === '${{ !cancelled() }}') return true;
     const m = /^(?:\$\{\{ !cancelled\(\) && )?github\.event_name (==|!=) '(\w+)'(?: \}\})?$/.exec(cond);
     assert.ok(m, `unknown condition: ${cond}`);
     return (m[1] === '==') === (m[2] === event);
@@ -62,7 +62,9 @@ test('repo-checks runs on every pull request, in one read-only job with a step f
   for (const u of checks.match(/uses: \S+@\S+/g)) assert.match(u, /@[0-9a-f]{40}$/, u);
 });
 
-test('the changed-line rule is one script that both Node versions call, never a copy in ci.yml', () => {
-  assert.equal(code.match(/node scripts\/changed-lines\.mjs$/gm).length, 2);
+test('the changed-line rule is one script that one step calls, never a copy in ci.yml', () => {
+  assert.equal(code.match(/node scripts\/changed-lines\.mjs$/gm).length, 1);
+  assert.equal(code.match(/Coverage and the changed-line rule/g).length, 1);
+  assert.doesNotMatch(workflow, /billed|bills/);
   assert.doesNotMatch(code, /node - <<|lcov\.info", "utf8"/);
 });
