@@ -64,6 +64,23 @@ test('a read never writes a file that fails the privacy check', async () => {
   assert.equal(file.installs_sending, 7);
 });
 
+test('an answer with no result row exits 1 and leaves the last file as it was', async () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'products.config.json'), JSON.stringify({ products: [product] }));
+  const good = async () => ({ ok: true, json: async () => ({ results: [ROW] }) });
+  const env = { POSTHOG_READ_KEY: 'k' };
+  assert.equal(await read({ cwd: dir, outDir: dir, fetch: good, now: NOW, env, out: quiet }), 0);
+  const target = path.join(dir, 'products', 'acme-tool.json');
+  const before = fs.readFileSync(target, 'utf8');
+  for (const body of [{}, { results: [] }]) {
+    const lines = [];
+    const out = { log: (l) => lines.push(l), error() {} };
+    assert.equal(await read({ cwd: dir, outDir: dir, fetch: async () => ({ ok: true, json: async () => body }), now: NOW + 3600000, env, out }), 1);
+    assert.ok(lines.some((l) => l.startsWith('skipped acme-tool: the answer has no result row')));
+    assert.equal(fs.readFileSync(target, 'utf8'), before);
+  }
+});
+
 test('a read sends the key, the project, a forced refresh and a query that leaves out test events', async () => {
   const dir = tmp();
   fs.writeFileSync(path.join(dir, 'products.config.json'), JSON.stringify({ products: [product] }));
@@ -92,8 +109,6 @@ test('a read keeps going when one product fails, and exits 1 when none can be re
   assert.ok(lines.includes('::warning::products skipped: acme-tool'));
   assert.equal(fs.existsSync(path.join(dir, 'products', 'acme-tool.json')), false);
   assert.equal(await read({ cwd: dir, outDir: dir, fetch: async () => ({ ok: false, status: 403 }), now: NOW, env: { POSTHOG_READ_KEY: 'k' }, out }), 1);
-  // A result that carries an extra field the file may not hold is refused, not written.
-  assert.equal(await read({ cwd: dir, outDir: tmp(), fetch: async () => ({ ok: true, json: async () => ({}) }), now: NOW, env: { POSTHOG_READ_KEY: 'k' }, out }), 0);
   assert.equal(await read({ cwd: dir, outDir: dir, env: {}, out: quiet }), 2);
   assert.equal(await read({ cwd: tmp(), outDir: dir, env: { POSTHOG_READ_KEY: 'k' }, out: quiet }), 2);
 });
@@ -410,7 +425,7 @@ test('a product with no daily event in 36 hours misses lines 2 and 3, and the qu
 
 test('the daily event is asked for only within the last 36 hours', async () => {
   const bodies = [];
-  const fetchFn = async (_u, init) => { bodies.push(String(init.body)); return { ok: true, status: 200, json: async () => ({ results: [] }) }; };
+  const fetchFn = async (_u, init) => { bodies.push(String(init.body)); return { ok: true, status: 200, json: async () => ({ results: [ROW] }) }; };
   const dir = tmp();
   fs.writeFileSync(path.join(dir, 'products.config.json'), JSON.stringify({ products: [{ ...product, fields: ['team'] }] }));
   await read({ cwd: dir, outDir: dir, out: quiet, fetch: fetchFn, env: { POSTHOG_READ_KEY: 'k' } });
@@ -455,4 +470,14 @@ test('products and totals keep no copy of the network call or the file write', (
     assert.match(text, /core\/files\.js/);
     assert.doesNotMatch(text, /fetchFn\(|writeFileSync\(target/);
   }
+});
+
+test('a read deletes the file of a product no longer in the config, and keeps the published file', async () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'products.config.json'), JSON.stringify({ products: [product] }));
+  fs.mkdirSync(path.join(dir, 'products'));
+  for (const name of ['gone-tool.json', 'published.json', 'notes.txt']) fs.writeFileSync(path.join(dir, 'products', name), '{}');
+  const fetch = async () => ({ ok: true, json: async () => ({ results: [ROW] }) });
+  await read({ cwd: dir, outDir: dir, fetch, now: NOW, env: { POSTHOG_READ_KEY: 'k' }, out: quiet });
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'products')).sort(), ['acme-tool.json', 'notes.txt', 'published.json']);
 });

@@ -247,6 +247,8 @@ export async function read({ cwd = process.cwd(), outDir, out = console, fetch: 
   for (const product of config.products) {
     try {
       const row = product.project ? await ask(product, config, http) : undefined;
+      // An aggregate answers with one row even for no events, so no row is an answer that cannot be read: keep the last file.
+      if (product.project && !Array.isArray(row)) throw new Error('the answer has no result row');
       const sums = product.project ? totalsQueryFor(product) : null;
       const totals = sums ? await ask(product, config, http, sums) : undefined;
       let diag;
@@ -265,6 +267,12 @@ export async function read({ cwd = process.cwd(), outDir, out = console, fetch: 
       out.log(`skipped ${product.name}: ${e.message}`);
       skipped.push(product.name);
     }
+  }
+  // A product taken out of the config keeps no file: its old numbers would be served as live.
+  const listed = new Set(config.products.map((p) => p.name));
+  for (const f of fs.readdirSync(path.resolve(outDir, 'products'))) {
+    const name = f.replace(/\.json$/, '');
+    if (name !== f && name !== 'published' && NAME.test(name) && !listed.has(name)) fs.rmSync(path.resolve(outDir, 'products', f));
   }
   out.log(`products: ${written} of ${config.products.length} written`);
   // A skipped product keeps its old file, so the job would stay green until the file is 36 hours old.
