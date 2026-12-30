@@ -70,7 +70,15 @@ async function forks(ctx, forksCount) {
 }
 
 async function contributors(ctx) {
-  const { items, complete } = await pages(ctx, `/repos/${ctx.repository}/contributors`);
+  let page;
+  try {
+    page = await pages(ctx, `/repos/${ctx.repository}/contributors`);
+  } catch (e) {
+    // GitHub answers 204 or an empty body when it has no contributor list to give; that loses this number only, so it is soft.
+    if (e.code === 'BAD_RESPONSE' && /status 204 |unreadable body/.test(e.message)) throw new AdapterError('NOT_FOUND', 'empty contributors answer');
+    throw e;
+  }
+  const { items, complete } = page;
   const others = items.filter((c) => c.type !== 'Bot' && !ctx.isOwner(c.login)).length;
   return { out: [observe('github.contributors', others, 'count', ctx, { owner_excluded: true, bound: complete ? 'exact' : 'lower', scope: 'contributors other than the owner and bots' })] };
 }
