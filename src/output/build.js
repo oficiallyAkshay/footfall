@@ -1,7 +1,7 @@
 // The numbers file, built from one run's entries. Pure: no file, no network, no git.
 // An entry that reaches here already carries the flip result: a floor has no `value`, and none is copied.
 
-import { DATE, checkVersion, isShown } from '../core/contract.js';
+import { DATE, PLAIN_VIEW, checkVersion, isShown } from '../core/contract.js';
 import { isFresh } from '../core/flip.js';
 
 const NUMBERS_VERSION = '1.1';
@@ -48,7 +48,7 @@ export function emptiedSources({ date, statuses, entries, flips }, prior) {
   return statuses.filter((s) => s.status === 'skipped' && !present.has(s.id));
 }
 
-export function buildNumbers({ date, config, view, statuses, entries, flips }, prior) {
+export function buildNumbers({ date, config, view = PLAIN_VIEW, statuses, entries, flips }, prior) {
   const metrics = {};
   for (const e of entries) if (isFresh(e.as_of, e.stale_after_days, date)) metrics[e.metric] = shape(e);
   for (const [name, p] of keptEntries({ date, statuses, entries, flips }, prior)) metrics[name] = shape(p);

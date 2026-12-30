@@ -16,6 +16,8 @@ export function defaultLabel(metric) {
   const word = metric.slice(metric.lastIndexOf('.') + 1).replaceAll('_', ' ');
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
+// The view of a run that has no preset: nothing hidden, the entries in name order.
+export const PLAIN_VIEW = Object.freeze({ hidden: () => false, compare: ([a], [b]) => (a < b ? -1 : 1) });
 // The State file version: `run` writes it and the writer's resetState writes it.
 export const STATE_VERSION = '1.0';
 // The store branch a config, the widget and the totals script use when they name none.
