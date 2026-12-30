@@ -195,7 +195,7 @@ test('contributors are a per-repository sum', () => {
   const c = (d) => file({ 'github.contributors': entry(d, { owner_excluded: true }) });
   assert.equal(sum([c('3'), c('3')]).contributors.display, '6');
   assert.equal(sum([c('3'), c('< 5')]).contributors.display, '< 5');
-  assert.equal(sum([c('7+'), c('< 5')]).contributors.display, '7');
+  assert.equal(sum([c('7'), c('< 5')]).contributors.display, '7+');
 });
 
 test('stale entries are dropped, and a repository with no fresh entry is not counted', () => {
