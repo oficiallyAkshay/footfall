@@ -4,14 +4,13 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STORE_BRANCH, EXIT, NUMBERS_FILE, REPO_PATTERN, checkVersion, floorText, isFloor, isWholeNumber } from './core/contract.js';
+import { DEFAULT_SHOW_AT_BY_METRIC, DEFAULT_STORE_BRANCH, EXIT, REPO_PATTERN, checkVersion, floorText, isFloor, isNumbersEntry, isWholeNumber, numbersUrl } from './core/contract.js';
 import { isFresh } from './core/flip.js';
 import { parseNumbers } from './output/build.js';
 import { escape } from './widget/render.js';
 
 const TOTALS_VERSION = '1.0';
 const COLLECTING = 'collecting';
-const HOST = 'https://raw.githubusercontent.com';
 
 // One row per total: its metric in the numbers file, its label, window and rule. `threshold` is the config key (a floor total).
 export const TOTALS = Object.freeze([
@@ -53,7 +52,7 @@ const compact = (n) => (n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1)}k` 
 // An entry counts while it is a fresh count. A stale entry, or one with no usable date, is dropped.
 const fresh = (file, metric, today) => {
   const e = file.metrics[metric];
-  return e?.kind === 'count' && isFresh(e.as_of, e.stale_after_days, today) ? e : null;
+  return isNumbersEntry(e) && e.kind === 'count' && isFresh(e.as_of, e.stale_after_days, today) ? e : null;
 };
 
 // `files`: the parsed numbers files that were read. Returns the totals file.
@@ -116,7 +115,7 @@ export function fillPage(html, file) {
 }
 
 async function readNumbers(repo, branch, fetchFn) {
-  const res = await fetchFn(`${HOST}/${repo}/${branch}/${NUMBERS_FILE}`, { signal: AbortSignal.timeout(15000) });
+  const res = await fetchFn(numbersUrl(repo, branch), { signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`answered ${res.status}`);
   const numbers = parseNumbers(await res.text());
   if (!numbers) throw new Error('not a numbers file of this major');

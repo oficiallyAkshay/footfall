@@ -1,6 +1,8 @@
 // The fixed names of the adapter contract: kinds, statuses, exit codes, error codes and the version rule.
 // src/contract/adapter.md documents each of them; a test keeps the two in step.
 
+import { isFresh } from './flip.js';
+
 const SUPPORTED_MAJOR = '1';
 export const KINDS = Object.freeze(['count', 'label']);
 export const STATUS = Object.freeze({ OK: 'ok', PARTIAL: 'partial', SKIPPED: 'skipped', FAILED: 'failed' });
@@ -86,6 +88,15 @@ export class AdapterError extends Error {
 
 // The one numbers-file test: a supported version and a metrics object.
 export const isNumbersFile = (v) => checkVersion(v?.version) && Boolean(v.metrics) && typeof v.metrics === 'object';
+
+// The one entry test: an object with a display text. Every reader of a numbers entry starts here.
+export const isNumbersEntry = (m) => Boolean(m) && typeof m === 'object' && typeof m.display === 'string';
+
+// The one fresh test of an entry: a readable entry still inside its stale limit on `today`. `hidden` is the bar's own cut.
+export const isShown = (m, today) => isNumbersEntry(m) && isFresh(m.as_of, m.stale_after_days, today);
+
+// The one raw address of a repository's numbers file on its store branch.
+export const numbersUrl = (repo, branch) => `https://raw.githubusercontent.com/${repo}/${branch}/${NUMBERS_FILE}`;
 
 export const isHard = (code) => ERRORS[code].exit === 4;
 

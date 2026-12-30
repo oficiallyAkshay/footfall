@@ -1,7 +1,7 @@
 // The numbers file, built from one run's entries. Pure: no file, no network, no git.
 // An entry that reaches here already carries the flip result: a floor has no `value`, and none is copied.
 
-import { checkVersion, isNumbersFile } from '../core/contract.js';
+import { checkVersion, isNumbersFile, isShown } from '../core/contract.js';
 import { isFresh } from '../core/flip.js';
 import { arrange } from '../presets/index.js';
 
@@ -49,7 +49,7 @@ function keptEntries({ date, statuses, entries, flips }, prior) {
   const lapsed = new Set(statuses.filter((s) => KEEPING.has(s.status)).map((s) => s.id));
   return Object.entries(prior?.metrics ?? {}).filter(([name, p]) => {
     const vouched = p?.kind === 'label' || Object.hasOwn(flips, name);
-    return !observed.has(name) && vouched && lapsed.has(p?.source) && isFresh(p?.as_of, p?.stale_after_days, date);
+    return !observed.has(name) && vouched && lapsed.has(p?.source) && isShown(p, date);
   });
 }
 
