@@ -99,3 +99,14 @@ test('every footfall element on the page draws: a strip and a footer together', 
   assert.match(foot.innerHTML, /<div class="footfall-footer">/);
   assert.equal(fetch.urls.length, 2);
 });
+
+test('a failed refetch leaves the previous totals in place', async () => {
+  const { el, doc } = stubDoc({ repo: 'o/r' });
+  await mount(doc, stubFetch(numbers), '2026-11-02');
+  const filled = el.innerHTML;
+  assert.match(filled, /Stars/);
+  await mount(doc, stubFetch(numbers, false), '2026-11-02');
+  assert.equal(el.innerHTML, filled);
+  await mount(doc, async () => { throw new Error('offline'); }, '2026-11-02');
+  assert.equal(el.innerHTML, filled);
+});

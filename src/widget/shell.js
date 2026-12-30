@@ -23,10 +23,18 @@ async function draw(el, fetchFn, today) {
     : (numbers) => (numbers ? render(numbers, today, { theme, showDate: showDate !== undefined }) : '');
   try {
     const res = await fetchFn(url);
-    el.innerHTML = html(res.ok ? parseNumbers(await res.text(), today) : null);
+    if (!res.ok) return fail(el, html);
+    const numbers = parseNumbers(await res.text(), today);
+    el.innerHTML = html(numbers);
+    el.dataset.footfallFilled = numbers ? 'yes' : '';
   } catch {
-    el.innerHTML = html(null);
+    fail(el, html);
   }
+}
+
+// A failed read leaves the last good totals in place; only an element that never held totals shows the empty or failed state.
+function fail(el, html) {
+  if (!el.dataset.footfallFilled) el.innerHTML = html(null);
 }
 
 if (typeof document !== 'undefined') mount(document, fetch, todayText());
