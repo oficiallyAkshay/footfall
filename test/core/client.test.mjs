@@ -113,3 +113,12 @@ test('client caps the retry wait and fails when the second try is limited too', 
   assert.deepEqual(slept, [60000]);
   assert.equal(fetch.calls.length, 2);
 });
+
+test('client retries a 403 that names a wait once, after that wait', async () => {
+  let n = 0;
+  const slept = [];
+  const { client, fetch } = make(() => (++n === 1 ? { status: 403, headers: { 'retry-after': '7' } } : { body: { ok: 1 } }), { sleep: async (ms) => { slept.push(ms); } });
+  assert.deepEqual(await client.getJson('https://api.example.com/a'), { ok: 1 });
+  assert.deepEqual(slept, [7000]);
+  assert.equal(fetch.calls.length, 2);
+});

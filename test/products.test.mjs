@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { NO_DATA, buildFile, check, coverage, diagOf, checkPublic, loadProductsConfig, publishedCount, queryFor, read, totalsQueryFor } from '../src/products.js';
+import { NO_DATA, buildFile, check, coverage, diagOf, checkPublic, loadProductsConfig, publishedCount, readProducts, queryFor, read, totalsQueryFor } from '../src/products.js';
 
 const product = { name: 'acme-tool', project: '12', numbers: [
   { key: 'runs', group: 'usage', event: 'run_done', of: 'events' },
@@ -492,4 +492,18 @@ test('a read deletes the file of a product no longer in the config, and keeps th
   const fetch = async () => ({ ok: true, json: async () => ({ results: [ROW] }) });
   await read({ cwd: dir, outDir: dir, fetch, now: NOW, env: { POSTHOG_READ_KEY: 'k' }, out: quiet });
   assert.deepEqual(fs.readdirSync(path.join(dir, 'products')).sort(), ['acme-tool.json', 'notes.txt', 'published.json']);
+});
+
+test('a bad products file ends read and check with one named error', async () => {
+  for (const text of ['not json', '{"products": []}']) {
+    const dir = tmp();
+    fs.writeFileSync(path.join(dir, 'products.config.json'), text);
+    assert.throws(() => readProducts(dir), /^Error: products config: /);
+    for (const run of [() => check({ cwd: dir, dir, now: NOW, out: { log() {}, error: (m) => errors.push(m) } }), () => read({ cwd: dir, outDir: dir, env: { POSTHOG_READ_KEY: 'k' }, out: { log() {}, error: (m) => errors.push(m) } })]) {
+      var errors = [];
+      assert.equal(await run(), 2);
+      assert.equal(errors.length, 1);
+      assert.match(errors[0], /^::error::products config: /);
+    }
+  }
 });

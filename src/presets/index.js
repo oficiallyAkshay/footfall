@@ -2,11 +2,30 @@
 // beside this module. Detection (in src/action.js) reads the checked-out files only, never the network. src/contract/adapter.md states the rules.
 
 import fs from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isFloor } from '../core/contract.js';
 import { HIDEABLE } from '../adapters/index.js';
 
-export const SHAPES = Object.freeze(['library', 'skill', 'github-action', 'prompt-pack', 'template', 'cli', 'custom']);
-const PRESETS = Object.fromEntries(SHAPES.map((s) => [s, JSON.parse(fs.readFileSync(new URL(`./${s}.json`, import.meta.url), 'utf8'))]));
+const HERE = fileURLToPath(new URL('./', import.meta.url));
+
+// Every preset file of a folder: { shape: { groups, rank, detect } }. A new preset is one new file; nothing else names it.
+export async function loadPresets(dir = HERE) {
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'index.js').sort();
+  const loaded = await Promise.all(files.map(async (f) => [f.slice(0, -3), await import(pathToFileURL(`${dir}/${f}`).href)]));
+  return Object.fromEntries(loaded);
+}
+
+const PRESETS = await loadPresets();
+export const SHAPES = Object.freeze(Object.keys(PRESETS));
+
+// { shape, reason } from the first preset (lowest rank, then name) whose own rule holds for `facts` (what the checked-out files show).
+export function detect(facts, presets = PRESETS) {
+  const ordered = Object.entries(presets).sort(([a, x], [b, y]) => x.rank - y.rank || (a < b ? -1 : 1));
+  for (const [shape, preset] of ordered) {
+    const reason = preset.detect(facts);
+    if (reason) return { shape, reason };
+  }
+}
 
 export const listed = (shape) => PRESETS[shape].groups.flatMap((g) => g.metrics);
 

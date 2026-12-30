@@ -2,6 +2,7 @@
 // An absent ledger branch is a skip; schema 1 is the one accepted value. The ledger only grows, so its all-time total flips at once (`exempt`); the 7 day and unique counts can fall and keep the two-run rule.
 
 import { AdapterError, DEFAULT_LEDGER_BRANCH, rawUrl } from '../core/contract.js';
+import { retryOnce } from '../core/retry.js';
 import { observe } from '../core/observation.js';
 
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -12,13 +13,8 @@ export function createLedger({ http, repository, branch, file, sleep }) {
     const url = rawUrl(repository, branch, file);
     try {
       // Host allowed by the ticket: the Clonometer reader reads the public ledger file (no token, see test/fixtures/token-matrix.md).
-      try {
-        doc = await http.getJson(url);
-      } catch (e) {
-        if (e.code !== 'BAD_RESPONSE' && e.code !== 'TIMEOUT') throw e;
-        await sleep(5000); // the file host may lag seconds behind the push; one retry
-        doc = await http.getJson(url);
-      }
+      // The file host may lag seconds behind the push; one retry.
+      doc = await retryOnce(() => http.getJson(url), { sleep, delayFor: ({ error }) => (error && (error.code === 'BAD_RESPONSE' || error.code === 'TIMEOUT') ? 5000 : null) });
     } catch (e) {
       throw e.code === 'NOT_FOUND' ? new AdapterError('LEDGER_ABSENT', `no ledger on branch ${branch}`) : e;
     }

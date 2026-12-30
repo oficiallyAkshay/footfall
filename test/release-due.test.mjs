@@ -30,13 +30,10 @@ test('a change to the action file or src is due, with the next patch version', (
   }
 });
 
-test('a change to only the script the action imports from outside src is due', () => {
+test('a change to a script under scripts/ is not due', () => {
   const { cwd, commit } = repo();
-  commit('scripts/is-main.mjs');
-  assert.deepEqual(decide({ cwd }), { due: true, tag: 'v1.0.0', next: 'v1.0.1' });
-  const other = repo();
-  other.commit('scripts/release-due.mjs');
-  assert.equal(decide({ cwd: other.cwd }).due, false);
+  commit('scripts/release-due.mjs');
+  assert.equal(decide({ cwd }).due, false);
 });
 
 test('a change of only words, tests or CI is not due', () => {

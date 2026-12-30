@@ -3,14 +3,15 @@
 // repair (forget:<metric> or reset-state: runs once instead of the sources, exits 0 on success).
 // Exit code: 0 ok, 1 nothing collected, 2 invalid input or state, 3 store failure, 4 published with hard failures.
 
+import { readConfigFile } from './core/config-file.js';
 import fs from 'node:fs';
 import path from 'node:path';
-import { isMain } from '../scripts/is-main.mjs';
+import { pathToFileURL } from 'node:url';
 import { ADAPTERS } from './adapters/index.js';
 import { EXIT } from './core/contract.js';
 import { createFileReader } from './core/files.js';
 import { loadConfig } from './core/loader.js';
-import { SHAPES, arrange, listed } from './presets/index.js';
+import { SHAPES, arrange, detect, listed } from './presets/index.js';
 import { createWriter } from './output/index.js';
 import { run as runCore } from './run.js';
 
@@ -87,19 +88,12 @@ export async function detectShape(root, override) {
   if (override) return is(override, 'set in the config');
   const has = (rel) => fs.existsSync(path.join(root, rel));
   const first = (names) => names.find(has);
-  const action = first(['action.yml', 'action.yaml']);
-  if (action) return is('github-action', action);
-  const marker = first(['cookiecutter.json', 'copier.yml', 'copier.yaml']);
-  if (marker) return is('template', marker);
   // A private manifest counts only when it declares a command: a private one without is tooling or a website.
   const manifest = published ?? found.find((m) => m.cli);
-  if (manifest) return is(manifest.cli ? 'cli' : 'library', manifest.file);
   const skill = has('SKILL.md') || dirEntries(path.join(root, 'skills')).some((d) => has(path.join('skills', d, 'SKILL.md')));
   const prompts = dirEntries(path.join(root, 'prompts')).length > 0;
-  if (skill && prompts) return is('custom', 'both a skill file and a prompts folder');
-  if (skill) return is('skill', 'a skill file');
-  if (prompts) return is('prompt-pack', 'a prompts folder');
-  return is('custom', 'no file names a shape');
+  const { shape, reason } = detect({ first, manifest, skill, prompts });
+  return is(shape, reason);
 }
 
 // The ecosyste.ms source a published package adds to a library or command-line tool, unless the config has its own.
@@ -127,7 +121,7 @@ export async function main(env = process.env, cwd = process.cwd(), out = console
   let raw;
   let config;
   try {
-    raw = JSON.parse(fs.readFileSync(path.resolve(cwd, input('CONFIG') || 'footfall.config.json'), 'utf8'));
+    raw = readConfigFile(cwd, input('CONFIG') || 'footfall.config.json');
     config = loadConfig(raw, { branch, shapes: SHAPES, adapters: ADAPTERS }); // the resolved store branch is checked against Clonometer's branch here
   } catch (e) {
     out.error(e.name === 'AdapterError' ? `::error::${e.code}: ${e.message}` : '::error::CONFIG_INVALID: the config file cannot be read');
@@ -161,4 +155,5 @@ export async function main(env = process.env, cwd = process.cwd(), out = console
   return result.exit;
 }
 
-if (isMain(import.meta.url)) process.exitCode = await main();
+// True when this file was started directly, also through a linked path.
+if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) process.exitCode = await main();
