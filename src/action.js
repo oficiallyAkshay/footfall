@@ -3,6 +3,7 @@
 // repair (forget:<metric> or reset-state: runs once instead of the sources, exits 0 on success).
 // Exit code: 0 ok, 1 nothing collected, 2 invalid input or state, 3 store failure, 4 published with hard failures.
 
+import { readConfigFile } from './core/config-file.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { isMain } from '../scripts/is-main.mjs';
@@ -127,7 +128,7 @@ export async function main(env = process.env, cwd = process.cwd(), out = console
   let raw;
   let config;
   try {
-    raw = JSON.parse(fs.readFileSync(path.resolve(cwd, input('CONFIG') || 'footfall.config.json'), 'utf8'));
+    raw = readConfigFile(cwd, input('CONFIG') || 'footfall.config.json');
     config = loadConfig(raw, { branch, shapes: SHAPES, adapters: ADAPTERS }); // the resolved store branch is checked against Clonometer's branch here
   } catch (e) {
     out.error(e.name === 'AdapterError' ? `::error::${e.code}: ${e.message}` : '::error::CONFIG_INVALID: the config file cannot be read');
