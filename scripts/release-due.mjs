@@ -1,4 +1,4 @@
-// Decides whether a release is due: it is when a file the action loads (action.yml, src/action.js, src/run.js and four src/ folders) changed since the newest release tag.
+// Decides whether a release is due: it is when a file the action loads (action.yml, src/action.js, src/run.js, scripts/is-main.mjs and four src/ folders) changed since the newest release tag.
 // Prints `due=`, `tag=` and `next=` lines for $GITHUB_OUTPUT. Usage: node scripts/release-due.mjs [ref] (default HEAD).
 // FORCE_VERSION (a start by hand) makes a release due at that version. The next version is the newest tag with its patch raised.
 import { execFileSync } from "node:child_process";
@@ -6,9 +6,9 @@ import { isMain } from "./is-main.mjs";
 
 const TAG = /^v(\d+)\.(\d+)\.(\d+)$/;
 
-// Only what action.yml loads is release code: src/action.js and what it imports (src/run.js and the folders below).
+// Only what action.yml loads is release code: src/action.js and what it imports (src/run.js, scripts/is-main.mjs and the folders below).
 // src/products.js, src/totals.js, src/widget/ and src/contract/ are never loaded by a run of the action.
-const LOADED_FILES = new Set(["action.yml", "src/action.js", "src/run.js"]);
+const LOADED_FILES = new Set(["action.yml", "src/action.js", "src/run.js", "scripts/is-main.mjs"]);
 const LOADED_FOLDERS = ["src/adapters/", "src/core/", "src/output/", "src/presets/"];
 export const runsForUsers = (file) => LOADED_FILES.has(file) || LOADED_FOLDERS.some((d) => file.startsWith(d));
 
