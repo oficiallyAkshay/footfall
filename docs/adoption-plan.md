@@ -8,8 +8,8 @@ Only our own repositories and our own data are used. No person is contacted.
 
 Before the first run, check that the `clonometer_branch` and `clonometer_file` settings name the branch and file where Clonometer writes its ledger. The rules for both settings are in `src/contract/adapter.md`.
 
-1. Run Footfall once on Clonometer in preview. Compare the numbers file with the Clonometer ledger one time. This is the smallest first step.
-2. If the two agree, turn on the daily run on Clonometer.
+1. Add the Footfall workflow to Clonometer, then run it once by hand with `workflow_dispatch` (the action has no preview input). Compare the numbers file on the store branch with the Clonometer ledger one time. This is the smallest first step.
+2. If the two agree, leave the workflow on its daily schedule (`cron`) on Clonometer.
 3. Each day for two weeks, read the counts and compare each one with the Clonometer ledger value for the same day.
 
 | Footfall count | Ledger value |
