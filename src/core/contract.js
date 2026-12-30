@@ -7,7 +7,7 @@ const SUPPORTED_MAJOR = '1';
 export const KINDS = Object.freeze(['count', 'label']);
 export const STATUS = Object.freeze({ OK: 'ok', PARTIAL: 'partial', SKIPPED: 'skipped', FAILED: 'failed' });
 export const EXIT = Object.freeze({ OK: 0, NOTHING: 1, INVALID: 2, STORE: 3, HARD: 4 });
-export const METRIC_NAME = /^\w[\w-]*\.[\w.-]+$/; // namespaced: "github.stars"; a bare word such as "constructor" is not a metric
+export const METRIC_NAME = /^\w[\w-]*\.[\w.-]+$/; // namespaced: "source.count"; a bare word such as "constructor" is not a metric
 export const DEFAULT_SHOW_AT = 10; // a count whose adapter names no threshold
 export const DEFAULT_STALE_AFTER_DAYS = 7;
 // A metric's threshold and label come from the `facts` of its adapter; the config key `metrics.<name>` overrides each.
