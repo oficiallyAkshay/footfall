@@ -18,6 +18,8 @@ const TOTALS = ['sum', 'max', 'latest'];
 const FIELD = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
 const DEFAULT_HOST = 'https://us.posthog.com';
 const HOURS = 3600 * 1000;
+// An unchanged file is kept as it is (so the branch gets no commit) until its time is this old: it then gets a new time, so it never reads as stale.
+const KEEP_HOURS = 24;
 const DAILY_EVENT = 'daily';
 // Properties every event may carry beyond a product's listed fields.
 const BASE_FIELDS = ['product', 'is_test', 'diag_schema'];
@@ -136,6 +138,20 @@ export function buildFile(product, row, generated, diag, totals = []) {
   return { ...base, status: 'ok', window_days: 30, ...headline, ...groups, ...(diag ? { diag_schema: diag.schema, diag_extra_fields: diag.extra } : {}) };
 }
 
+// Writes `file` unless the file there says the same apart from its time (`generated` or `at`). A product file older than KEEP_HOURS is rewritten.
+function writeIfChanged(target, file, now, keepHours = Infinity) {
+  try {
+    const old = JSON.parse(fs.readFileSync(target, 'utf8'));
+    const bare = ({ generated, at, ...rest }) => JSON.stringify(rest);
+    const when = Date.parse(old.generated ?? old.at);
+    if (bare(old) === bare(file) && now - when < keepHours * HOURS) return false;
+  } catch {
+    // no file yet, or one that cannot be read: write it
+  }
+  fs.writeFileSync(target, `${JSON.stringify(file, null, 2)}\n`);
+  return true;
+}
+
 const isCount = (v) => Number.isInteger(v) && v >= 0;
 const isIso = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(v);
 
@@ -245,7 +261,7 @@ export async function read({ cwd = process.cwd(), outDir, out = console, fetch: 
       const file = buildFile(product, row, generated, diag, totals);
       const faults = checkPublic(file, product);
       if (faults.length > 0) throw new Error(`refused: ${faults.join(', ')}`);
-      fs.writeFileSync(path.resolve(outDir, 'products', `${product.name}.json`), `${JSON.stringify(file, null, 2)}\n`);
+      writeIfChanged(path.resolve(outDir, 'products', `${product.name}.json`), file, now, KEEP_HOURS);
       written++;
     } catch (e) {
       out.log(`skipped ${product.name}: ${e.message}`);
@@ -268,8 +284,8 @@ export function check({ cwd = process.cwd(), dir, out = console, now = Date.now(
   }
   const result = publishedCount(files, config.products.map((p) => p.name), now);
   fs.mkdirSync(path.resolve(dir, 'products'), { recursive: true });
-  fs.writeFileSync(path.resolve(dir, 'products', 'published.json'), `${JSON.stringify(result, null, 2)}\n`);
-  fs.writeFileSync(path.resolve(dir, 'posthog-coverage.json'), `${JSON.stringify(coverage(files, config.products, now), null, 2)}\n`);
+  writeIfChanged(path.resolve(dir, 'products', 'published.json'), result, now);
+  writeIfChanged(path.resolve(dir, 'posthog-coverage.json'), coverage(files, config.products, now), now);
   out.log(`products published: ${result.published} of ${config.products.length}`);
   return EXIT.OK;
 }
