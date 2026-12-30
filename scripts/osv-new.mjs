@@ -2,7 +2,7 @@
 // when there is one. A hole already on the base branch does not count. Usage: node scripts/osv-new.mjs <head.json> <base.json>
 // A missing head report fails. A missing base report counts as empty only when BASE_HAS_LOCK is not "1".
 import { existsSync, readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { isMain } from "./is-main.mjs";
 
 export function holes(report) {
   const out = new Set();
@@ -18,7 +18,7 @@ export function added(head, base) {
   return [...head].filter((h) => !base.has(h)).sort();
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (isMain(import.meta.url)) {
   const [headFile, baseFile] = process.argv.slice(2);
   if (!existsSync(headFile)) { console.error(`no scan report: ${headFile}`); process.exit(1); }
   if (!existsSync(baseFile) && process.env.BASE_HAS_LOCK === "1") { console.error(`no scan report: ${baseFile}`); process.exit(1); }

@@ -2,7 +2,7 @@
 // Prints `due=`, `tag=` and `next=` lines for $GITHUB_OUTPUT. Usage: node scripts/release-due.mjs [ref] (default HEAD).
 // FORCE_VERSION (a start by hand) makes a release due at that version. The next version is the newest tag with its patch raised.
 import { execFileSync } from "node:child_process";
-import { pathToFileURL } from "node:url";
+import { isMain } from "./is-main.mjs";
 
 const TAG = /^v(\d+)\.(\d+)\.(\d+)$/;
 
@@ -31,7 +31,7 @@ export function decide({ cwd = ".", ref = "HEAD", force = "" } = {}) {
   return { due, tag, next: nextVersion(tag) };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (isMain(import.meta.url)) {
   const r = decide({ ref: process.argv[2] ?? "HEAD", force: process.env.FORCE_VERSION ?? "" });
   console.log(`due=${r.due}\ntag=${r.tag ?? ""}\nnext=${r.next}`);
 }
