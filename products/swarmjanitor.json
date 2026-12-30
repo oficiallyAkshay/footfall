@@ -1,22 +1,22 @@
 {
   "version": "1.0",
   "product": "swarmjanitor",
-  "generated": "2026-12-30T10:27:09.809Z",
+  "generated": "2026-12-30T11:25:21.215Z",
   "status": "ok",
   "window_days": 30,
   "installs_sending": 3,
   "active_installs": 2,
   "usage": {
-    "daily_reports": 1092,
-    "engine_starts": 970,
-    "runs": 68
+    "daily_reports": 1094,
+    "engine_starts": 972,
+    "runs": 316
   },
   "adoption": {
     "installs_reporting": 2,
     "unique_users": 3
   },
   "impact": {
-    "hot_spells_ended": 4
+    "hot_spells_ended": 18
   },
   "diag_schema": 1,
   "diag_extra_fields": 0

@@ -1,9 +1,9 @@
 {
   "version": "1.0",
-  "at": "2026-12-30T10:27:23.213Z",
+  "at": "2026-12-30T11:25:36.898Z",
   "products_published": 5,
   "products_fault_ready": 4,
-  "products_numbers_complete": 2,
+  "products_numbers_complete": 3,
   "products": {
     "outcome-factory": {
       "published": null,
@@ -12,8 +12,8 @@
     },
     "ensemble": {
       "published": null,
-      "fault_ready": "diag_schema below 1",
-      "numbers_complete": "missing number messages_sent"
+      "fault_ready": "no daily event in 36 hours",
+      "numbers_complete": "no daily event in 36 hours"
     },
     "swarmjanitor": {
       "published": null,
@@ -28,7 +28,7 @@
     "spillproof": {
       "published": null,
       "fault_ready": null,
-      "numbers_complete": "missing number open_leaks"
+      "numbers_complete": null
     }
   }
 }

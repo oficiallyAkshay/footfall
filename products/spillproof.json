@@ -1,18 +1,20 @@
 {
   "version": "1.0",
   "product": "spillproof",
-  "generated": "2026-12-30T10:27:09.809Z",
+  "generated": "2026-12-30T11:25:21.215Z",
   "status": "ok",
   "window_days": 30,
   "usage": {
     "runs": 0
   },
   "adoption": {
-    "installs": 2
+    "installs": 2,
+    "repos_protected": 0
   },
   "impact": {
     "finds": 0,
-    "fixed": 0
+    "fixed": 0,
+    "open_leaks": 0
   },
   "diag_schema": 1,
   "diag_extra_fields": 0
