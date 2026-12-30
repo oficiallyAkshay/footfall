@@ -246,6 +246,7 @@ export async function read({ cwd = process.cwd(), outDir, out = console, fetch: 
   }
   const generated = new Date(now).toISOString();
   let written = 0;
+  const skipped = [];
   fs.mkdirSync(path.resolve(outDir, 'products'), { recursive: true });
   for (const product of config.products) {
     try {
@@ -266,9 +267,12 @@ export async function read({ cwd = process.cwd(), outDir, out = console, fetch: 
       written++;
     } catch (e) {
       out.log(`skipped ${product.name}: ${e.message}`);
+      skipped.push(product.name);
     }
   }
   out.log(`products: ${written} of ${config.products.length} written`);
+  // A skipped product keeps its old file, so the job would stay green until the file is 36 hours old.
+  if (skipped.length > 0) out.log(`::warning::products skipped: ${skipped.join(', ')}`);
   return written === 0 ? EXIT.NOTHING : EXIT.OK;
 }
 

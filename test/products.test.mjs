@@ -89,6 +89,7 @@ test('a read keeps going when one product fails, and exits 1 when none can be re
   const half = async () => (n++ === 0 ? { ok: false, status: 500 } : { ok: true, json: async () => ({ results: [ROW] }) });
   assert.equal(await read({ cwd: dir, outDir: dir, fetch: half, now: NOW, env: { POSTHOG_READ_KEY: 'k' }, out }), 0);
   assert.ok(lines.some((l) => l.startsWith('skipped acme-tool: answered 500')));
+  assert.ok(lines.includes('::warning::products skipped: acme-tool'));
   assert.equal(fs.existsSync(path.join(dir, 'products', 'acme-tool.json')), false);
   assert.equal(await read({ cwd: dir, outDir: dir, fetch: async () => ({ ok: false, status: 403 }), now: NOW, env: { POSTHOG_READ_KEY: 'k' }, out }), 1);
   // A result that carries an extra field the file may not hold is refused, not written.
