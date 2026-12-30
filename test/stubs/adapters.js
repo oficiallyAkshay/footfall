@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const obs = (extra = '') => `{ metric: 'stub.n', value: 5, kind: 'count', as_of: ctx.today, bound: 'exact', scope: 'stub', owner_excluded: false${extra} }`;
+// The stub's observation is dated 2026-11-02, or the run day when that is earlier (a date after the run day is not an observation).
+const obs = (extra = '') => `{ metric: 'stub.n', value: 5, kind: 'count', as_of: ctx.today < '2026-11-02' ? ctx.today : '2026-11-02', bound: 'exact', scope: 'stub', owner_excluded: false${extra} }`;
 const ok = (extra) => `return { status: 'ok', observations: [${obs(extra)}] };`;
 const secretNeed = "secrets: [{ name: 'token', host: 'api.example.com', required: true }]";
 

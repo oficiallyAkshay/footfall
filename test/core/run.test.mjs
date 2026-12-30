@@ -211,7 +211,7 @@ test('run uses today when no date is given and the library result holds a log', 
   const writer = createStubWriter();
   const r = await run({ config: cfg(src('a', 'fine')), root, writer });
   assert.equal(r.exit, 0);
-  assert.equal(r.entries[0].as_of, new Date().toISOString().slice(0, 10));
+  assert.equal(r.entries[0].as_of, '2026-11-02');
   assert.match(r.log[0], /^source a: ok$/);
   assert.equal(writer.writes[0].date, new Date().toISOString().slice(0, 10));
 });
