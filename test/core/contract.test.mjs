@@ -97,8 +97,7 @@ test('the masker replaces every secret value in every line', () => {
 });
 
 test('one malformed numbers entry gets the same refusal in the contract, the bar and the footer', async () => {
-  const { isNumbersEntry, isShown } = await import('../../src/core/contract.js');
-  const { rawUrl } = await import('../../src/raw-url.js');
+  const { isNumbersEntry, isShown, rawUrl } = await import('../../src/core/contract.js');
   const { render } = await import('../../src/widget/render.js');
   const { footer } = await import('../../src/widget/footer.js');
   const good = { display: '12', as_of: '2026-01-02', stale_after_days: 7, kind: 'count' };
@@ -113,10 +112,10 @@ test('one malformed numbers entry gets the same refusal in the contract, the bar
   assert.equal(rawUrl('a/b', 'footfall'), 'https://raw.githubusercontent.com/a/b/footfall/footfall.numbers.json');
 });
 
-test('the raw address and the date pattern are built once: the address in raw-url.js, the pattern in the contract', () => {
+test('the raw address and the date pattern are built in the contract alone', () => {
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
   const root = new URL('../../src', import.meta.url).pathname;
-  for (const f of walk(root).filter((x) => x.endsWith('.js') && !x.endsWith('/core/contract.js') && !x.endsWith('/raw-url.js') && !x.includes('/adapters/'))) {
+  for (const f of walk(root).filter((x) => x.endsWith('.js') && !x.endsWith('/core/contract.js') && !x.includes('/adapters/'))) {
     const text = fs.readFileSync(f, 'utf8');
     assert.doesNotMatch(text, /https:\/\/raw\.githubusercontent/, f);
     assert.doesNotMatch(text, /\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$/, f);

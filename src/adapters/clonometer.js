@@ -1,8 +1,7 @@
 // Built-in adapter: reads the Clonometer ledger (last7, total, window uniques). It never writes.
 // An absent ledger branch is a skip; schema 1 is the one accepted value. The ledger only grows, so its all-time total flips at once (`exempt`); the 7 day and unique counts can fall and keep the two-run rule.
 
-import { AdapterError, DEFAULT_LEDGER_BRANCH } from '../core/contract.js';
-import { rawUrl } from '../raw-url.js';
+import { AdapterError, DEFAULT_LEDGER_BRANCH, rawUrl } from '../core/contract.js';
 import { observe } from '../core/observation.js';
 
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
