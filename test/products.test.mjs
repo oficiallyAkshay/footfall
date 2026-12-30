@@ -409,12 +409,9 @@ test('the workflow clones the footfall branch shallow and retries a failed clone
   assert.match(yml, /for attempt in 1 2 3/);
 });
 
-test('the save step retries its push once after it rebases the commit onto the moved footfall branch', () => {
+test('the save step calls the save script', () => {
   const yml = fs.readFileSync(new URL('../.github/workflows/products.yml', import.meta.url), 'utf8');
-  const save = yml.slice(yml.indexOf('name: Save to the footfall branch'));
-  assert.match(save, /if ! git push [^\n]*HEAD:refs\/heads\/footfall; then/);
-  assert.match(save, /git fetch [^\n]*footfall\n[^\n]*rebase [^\n]*--onto FETCH_HEAD HEAD~1\n[^\n]*git push [^\n]*HEAD:refs\/heads\/footfall\n\s*fi/);
-  assert.equal(save.match(/git push /g).length, 2);
+  assert.match(yml, /sh scripts\/save-store\.sh store /);
 });
 
 test('a no-install-id product with a daily event dated today and open_leaks 0 keeps the 0 and is complete', () => {
