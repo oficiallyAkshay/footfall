@@ -23,7 +23,8 @@ const FIELD = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
 const DEFAULT_HOST = 'https://us.posthog.com';
 const HOURS = 3600 * 1000;
 // An unchanged file is kept as it is (so the branch gets no commit) until its time is this old: it then gets a new time, so it never reads as stale.
-const KEEP_HOURS = 24;
+// This is under the daily run interval, so every run renews each file and none is older than one interval plus the run time.
+const KEEP_HOURS = 12;
 const DAILY_EVENT = 'daily';
 // Properties every event may carry beyond a product's listed fields.
 const BASE_FIELDS = ['product', 'is_test', 'diag_schema'];
@@ -151,8 +152,8 @@ export function buildFile(product, row, generated, diag, totals = []) {
   return { ...base, status: 'ok', window_days: 30, ...headline, ...groups, ...(diag ? { diag_schema: diag.schema, diag_extra_fields: diag.extra } : {}) };
 }
 
-// Writes `file` unless the file there says the same apart from its time (`generated` or `at`). A product file older than KEEP_HOURS is rewritten.
-function writeIfChanged(writer, rel, file, now, keepHours = Infinity) {
+// Writes `file` unless the file there says the same apart from its time (`generated` or `at`). A file older than KEEP_HOURS is rewritten.
+function writeIfChanged(writer, rel, file, now, keepHours = KEEP_HOURS) {
   const bare = ({ generated, at, ...rest }) => JSON.stringify(rest);
   return writer.writeJson(rel, file, (old) => old && bare(old) === bare(file) && now - Date.parse(old.generated ?? old.at) < keepHours * HOURS);
 }
@@ -271,7 +272,7 @@ export async function read({ cwd = process.cwd(), outDir, out = console, fetch: 
       const file = buildFile(product, row, generated, diag, totals);
       const faults = checkPublic(file, product);
       if (faults.length > 0) throw new Error(`refused: ${faults.join(', ')}`);
-      writeIfChanged(writer, `products/${product.name}.json`, file, now, KEEP_HOURS);
+      writeIfChanged(writer, `products/${product.name}.json`, file, now);
       written++;
     } catch (e) {
       out.log(`skipped ${product.name}: ${e.message}`);
