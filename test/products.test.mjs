@@ -477,6 +477,25 @@ test('an hourly read and check make no change to any file when only a generated 
   assert.equal(JSON.parse(text()[0]).generated, new Date(NOW + 27 * hour).toISOString());
 });
 
+test('a daily check renews the time of the published and coverage files, and a read renews a product file with unchanged numbers', async () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'products.config.json'), JSON.stringify({ products: [product] }));
+  fs.mkdirSync(path.join(dir, 'products'));
+  const hour = 3600 * 1000;
+  const put = (f) => fs.writeFileSync(path.join(dir, 'products', 'acme-tool.json'), JSON.stringify(f));
+  const json = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+  put(buildFile(product, ROW, new Date(NOW).toISOString()));
+  check({ cwd: dir, dir, now: NOW, out: quiet });
+  const later = NOW + 20 * hour;
+  put(buildFile(product, ROW, new Date(NOW).toISOString()));
+  check({ cwd: dir, dir, now: later, out: quiet });
+  assert.equal(json('posthog-coverage.json').at, new Date(later).toISOString());
+  assert.equal(json('products/published.json').generated, new Date(later).toISOString());
+  const fetch = async () => ({ ok: true, json: async () => ({ results: [ROW] }) });
+  await read({ cwd: dir, outDir: dir, fetch, now: later, env: { POSTHOG_READ_KEY: 'k' }, out: quiet });
+  assert.equal(json('products/acme-tool.json').generated, new Date(later).toISOString());
+});
+
 test('a number key with a digit passes the config check and the public file check', () => {
   const keyed = { ...product, numbers: [{ key: 'runs_24h', group: 'usage', event: 'run_done', of: 'events' }] };
   const [p] = loadProductsConfig({ products: [keyed] }).products;
