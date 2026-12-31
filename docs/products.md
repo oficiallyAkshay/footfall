@@ -50,8 +50,12 @@ Every spillproof event has a new random id, so installs are never counted by id 
 | ensemble | `usage.messages_sent` | `daily_summary` `sends_by_thumbs_up` | sum |
 | ensemble | `usage.minutes_talked` | `daily_summary` `narrated_minutes` | sum |
 | ensemble | `usage.active_minutes` | `daily_summary` `active_minutes` | sum |
+| ensemble | `usage.sessions` | `daily_summary` `sessions_used` | sum |
 | swarmjanitor | `usage.runs` | `usage_hourly` `runs` | sum |
 | swarmjanitor | `impact.hot_spells_ended` | `usage_hourly` `hot_spells_ended` | sum |
+| swarmjanitor | `impact.agents_run` | `usage_hourly` `agents_run` | sum |
+| swarmjanitor | `impact.fleet_size_supported` | `usage_hourly` `fleet_size_max` | max |
+| swarmjanitor | `impact.gb_saved` | `usage_hourly` `gb_freed` | sum |
 | swarmjanitor | `usage.engine_starts` | `engine_started` | events |
 | poolshark | `impact.credit_used_usd` | `daily_report` `credit_used_usd`, rounded down to whole dollars. The field is the spend since the oldest of the last three monthly grants, so the highest value is less than the all-time spend | max |
 | poolshark | `usage.pools` | `daily_report` `pools` | latest |
@@ -71,8 +75,4 @@ The website reads these keys, and no file holds them under that name.
 
 | Website | Number |
 |---|---|
-| ensemble | `usage.sessions`: sessions used over all time. `sessions_used` counts the sessions of one report, so adding reports can count a session again. |
-| swarmjanitor | `impact.gb_saved`: disk space freed. |
-| swarmjanitor | `impact.agents_run`: agents run. The field `agents_run` counts acts done on leftover items, not agents. |
-| swarmjanitor | `impact.fleet_size_supported`: the biggest fleet of agents. `fleet_size_max` counts processes, not agents. |
 | spillproof | `impact.found`, `impact.open`, `usage.checks`, `adoption.repos`, `installs_sending`: the file gives these counts as `impact.finds`, `impact.open_leaks`, `usage.runs`, `adoption.repos_protected` and `adoption.installs`. |
