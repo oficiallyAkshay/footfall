@@ -184,6 +184,13 @@
           "field": "narrated_minutes"
         },
         {
+          "key": "sessions",
+          "group": "usage",
+          "event": "daily_summary",
+          "of": "sum",
+          "field": "sessions_used"
+        },
+        {
           "key": "active_minutes",
           "group": "usage",
           "event": "daily_summary",
@@ -231,6 +238,7 @@
         "hot_spells_ended",
         "agents_run",
         "fleet_size_max",
+        "gb_freed",
         "new_install",
         "diag_schema"
       ],
@@ -266,6 +274,27 @@
           "event": "usage_hourly",
           "of": "sum",
           "field": "hot_spells_ended"
+        },
+        {
+          "key": "agents_run",
+          "group": "impact",
+          "event": "usage_hourly",
+          "of": "sum",
+          "field": "agents_run"
+        },
+        {
+          "key": "fleet_size_supported",
+          "group": "impact",
+          "event": "usage_hourly",
+          "of": "max",
+          "field": "fleet_size_max"
+        },
+        {
+          "key": "gb_saved",
+          "group": "impact",
+          "event": "usage_hourly",
+          "of": "sum",
+          "field": "gb_freed"
         },
         {
           "key": "unique_users",

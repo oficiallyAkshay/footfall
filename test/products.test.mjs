@@ -302,12 +302,22 @@ test('the shipped config asks for the numbers each website shows', () => {
   const keys = Object.fromEntries(loadProductsConfig(shipped()).products.map((p) => [p.name, p.numbers.map((n) => `${n.group}.${n.key}`)]));
   const want = {
     'outcome-factory': ['impact.tickets_done', 'usage.tickets_open', 'usage.outcomes_open', 'impact.outcomes_done', 'usage.pull_requests', 'usage.runs_total', 'usage.runs_failed'],
-    ensemble: ['usage.messages_sent', 'usage.minutes_talked', 'usage.active_minutes'],
-    swarmjanitor: ['usage.runs', 'impact.hot_spells_ended'],
+    ensemble: ['usage.messages_sent', 'usage.minutes_talked', 'usage.active_minutes', 'usage.sessions'],
+    swarmjanitor: ['usage.runs', 'impact.hot_spells_ended', 'impact.agents_run', 'impact.fleet_size_supported', 'impact.gb_saved'],
     poolshark: ['impact.credit_used_usd', 'usage.pools', 'usage.keys'],
   };
   for (const [name, list] of Object.entries(want)) for (const k of [...list, 'adoption.unique_users']) assert.ok(keys[name].includes(k), `${name} ${k}`);
-  assert.ok(!keys.swarmjanitor.includes('impact.agents_run'), 'its field counts acts done, not agents run');
+  const sj = loadProductsConfig(shipped()).products.find((p) => p.name === 'swarmjanitor').numbers;
+  const pick = (k) => sj.find((n) => n.key === k);
+  assert.deepEqual([pick('agents_run').of, pick('agents_run').field], ['sum', 'agents_run']);
+  assert.deepEqual([pick('fleet_size_supported').of, pick('fleet_size_supported').field], ['max', 'fleet_size_max']);
+  assert.deepEqual([pick('gb_saved').of, pick('gb_saved').field], ['sum', 'gb_freed']);
+  const en = loadProductsConfig(shipped()).products.find((p) => p.name === 'ensemble').numbers.find((n) => n.key === 'sessions');
+  assert.deepEqual([en.of, en.field], ['sum', 'sessions_used']);
+  // A number with no events stays out of the file, never 0.
+  const totalsOf = sj.filter((n) => ['sum', 'max', 'latest'].includes(n.of));
+  const f = buildFile({ name: 'swarmjanitor', project: '1', numbers: sj }, [3, 2, 5, 5, 3], hoursAgo(0), undefined, totalsOf.map((n) => (n.key === 'gb_saved' ? null : 4)));
+  assert.ok(!('gb_saved' in f.impact) && f.impact.agents_run === 4 && f.impact.fleet_size_supported === 4);
 });
 
 const staged = { name: 'acme-tool', project: '12', daily_event: 'report', numbers: [
@@ -386,7 +396,7 @@ test('the shipped config reads the new report events', () => {
   const by = Object.fromEntries(loadProductsConfig(shipped()).products.map((p) => [p.name, p]));
   const sj = by.swarmjanitor;
   assert.equal(sj.daily_event, 'usage_hourly');
-  assert.deepEqual(sj.numbers.filter((n) => n.event && n.key !== 'engine_starts').map((n) => `${n.key}:${n.event}`), ['daily_reports', 'installs_reporting', 'runs', 'hot_spells_ended'].map((k) => `${k}:usage_hourly`));
+  assert.deepEqual(sj.numbers.filter((n) => n.event && n.key !== 'engine_starts').map((n) => `${n.key}:${n.event}`), ['daily_reports', 'installs_reporting', 'runs', 'hot_spells_ended', 'agents_run', 'fleet_size_supported', 'gb_saved'].map((k) => `${k}:usage_hourly`));
   for (const f of ['minutes', 'rss_mb_peak', 'runs', 'fleet_size_max', 'new_install', 'diag_schema']) assert.ok(sj.fields.includes(f), f);
   assert.equal(by.ensemble.daily_event, 'daily_summary');
   assert.deepEqual(diagOf(by.ensemble, [{ product: 'ensemble', diag_schema: 1 }]), { schema: 1, extra: 0 });
