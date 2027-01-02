@@ -5,6 +5,12 @@
 <p align="center">
   <a href="https://github.com/oficiallyAkshay/clonometer"><img alt="Clones of this repository, last seven days and all time" src="https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/oficiallyAkshay/footfall/badges/clones.json&query=$.badge&label=clones&logo=github&logoColor=white"></a>
 </p>
+<p align="center">
+  <img alt="clones, all time" src="https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/oficiallyAkshay/footfall/footfall/footfall.numbers.json&query=$.metrics['clonometer.clones_total'].display&label=clones,%20all%20time&color=b45309">
+  <img alt="unique cloners, 14 days" src="https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/oficiallyAkshay/footfall/footfall/footfall.numbers.json&query=$.metrics['clonometer.unique_cloners'].display&label=unique%20cloners,%2014%20days&color=b45309">
+  <img alt="releases" src="https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/oficiallyAkshay/footfall/footfall/footfall.numbers.json&query=$.metrics['github.releases'].display&label=releases&color=b45309">
+  <img alt="stars" src="https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/oficiallyAkshay/footfall/footfall/footfall.numbers.json&query=$.metrics['github.stars'].display&label=stars&color=b45309">
+</p>
 
 Libraries, skills, Actions, prompts and templates. Collected for you, shown when they are credible.
 
