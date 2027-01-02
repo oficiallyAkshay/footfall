@@ -1,6 +1,6 @@
 # Footfall ships no package: a release is a tag and a GitHub release. No release waits for a schedule and no person raises a version.
 # A push to main runs scripts/release-due.mjs, the code the `release due` pull request check uses: when a file users run (action.yml
-# and src/) changed since the newest release tag, it cuts one release at once, with the next patch version of that tag. Two merges
+# and src/) changed since the newest release tag, Shipsheet then cuts one release, with its notes made from the change files. Two merges
 # close together never overlap (one run at a time) and never repeat a version: a later run compares with the newest tag, so it
 # covers what an earlier one missed. A start by hand stays possible: it may give a version, and then a release is cut at that version.
 # No secret but the built-in token, and no package is sent to a registry.
@@ -41,21 +41,16 @@ jobs:
         env:
           FORCE_VERSION: ${{ inputs.version }}
         run: node scripts/release-due.mjs | tee -a "$GITHUB_OUTPUT"
-      - name: Create the tagged GitHub release
+      - name: Release with Shipsheet
+        if: steps.decide.outputs.due == 'true'
+        uses: outcome-factory/shipsheet@ea6255a91a23f3d7555802fcf5ac26da8fef34ad # main
+        with:
+          mode: release
+          trial: 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Start the Pages deploy
         if: steps.decide.outputs.due == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ steps.decide.outputs.next }}
-        run: |
-          set -euo pipefail
-          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "the version must look like v1.0.0"; exit 1; }
-          [ "$GITHUB_REF" = refs/heads/main ] || { echo "a release runs from main only"; exit 1; }
-          # gh ignores --target when the tag exists, so a tag on another commit stops the run.
-          tagged="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$VERSION" --jq "[.[] | select(.ref == \"refs/tags/$VERSION\")] | length")"
-          if [ "$tagged" != 0 ] && [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$VERSION" --jq .sha)" != "$GITHUB_SHA" ]; then
-            echo "the tag $VERSION is on another commit"; exit 1
-          fi
-          # The notes open with the full commit, so a person or an assistant can copy it from the page.
-          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "the commit must be 40 hexadecimal characters"; exit 1; }
-          gh release create "$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --notes "Commit: $GITHUB_SHA" --generate-notes
-          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
