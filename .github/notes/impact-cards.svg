@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="An impact section with three number cards">
   <rect width="640" height="360" fill="#f7f7f5"/>
   <g fill="#d9d9d4"><circle cx="40" cy="40" r="2"/><circle cx="120" cy="40" r="2"/><circle cx="200" cy="40" r="2"/><circle cx="280" cy="40" r="2"/><circle cx="360" cy="40" r="2"/><circle cx="440" cy="40" r="2"/><circle cx="520" cy="40" r="2"/><circle cx="600" cy="40" r="2"/></g>
-  <text x="60" y="84" font-family="sans-serif" font-size="20" font-weight="600" fill="#222">Our impact</text>
+  <text x="60" y="84" font-family="sans-serif" font-size="24" font-weight="600" fill="#222">Our impact</text>
   <g font-family="sans-serif">
     <rect x="60" y="110" width="150" height="150" rx="12" fill="#fff" stroke="#c9c9c3" stroke-width="2"/>
     <text x="80" y="185" font-size="40" font-weight="700" fill="#222">12k</text>
-    <text x="80" y="218" font-size="14" fill="#555">installs</text>
+    <text x="80" y="218" font-size="20" fill="#555">installs</text>
     <rect x="245" y="110" width="150" height="150" rx="12" fill="#fff" stroke="#c9c9c3" stroke-width="2"/>
     <text x="265" y="185" font-size="40" font-weight="700" fill="#e09a1a">340</text>
-    <text x="265" y="218" font-size="14" fill="#555">teams</text>
+    <text x="265" y="218" font-size="20" fill="#555">teams</text>
     <rect x="430" y="110" width="150" height="150" rx="12" fill="#fff" stroke="#c9c9c3" stroke-width="2"/>
     <text x="450" y="185" font-size="40" font-weight="700" fill="#222">58</text>
-    <text x="450" y="218" font-size="14" fill="#555">countries</text>
+    <text x="450" y="218" font-size="20" fill="#555">countries</text>
   </g>
 </svg>
