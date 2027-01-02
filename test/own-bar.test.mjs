@@ -8,7 +8,7 @@ const numbers = { metrics: { "clonometer.clones_total": m("10"), "clonometer.uni
 
 test("the bar shows four cells, and a floor in the accent colour", () => {
   const svg = barSvg(numbers);
-  assert.match(svg, /aria-label="Clones, all time 10, Unique cloners, 14 days 4, Releases 3, Stars &lt; 50"/);
+  assert.match(svg, /aria-label="Clones, all time 10; Unique cloners, 14 days 4; Releases 3; Stars &lt; 50"/);
   assert.match(svg, /fill="#b45309">&lt; 50</);
 });
 
