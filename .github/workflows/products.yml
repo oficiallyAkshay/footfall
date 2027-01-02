@@ -1,6 +1,7 @@
 # Product numbers. Once a day it reads PostHog with the read-only key POSTHOG_READ_KEY and writes products/<product>.json
 # on the footfall branch: totals only. It then counts the product files that have data and are under 36 hours old, and writes
 # products/published.json, so a file that stops refreshing lowers the count. The count is saved even when the read fails.
+# A push to main that changes scripts/own-bar.mjs also runs it, so the README bar exists on the footfall branch right after that merge.
 # Logic and tests: src/products.js. The key is a repository secret with the query:read scope, read by the read step only.
 # A file whose numbers are the same keeps its old time (until it is a day old), so the branch gets a commit only when a number or status changes.
 # This workflow and consumer.yml share the one group footfall-consumer, so two writers of the store branch never race. Actions are pinned like the others.
@@ -9,6 +10,10 @@ name: products
 on:
   schedule:
     - cron: "23 4 * * *"
+  push:
+    branches: [main]
+    paths:
+      - scripts/own-bar.mjs
   workflow_dispatch:
 
 permissions:
@@ -52,6 +57,9 @@ jobs:
       - name: Count the fresh product files
         if: always()
         run: node scripts/products.mjs check store
+      - name: Draw the README bar from the numbers file
+        if: ${{ !cancelled() }}
+        run: node scripts/own-bar.mjs store/footfall.numbers.json store/own-bar.svg || echo "no bar this run"
       - name: Save to the footfall branch
         if: ${{ !cancelled() }}
         env:

@@ -25,3 +25,4 @@ Four things the README leaves to you:
 ## Work on this repository
 
 Run no full test suite on your machine: CI runs it on every pull request. Run `npm run lint`, and only the test file you are writing, by path, with `node --test <file>`. The rules for a change, the changed-line rule among them, are in `CONTRIBUTING.md`. Do not add a runtime dependency, a skill folder or an LLM call.
+Release notes: every change needs a change file under .shipsheet/changes/; see https://github.com/outcome-factory/shipsheet#readme

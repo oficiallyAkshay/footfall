@@ -1,0 +1,20 @@
+# The Shipsheet check: a pull request that changes a file users run needs a change file under .shipsheet/changes/.
+# The release itself is made by the release step of release.yml, so no second release step exists here.
+name: shipsheet
+on:
+  pull_request:
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: outcome-factory/shipsheet@ea6255a91a23f3d7555802fcf5ac26da8fef34ad # main
+        with:
+          mode: check
+          trial: 'false'
