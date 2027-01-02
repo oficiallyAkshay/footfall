@@ -130,7 +130,7 @@ Set `show_at` for a metric under `metrics` in the config to change its threshold
 | Code search | repositories of other accounts that name yours in workflow files |
 | Clonometer ledger | clones in the last seven days, clones since tracking began, unique cloners |
 | [ecosyste.ms](https://ecosyste.ms) | package downloads |
-| [PostHog](https://posthog.com) | the numbers of one product: installs sending, active installs and the usage, adoption and impact numbers the config lists |
+| [PostHog](https://posthog.com) | the numbers of one product: the default set (installs, users, weekly and monthly active users, active installs, installs sending) and the usage, adoption and impact numbers the config lists |
 | Your own JSON | any number or text at an address or in a file |
 
 Clones, page views, unique visitors and code search need the token. Release downloads show once a release carries files. A published library or command-line tool gets its package downloads without any config.
@@ -149,7 +149,20 @@ For the numbers of a product that sends events to PostHog, add a `posthog` sourc
 { "id": "product", "adapter": "posthog", "config": { "product": "gadget", "project": 12345, "numbers": [{ "key": "runs", "group": "usage", "event": "run", "of": "events" }] } }
 ```
 
-Give the read key to the Action as its `posthog-key` input, set from a secret of your workflow (`posthog-key: ${{ secrets.POSTHOG_READ_KEY }}`). The numbers go to `footfall.numbers.json` as `posthog.installs_sending`, `posthog.active_installs` and `posthog.<group>.<key>`, with the same floor, State and stale rules as every other number. Events with `is_test` true and events of other products are left out. A product with no events gives no number, never a zero, and a product with no install id (`"no_install_id": true`) has no install counts. The keys of a number are in [the adapter contract](src/contract/adapter.md).
+Give the read key to the Action as its `posthog-key` input, set from a secret of your workflow (`posthog-key: ${{ secrets.POSTHOG_READ_KEY }}`). The numbers go to `footfall.numbers.json` as `posthog.installs_sending`, `posthog.active_installs` and `posthog.<group>.<key>`, with the same floor, State and stale rules as every other number. Events with `is_test` true and events of other products are left out. A product with no events gives no number, never a zero, and a product with no install id (`"no_install_id": true`) has no install counts.
+
+A `posthog` source that names only its product and project publishes the default set. Each default has one counting rule; an *install* is an install id that sent the daily event, a *user* is a person behind any event, so one user can have many installs. Events with `is_test` true and events of other products are left out.
+
+| Metric | Label | Counts |
+|---|---|---|
+| `posthog.installs` | Installs, all time | install ids that sent the daily event, at any time |
+| `posthog.users` | Users, all time | people that sent any event, at any time |
+| `posthog.wau` | Weekly active users | people that sent any event in 7 days |
+| `posthog.mau` | Monthly active users | people that sent any event in 30 days |
+| `posthog.active_installs` | Active installs, 7 days | install ids that sent any event in 7 days |
+| `posthog.installs_sending` | Installs sending, 30 days | install ids that sent any event in 30 days |
+
+Add your own numbers in `numbers`, rename a label with `metrics`, or turn a default off with `"default_off": ["mau"]`. A default the events cannot support is left out, never shown as zero: with `no_install_id` none of the six is published. The keys of a number are in [the adapter contract](src/contract/adapter.md).
 
 For a new adapter, add a file to your repository and give its relative path, starting with `./`, as the `adapter` of a source. Its default export has `api_version`, `metrics`, `needs` and `collect`. The rules are in [the adapter contract](src/contract/adapter.md).
 
