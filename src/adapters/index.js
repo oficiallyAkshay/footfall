@@ -6,8 +6,9 @@ import clonometer from './clonometer.js';
 import ecosystems from './ecosystems.js';
 import github from './github.js';
 import json from './json.js';
+import posthog from './posthog.js';
 
-export const ADAPTERS = Object.freeze({ github, clonometer, json, ecosystems });
+export const ADAPTERS = Object.freeze({ github, clonometer, json, ecosystems, posthog });
 // The ids whose metrics a shape may hide: every built-in adapter but those that say `hideable: false`.
 export const HIDEABLE = Object.freeze(Object.values(ADAPTERS).filter((a) => a.hideable !== false).map((a) => a.id));
 // The facts of every built-in metric that has a fixed name.

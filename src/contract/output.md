@@ -1,6 +1,6 @@
 # Output contract
 
-This document is the output side of Footfall: the numbers file, State, the exit-code table, the store operations and the library entry points. The adapter side and the config schema are in `adapter.md`. Contract version: `1.8`. The version rule is in `adapter.md`: a version field is a string `major.minor`, a higher or lower minor is accepted, unknown fields are ignored, any other major stops that member.
+This document is the output side of Footfall: the numbers file, State, the exit-code table, the store operations and the library entry points. The adapter side and the config schema are in `adapter.md`. Contract version: `1.9`. The version rule is in `adapter.md`: a version field is a string `major.minor`, a higher or lower minor is accepted, unknown fields are ignored, any other major stops that member.
 
 ## Files on the store branch
 
@@ -33,7 +33,7 @@ A metric entry:
 | `source` | string | the id of the source that gave it |
 | `hidden` | `true`, optional | the preset of the shape does not list the metric, so the bar leaves it out (never under `custom`, and never for a `json` source or an adapter loaded by path); the footer and the totals still read it. The preset file format and the rule are in `adapter.md` (Shapes and presets) |
 
-Default labels: `github.stars` Stars; `github.forks` Forks; `github.watchers` Watchers; `github.contributors` Contributors; `github.releases` Releases; `github.release_downloads` Release downloads; `github.references` Referenced by; `github.clones` Clones, 14 days; `github.page_views` Page views, 14 days; `github.unique_visitors` Unique visitors, 14 days; `github.version` Version; `github.licence` Licence; `github.last_commit` Last commit; `clonometer.clones_7d` Clones, 7 days; `clonometer.clones_total` Clones, all time; `clonometer.unique_cloners` Unique cloners, 14 days; `package.downloads` Downloads; `package.dependent_repos` Dependent repositories; `package.dependent_packages` Dependent packages; `package.latest_version` Latest version. Any other metric takes the part of its name after the last dot, with a space for each underscore and a capital first letter (`custom.weekly_signups` gives Weekly signups). No default label holds a dot or an underscore.
+Default labels: `github.stars` Stars; `github.forks` Forks; `github.watchers` Watchers; `github.contributors` Contributors; `github.releases` Releases; `github.release_downloads` Release downloads; `github.references` Referenced by; `github.clones` Clones, 14 days; `github.page_views` Page views, 14 days; `github.unique_visitors` Unique visitors, 14 days; `github.version` Version; `github.licence` Licence; `github.last_commit` Last commit; `clonometer.clones_7d` Clones, 7 days; `clonometer.clones_total` Clones, all time; `clonometer.unique_cloners` Unique cloners, 14 days; `package.downloads` Downloads; `package.dependent_repos` Dependent repositories; `package.dependent_packages` Dependent packages; `package.latest_version` Latest version; `posthog.installs_sending` Installs sending, 30 days; `posthog.active_installs` Active installs, 7 days. The other metrics of a `posthog` source are named `posthog.<group>.<key>` (the group is `usage`, `adoption` or `impact`) and take the part of the name after the last dot as any other metric does. Any other metric takes the part of its name after the last dot, with a space for each underscore and a capital first letter (`custom.weekly_signups` gives Weekly signups). No default label holds a dot or an underscore.
 
 A floor carries no value. No file, log line or State key holds a count that is under its threshold.
 
@@ -157,7 +157,7 @@ Clone counts include CI and bot clones.
 
 ## Action
 
-Inputs: `config` (path of the config file, default `footfall.config.json`), `branch` (overrides `store_branch`), `repair` (`forget:<metric>` or `reset-state`). The resolved store branch is checked against `clonometer_branch` after `branch` is applied (`SAME_BRANCH`, exit 2). With `repair` the Action runs that one function instead of the sources and exits 0 on success; a bad `repair` value (exit 2, no error code) or a State that is unreadable or of another major (for `forget:`, `STATE_INVALID`, exit 2) stops with exit 2, and a store failure exits 3. `reset-state` clears a run halted by `STATE_INVALID` only; a bad `repair` value is fixed by correcting the input, and `CONFIG_INVALID` and `SAME_BRANCH` by correcting the config or the `branch` input. The job needs `contents: write` to push the store branch. A resolved store branch of `main` stops the run before any call (`CONFIG_INVALID`, exit 2).
+Inputs: `config` (path of the config file, default `footfall.config.json`), `branch` (overrides `store_branch`), `repair` (`forget:<metric>` or `reset-state`), `posthog-key` (the read key of a `posthog` source; a workflow sets it from its own secret, the config names no secret, and the key reaches no log line, no numbers file and no error text). The resolved store branch is checked against `clonometer_branch` after `branch` is applied (`SAME_BRANCH`, exit 2). With `repair` the Action runs that one function instead of the sources and exits 0 on success; a bad `repair` value (exit 2, no error code) or a State that is unreadable or of another major (for `forget:`, `STATE_INVALID`, exit 2) stops with exit 2, and a store failure exits 3. `reset-state` clears a run halted by `STATE_INVALID` only; a bad `repair` value is fixed by correcting the input, and `CONFIG_INVALID` and `SAME_BRANCH` by correcting the config or the `branch` input. The job needs `contents: write` to push the store branch. A resolved store branch of `main` stops the run before any call (`CONFIG_INVALID`, exit 2).
 
 ## Exit codes
 
@@ -226,7 +226,7 @@ A source-level code gives exit 0 or 4 only when at least one source returned an 
 | exit codes 0 to 4, the error-code rows and the result-status rows | Stable |
 | the repair functions `forgetFlip` and `resetState` (consumers: the Action input `repair` and a library caller) | Stable |
 | the store operations `readState`, `readNumbers`, `write` and the types `State`, `NumbersFile`, `WriteInput`, `Status`, `Entry`, `RunResult` (each has one consumer, `run` or the Action) | Stable |
-| the Action inputs `config`, `branch`, `repair` | Stable |
+| the Action inputs `config`, `branch`, `repair`, `posthog-key` | Stable |
 | `run`, `createWriter`, `render`, `footer`, `mount`, `collectTotals` and `main` as library entry points | Stable |
 | the default `show_at` values, the contributors count and the totals file | Stable |
 

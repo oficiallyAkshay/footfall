@@ -4,7 +4,9 @@ const MASK = '***';
 
 export function createMasker(secretValues) {
   const values = [...secretValues].filter(Boolean);
-  return (text) => values.reduce((out, v) => out.split(v).join(MASK), String(text));
+  const mask = (text) => values.reduce((out, v) => out.split(v).join(MASK), String(text));
+  mask.add = (value) => values.push(value);
+  return mask;
 }
 
 export function createLogger(sink, mask) {
