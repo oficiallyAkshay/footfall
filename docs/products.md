@@ -76,3 +76,7 @@ The website reads these keys, and no file holds them under that name.
 | Website | Number |
 |---|---|
 | spillproof | `impact.found`, `impact.open`, `usage.checks`, `adoption.repos`, `installs_sending`: the file gives these counts as `impact.finds`, `impact.open_leaks`, `usage.runs`, `adoption.repos_protected` and `adoption.installs`. |
+
+## The daily drill
+
+`.github/workflows/planted.yml` runs once a day (`scripts/planted.mjs`, `src/planted.js`). It runs the posthog adapter against 12 planted answers: an install id, an e-mail, an address, a place, a path, a free-text value, an unknown key, a negative, a fraction, a count under its floor, a test event and another product's event. It writes `status/planted.json` on the `footfall` branch: `{ "writtenAt": "<time>", "items": [{ "name": "<item>", "ok": true }] }`, with exactly those 12 names. `ok` is `false` when the planted value reached the file. A run that fails writes `ok: false` for every item, and a reader counts a missing item as published, so also `false`.
