@@ -1,9 +1,9 @@
 {
   "version": "1.0",
-  "at": "2027-01-01T04:30:45.421Z",
+  "at": "2027-01-02T04:28:20.633Z",
   "products_published": 5,
-  "products_fault_ready": 3,
-  "products_numbers_complete": 3,
+  "products_fault_ready": 4,
+  "products_numbers_complete": 4,
   "products": {
     "outcome-factory": {
       "published": null,
@@ -27,8 +27,8 @@
     },
     "spillproof": {
       "published": null,
-      "fault_ready": "no daily event in 36 hours",
-      "numbers_complete": "no daily event in 36 hours"
+      "fault_ready": null,
+      "numbers_complete": null
     }
   }
 }

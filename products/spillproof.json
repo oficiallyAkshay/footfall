@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "product": "spillproof",
-  "generated": "2027-01-01T04:30:28.412Z",
+  "generated": "2027-01-02T04:28:08.354Z",
   "status": "ok",
   "window_days": 30,
   "usage": {
@@ -15,5 +15,7 @@
     "finds": 0,
     "fixed": 0,
     "open_leaks": 0
-  }
+  },
+  "diag_schema": 1,
+  "diag_extra_fields": 0
 }

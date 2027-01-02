@@ -1,13 +1,13 @@
 {
   "version": "1.0",
   "product": "poolshark",
-  "generated": "2027-01-01T04:30:28.412Z",
+  "generated": "2027-01-02T04:28:08.354Z",
   "status": "ok",
   "window_days": 30,
   "installs_sending": 1,
   "active_installs": 1,
   "usage": {
-    "daily_reports": 8,
+    "daily_reports": 10,
     "pools": 6,
     "keys": 5
   },
