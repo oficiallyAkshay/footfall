@@ -10,8 +10,8 @@ The ids below are the current texts (see the dated notes). Each id is the `git h
 
 | Document | Content id |
 |---|---|
-| `src/contract/adapter.md` | `b857c1f32ac34a5be495c4724c82af6a7dbc138f` |
-| `src/contract/output.md` | `35dccc871d464c5d67df5fa06d642f0dc5b26712` |
+| `src/contract/adapter.md` | `f10246c74627bd7c36320f616ff1a8e763a123da` |
+| `src/contract/output.md` | `e8ba33ff989247afb8d33233f95d8b47388fa7e0` |
 
 2026-12-19, version `1.3`: after the release of 2026-12-07 the preset files and the default `show_at` values are Stable, so the changes made after the freeze raise the contract version of both documents to `1.3`. A preset holds no threshold: the preset `show_at` key is gone, and every shape uses the default `show_at` values of `output.md`, which equal the removed preset values, so no output changes. The totals workflow runs once a week and by hand. Config schema, numbers file and State keep their versions (`1.1`, `1.1`, `1.0`). A fresh reader ran the contract-lock review again on the changes since `1.2` and found no major.
 
@@ -48,3 +48,5 @@ After this freeze, a change to a Stable member of either document bumps its vers
 2026-12-30, `adapter.md` version `1.5`, `output.md` version `1.8`: the text now matches the code. The context has no `ledger` reader (the `clonometer` adapter reads the ledger with `http.getJson`; its rules moved to Built-in adapters) and has `settings`; `http.post` is listed; `as_of` must be a real day not after the run date; `write` takes `view`; `run` takes `adapters`, `shapes`, `arrange`, `detected` and `added`; the totals config reads `clonometer_branch`; the totals exit rules name the kept file. No code, key or output changes.
 
 2026-12-30, `adapter.md` version `1.6`, `output.md` stays `1.8`: a preset file is now `src/presets/<shape>.js`, not a JSON file. It exports `groups`, `rank` and `detect`, so the rule that detects a shape lives in its own file and a new shape is one new file. The table of shapes, the groups, the shape names and the config keys do not change.
+
+2027-01-02, versions unchanged (`adapter.md` `1.7`, `output.md` `1.9`): the `posthog` adapter adds the default product metrics `posthog.installs`, `posthog.users`, `posthog.wau` and `posthog.mau` beside the two it had, and the slice key `default_off`. They are new names and an optional key, so no existing key or output changes.

@@ -22,7 +22,7 @@ const QUIET = { product: 'widget', project: 43, no_install_id: true, numbers: [
 const EMPTY = { product: 'gizmo', project: 44, numbers: [{ key: 'runs', group: 'usage', event: 'run', of: 'events' }] };
 const BY_PROJECT = { 42: answers.normal, 43: answers.no_install_id, 44: answers.no_events };
 
-// The fake PostHog: a query that starts `select sum(` is the totals query, any other is the counts.
+// The fake PostHog: a query that starts `select sum(` is the totals query, one that starts with the daily-event count is the defaults, any other is the counts.
 const posthog = (over = {}) => {
   const bodies = [];
   const fetch = createFetch((u, init) => {
@@ -36,7 +36,8 @@ const answer = (u, init, over) => {
   if (u.hostname !== 'us.posthog.com') return undefined;
   if (over.status) return { status: over.status, body: {} };
   const set = BY_PROJECT[u.pathname.split('/')[3]];
-  return { body: JSON.parse(init.body).query.query.startsWith('select sum(') ? set.totals : set.headline };
+  const query = JSON.parse(init.body).query.query;
+  return { body: query.startsWith('select sum(') ? set.totals : query.startsWith('select countDistinctIf(distinct_id, event =') ? set.defaults : set.headline };
 };
 
 const go = (config, fetch, env = { 'INPUT_POSTHOG-KEY': KEY }, writer = createStubWriter()) => run({
@@ -48,12 +49,12 @@ test('a normal product: its numbers land by group with the same floor rule, and 
   const { r, by, status } = await go(NORMAL, fetch);
   assert.deepEqual([status.status, r.exit], ['ok', 0], r.log.join('\n'));
   const shown = Object.fromEntries(Object.entries(by).map(([m, e]) => [m, e.display]));
-  assert.deepEqual(shown, { 'posthog.installs_sending': '120', 'posthog.active_installs': '45', 'posthog.usage.runs': '3100', 'posthog.adoption.users': '120', 'posthog.impact.saved_minutes': '8800' });
+  assert.deepEqual(shown, { 'posthog.installs_sending': '120', 'posthog.active_installs': '45', 'posthog.installs': '150', 'posthog.users': '310', 'posthog.wau': '60', 'posthog.mau': '200', 'posthog.usage.runs': '3100', 'posthog.adoption.users': '120', 'posthog.impact.saved_minutes': '8800' });
   assert.equal(by['posthog.installs_sending'].label, 'Installs sending, 30 days');
   assert.equal(by['posthog.usage.runs'].label, 'Runs');
   assert.equal(by['posthog.usage.runs'].scope, 'PostHog, product gadget, last 30 days');
   assert.equal(by['posthog.impact.saved_minutes'].scope, 'PostHog, product gadget, all time');
-  assert.deepEqual(fetch.calls.map((c) => [c.method, c.url]), Array(2).fill(['POST', 'https://us.posthog.com/api/projects/42/query/']));
+  assert.deepEqual(fetch.calls.map((c) => [c.method, c.url]), Array(3).fill(['POST', 'https://us.posthog.com/api/projects/42/query/']));
   assert.equal(fetch.calls[0].headers.authorization, `Bearer ${KEY}`);
 });
 
@@ -67,7 +68,7 @@ test('a count under the threshold is the floor, and the config threshold moves i
 test('the query leaves out test events and other products', async () => {
   const fetch = posthog();
   await go(NORMAL, fetch);
-  assert.equal(fetch.bodies.length, 2);
+  assert.equal(fetch.bodies.length, 3);
   for (const body of fetch.bodies) assert.ok(body.includes('is_test') && body.includes("properties.product = 'gadget'"), body);
 });
 
@@ -76,6 +77,44 @@ test('a product with no install id keeps working: no install counts, its own num
   assert.equal(r.exit, 0, r.log.join('\n'));
   assert.deepEqual(Object.keys(by).sort(), ['posthog.impact.saved_minutes', 'posthog.usage.runs']);
   assert.deepEqual([by['posthog.usage.runs'].display, by['posthog.impact.saved_minutes'].display], ['700', '4321']);
+});
+
+test('a repository that names only its project and product gets the default set, with its labels and scopes', async () => {
+  const { r, by } = await go({ product: 'gadget', project: 42 }, posthog());
+  assert.equal(r.exit, 0, r.log.join('\n'));
+  const shown = Object.fromEntries(Object.entries(by).map(([m, e]) => [m, [e.label, e.display, e.scope]]));
+  assert.deepEqual(shown, {
+    'posthog.installs_sending': ['Installs sending, 30 days', '120', 'PostHog, product gadget, last 30 days'],
+    'posthog.active_installs': ['Active installs, 7 days', '45', 'PostHog, product gadget, last 7 days'],
+    'posthog.installs': ['Installs, all time', '150', 'PostHog, product gadget, all time'],
+    'posthog.users': ['Users, all time', '310', 'PostHog, product gadget, all time'],
+    'posthog.wau': ['Weekly active users', '60', 'PostHog, product gadget, last 7 days'],
+    'posthog.mau': ['Monthly active users', '200', 'PostHog, product gadget, last 30 days'],
+  });
+});
+
+test('a default can be renamed or turned off, and a default the events cannot support is left out', async () => {
+  const fetch = posthog();
+  const { by } = await go({ product: 'gadget', project: 42, default_off: ['mau', 'installs_sending'] }, fetch);
+  assert.deepEqual(Object.keys(by).sort(), ['posthog.active_installs', 'posthog.installs', 'posthog.users', 'posthog.wau']);
+  const renamed = await run({ config: { version: '1.0', repository: 'o/r', metrics: { 'posthog.users': { label: 'People' } }, sources: [{ id: 'ph', adapter: 'posthog', config: { product: 'gadget', project: 42 } }] }, writer: createStubWriter(), fetch: posthog(), env: { 'INPUT_POSTHOG-KEY': KEY }, today: '2026-11-02', root: '.' });
+  assert.equal(renamed.entries.find((e) => e.metric === 'posthog.users').label, 'People');
+  // Every default off: no defaults query is sent for the id-based counts.
+  const none = posthog();
+  await go({ ...NORMAL, default_off: ['installs', 'users', 'wau', 'mau'] }, none);
+  assert.equal(none.bodies.length, 2);
+  assert.match(ADAPTERS.posthog.check({ config: { ...NORMAL, default_off: ['nope'] } }), /default_off/);
+  // A count of zero (no daily event) is left out, never shown as zero.
+  const zero = createFetch((u, init) => (JSON.parse(init.body).query.query.startsWith('select countDistinctIf(distinct_id, event =') ? { body: answers.no_events.defaults } : { body: answers.normal.headline }));
+  const { by: left } = await go({ product: 'gadget', project: 42 }, zero);
+  assert.deepEqual(Object.keys(left).sort(), ['posthog.active_installs', 'posthog.installs_sending']);
+});
+
+test('a product with no install id publishes none of the id-based defaults, no zeros, and asks no defaults query', async () => {
+  const fetch = posthog();
+  const { by } = await go({ product: 'widget', project: 43, no_install_id: true, numbers: [{ key: 'runs', group: 'usage', event: 'run', of: 'events' }] }, fetch);
+  assert.deepEqual(Object.keys(by), ['posthog.usage.runs']);
+  assert.ok(fetch.bodies.every((b) => !b.includes('person_id')));
 });
 
 test('a product with no events gives no number, never a zero', async () => {

@@ -123,6 +123,16 @@ export function totalsQueryFor(product) {
   return `select ${totals.map((_, i) => `sum(t${i})`).join(', ')} from (select ${inner.join(', ')} ${eventsOf(product)} group by distinct_id)`;
 }
 
+// The default numbers of a product with an install id, read with one query of their own: installs (ids that sent the daily event, ever),
+// users (people behind any event, ever), weekly and monthly active users (people with an event in 7 and in 30 days). Null when no default of these is on.
+export const DEFAULT_QUERY_KEYS = ['installs', 'users', 'wau', 'mau'];
+export function defaultsQueryFor(product, off = []) {
+  const on = (k) => !off.includes(k);
+  if (product.no_install_id || !DEFAULT_QUERY_KEYS.some(on)) return null;
+  const column = { installs: `countDistinctIf(distinct_id, event = '${product.daily_event ?? DAILY_EVENT}')`, users: 'countDistinct(person_id)', wau: `countDistinctIf(person_id, ${within(7)})`, mau: `countDistinctIf(person_id, ${within(30)})` };
+  return `select ${DEFAULT_QUERY_KEYS.map((k) => column[k]).join(', ')} ${eventsOf(product)}`;
+}
+
 // The query for the newest report (`daily_event`) of a product received in the last 36 hours: its properties, as the fault check reads them.
 function diagQueryFor(product) {
   return `select properties ${eventsOf(product)} and event = '${product.daily_event ?? DAILY_EVENT}' and timestamp > now() - interval ${FRESH_HOURS} hour order by timestamp desc limit 1`;
