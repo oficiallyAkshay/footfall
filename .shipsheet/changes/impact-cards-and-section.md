@@ -1,7 +1,7 @@
 ---
 kind: feature
 pull: 180
-title: Show impact cards
+title: Show impact cards on your page
 sentence: Add impact cards and an impact section to your page to show your adoption numbers in the theme and layout you choose.
 picture: .github/notes/impact-cards.svg
 ---
