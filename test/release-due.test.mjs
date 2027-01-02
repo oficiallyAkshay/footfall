@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { decide, newestTag, nextVersion } from '../scripts/release-due.mjs';
+import { decide, runsForUsers, newestTag, nextVersion } from '../scripts/release-due.mjs';
 
 function repo() {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'footfall-release-due-'));
@@ -42,13 +42,21 @@ test('a change of only words, tests or CI is not due', () => {
   assert.equal(decide({ cwd }).due, false);
 });
 
-test('a change to the product list, the totals, the widget or the contract text alone is not due', () => {
+test('a change to the totals or the contract text alone is not due', () => {
   const { cwd, commit } = repo();
-  commit('src/products.js');
   commit('src/totals.js');
-  commit('src/widget/shell.js');
   commit('src/contract/output.md');
   assert.equal(decide({ cwd }).due, false);
+});
+
+test('a change to the widget or the products file is due, as users load both', () => {
+  assert.equal(runsForUsers('src/widget/shell.js'), true);
+  assert.equal(runsForUsers('src/products.js'), true);
+  for (const file of ['src/products.js', 'src/widget/shell.js']) {
+    const { cwd, commit } = repo();
+    commit(file);
+    assert.equal(decide({ cwd }).due, true);
+  }
 });
 
 test('two merges close together make one release, then nothing is due', () => {
