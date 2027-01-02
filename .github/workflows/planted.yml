@@ -1,0 +1,56 @@
+# The daily drill. Once a day it runs the posthog adapter against 12 planted answers (an install id, an e-mail, an address, a place,
+# a path, free text, an unknown key, a negative, a fraction, a count under its floor, a test event, another product's event) and writes
+# status/planted.json on the footfall branch: {writtenAt, items:[{name, ok}]}. ok is false when the planted value reached the file.
+# A failed run writes ok false for every item. It reads no secret and calls no host. Logic and tests: src/planted.js.
+# It shares the group footfall-consumer with products.yml and consumer.yml, so two writers of the store branch never race.
+name: planted
+
+on:
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: footfall-consumer
+  cancel-in-progress: false
+
+jobs:
+  planted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out the footfall branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          url="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          for attempt in 1 2 3; do
+            rm -rf store
+            if git clone --quiet --depth 1 --branch footfall --single-branch "$url" store; then break; fi
+            # a missing branch is a first run, not a network fault: start empty
+            code=0
+            git ls-remote --exit-code --heads "$url" footfall >/dev/null 2>&1 || code=$?
+            if [ "$code" = 2 ]; then git init --quiet store; break; fi
+            [ "$attempt" = 3 ] && { echo "clone failed after 3 tries"; exit 1; }
+            sleep $((attempt * 5))
+          done
+      - name: Run the drill
+        run: node scripts/planted.mjs run store
+      - name: Write ok false for every item
+        if: ${{ failure() }}
+        run: node scripts/planted.mjs fail store
+      - name: Save to the footfall branch
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: sh scripts/save-store.sh store "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
