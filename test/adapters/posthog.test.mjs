@@ -98,6 +98,19 @@ test('an answer with no result row fails the source', async () => {
   assert.equal((await go(NORMAL, createFetch(() => ({ raw: 'not json' })))).status.code, 'BAD_RESPONSE');
 });
 
+test('an answer that comes too slowly is a soft timeout, and a body that cannot be read fails the source', async () => {
+  const slow = (name) => async () => ({ status: 200, headers: new Headers(), json: async () => { throw Object.assign(new Error('stopped'), { name }); } });
+  assert.deepEqual([(await go(NORMAL, slow('TimeoutError'))).status.code, (await go(NORMAL, slow('SyntaxError'))).status.code], ['TIMEOUT', 'BAD_RESPONSE']);
+  assert.equal((await go(NORMAL, slow('TimeoutError'))).status.hard, false);
+});
+
+test('a total keeps its own span whatever all_time says, and a slice with nothing to read is refused', async () => {
+  const numbers = [{ key: 'saved_minutes', group: 'impact', event: 'daily', of: 'latest', field: 'minutes', all_time: true }, { key: 'runs', group: 'usage', event: 'run', of: 'events', all_time: true }];
+  const { by } = await go({ ...NORMAL, numbers }, posthog());
+  assert.deepEqual([by['posthog.impact.saved_minutes'].scope, by['posthog.usage.runs'].scope], ['PostHog, product gadget, last 30 days', 'PostHog, product gadget, all time']);
+  assert.match(ADAPTERS.posthog.check({ config: { ...QUIET, numbers: [] } }), /no number to read/);
+});
+
 test('an answer that holds an install id or text is refused and nothing is published', async () => {
   const fetch = createFetch(() => ({ body: { results: [[120, 45, 5400, 'install-7f3a', 120]] } }));
   const { status } = await go(NORMAL, fetch);

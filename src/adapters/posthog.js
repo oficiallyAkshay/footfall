@@ -18,7 +18,8 @@ const metricsOf = (slice) => {
   const p = productOf(slice);
   return [...(p.no_install_id ? [] : Object.keys(HEADLINE)), ...p.numbers.map((n) => name(n.group, n.key))];
 };
-const spanOf = (n) => (n.all_time || (TOTALS.includes(n.of) && n.of !== 'latest') ? 'all time' : 'last 30 days');
+// A total has its own span; `all_time` is for the counts of events and installs.
+const spanOf = (n) => ((TOTALS.includes(n.of) ? n.of !== 'latest' : n.all_time) ? 'all time' : 'last 30 days');
 
 export default {
   id: 'posthog',
@@ -29,7 +30,7 @@ export default {
   check(source) {
     try {
       loadHost(source.config?.host);
-      metricsOf(source.config ?? {});
+      if (metricsOf(source.config ?? {}).length === 0) return 'posthog has no number to read: list numbers, or drop no_install_id';
     } catch (e) {
       return e.message;
     }
@@ -56,7 +57,14 @@ export default {
       if (res.status === 401 || res.status === 403) throw new AdapterError('SECRET_REJECTED', `status ${res.status} from the PostHog host`);
       if (res.status === 404) throw new AdapterError('NOT_FOUND', 'the PostHog project was not found');
       if (res.status !== 200) throw new AdapterError('BAD_RESPONSE', `status ${res.status} from the PostHog host`);
-      const row = (await res.json().catch(() => undefined))?.results?.[0];
+      let answer;
+      try {
+        answer = await res.json();
+      } catch (e) {
+        // The timeout also covers the body: a body that comes too slowly is a soft TIMEOUT, as `getJson` reads it.
+        throw new AdapterError(['AbortError', 'TimeoutError'].includes(e?.name) ? 'TIMEOUT' : 'BAD_RESPONSE', 'the answer could not be read in time');
+      }
+      const row = answer?.results?.[0];
       if (!Array.isArray(row)) throw new AdapterError('BAD_RESPONSE', 'the answer has no result row');
       return row;
     };
