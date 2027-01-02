@@ -25,6 +25,6 @@ CI runs the full suite on every pull request. A change runs lint and the test fi
 
 ## Pull requests
 
-Describe what changed and why in plain words. A pull request needs the checks in `.github/workflows/ci.yml`, `.github/workflows/repo-checks.yml` and `.github/workflows/shipsheet.yml` (the Shipsheet check) to pass before it merges. In the second, zizmor, actionlint, Spillproof, osv-scanner, lychee and knip block the merge; jscpd and agnix only warn.
+Describe what changed and why in plain words. Until Shipsheet reads change files in releases, the pull request description also carries the same kind, title and note as its change file, as `Kind:`, `Title:` and `Note:` lines. A change file that a release must pick up by itself names its pull request with `pull: <number>`. A pull request needs the checks in `.github/workflows/ci.yml`, `.github/workflows/repo-checks.yml` and `.github/workflows/shipsheet.yml` (the Shipsheet check) to pass before it merges. In the second, zizmor, actionlint, Spillproof, osv-scanner, lychee and knip block the merge; jscpd and agnix only warn.
 
 By contributing you agree that your work is under the MIT licence in `LICENSE`.
