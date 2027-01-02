@@ -110,3 +110,33 @@ test('a failed refetch leaves the previous totals in place', async () => {
   await mount(doc, async () => { throw new Error('offline'); }, '2026-11-02');
   assert.equal(el.innerHTML, filled);
 });
+
+const impact = { version: '1.0', metrics: {
+  'posthog.usage.runs': { display: '9', label: 'Runs', as_of: '2026-11-02', stale_after_days: 7 },
+  'posthog.impact.done': { display: '5', label: 'Done', as_of: '2026-11-02', stale_after_days: 7 },
+} };
+
+test('data-shape="cards" draws the impact cards with the style controls, the order and the limit', async () => {
+  const { el, doc } = stubDoc({ repo: 'o/r', shape: 'cards', theme: 'dark', density: 'roomy', order: 'usage', limit: '1' });
+  await mount(doc, stubFetch(impact), '2026-11-02');
+  assert.match(el.innerHTML, /<div class="ff-scope" data-theme="dark" data-density="roomy">/);
+  assert.match(el.innerHTML, /ff-card__label">Runs</);
+  assert.doesNotMatch(el.innerHTML, /ff-card__label">Done</, 'the limit is one card');
+  const plain = stubDoc({ repo: 'o/r', shape: 'cards' });
+  await mount(plain.doc, stubFetch(impact), '2026-11-02');
+  assert.match(plain.el.innerHTML, /ff-card__label">Done<.*ff-card__label">Runs</s, 'no limit and no order: impact first');
+});
+
+test('data-shape="section" draws every group, and both say "could not load" when the file cannot be read', async () => {
+  const { el, doc } = stubDoc({ repo: 'o/r', shape: 'section', layout: 'list', align: 'center' });
+  await mount(doc, stubFetch(impact), '2026-11-02');
+  assert.match(el.innerHTML, /<div class="ff-scope ff-section" data-layout="list" data-align="center">/);
+  assert.match(el.innerHTML, /aria-label="Usage".*aria-label="Impact"/s);
+  for (const shape of ['cards', 'section']) {
+    for (const fetch of [stubFetch(impact, false), async () => { throw new Error('offline'); }]) {
+      const down = stubDoc({ repo: 'o/r', shape });
+      await mount(down.doc, fetch, '2026-11-02');
+      assert.match(down.el.innerHTML, /Numbers: could not load/, shape);
+    }
+  }
+});

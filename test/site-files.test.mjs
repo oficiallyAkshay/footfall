@@ -17,7 +17,7 @@ test('site/ in the repository holds no copy of a file of src/', () => {
 });
 
 test('the bar files are shell.js and every file it imports', () => {
-  assert.deepEqual(barFiles(), ['core/contract.js', 'core/flip.js', 'widget/footer.js', 'widget/render.js', 'widget/shell.js', 'widget/themes.js']);
+  assert.deepEqual(barFiles(), ['core/contract.js', 'core/flip.js', 'widget/footer.js', 'widget/impact.js', 'widget/render.js', 'widget/shell.js', 'widget/themes.js']);
 });
 
 test('the copy writes each bar file byte for byte from src/', () => {
