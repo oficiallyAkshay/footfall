@@ -13,11 +13,11 @@ if (!dir || !url) {
 const read = (name) => (fs.existsSync(path.join(dir, name)) ? fs.readFileSync(path.join(dir, name), 'utf8') : null);
 const names = (root) => (fs.existsSync(path.join(dir, root)) ? fs.readdirSync(path.join(dir, root)).map((f) => `${root}/${f}`) : []);
 const had = await git(dir, ['rev-parse', '--verify', '--quiet', 'HEAD']).then(() => true, () => false);
-const committed = had ? (await git(dir, ['ls-tree', '-r', '--name-only', 'HEAD', 'products', 'posthog-coverage.json', 'status'])).split('\n').filter(Boolean) : [];
+const committed = had ? (await git(dir, ['ls-tree', '-r', '--name-only', 'HEAD', 'products', 'posthog-coverage.json', 'own-bar.svg', 'status'])).split('\n').filter(Boolean) : [];
 const base = {};
 for (const name of committed) base[name] = await git(dir, ['show', `HEAD:${name}`]);
 const files = {};
-for (const name of new Set([...names('products'), ...names('status'), 'posthog-coverage.json', ...committed])) files[name] = read(name);
+for (const name of new Set([...names('products'), ...names('status'), 'posthog-coverage.json', 'own-bar.svg', ...committed])) files[name] = read(name);
 await git(dir, ['remote', 'remove', 'origin']).catch(() => {});
 await git(dir, ['remote', 'add', 'origin', url]);
 try {

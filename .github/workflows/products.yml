@@ -52,6 +52,9 @@ jobs:
       - name: Count the fresh product files
         if: always()
         run: node scripts/products.mjs check store
+      - name: Draw the README bar from the numbers file
+        if: ${{ !cancelled() }}
+        run: node scripts/own-bar.mjs store/footfall.numbers.json store/own-bar.svg || echo "no bar this run"
       - name: Save to the footfall branch
         if: ${{ !cancelled() }}
         env:

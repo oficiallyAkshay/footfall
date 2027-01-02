@@ -6,7 +6,7 @@
   <a href="https://github.com/oficiallyAkshay/clonometer"><img alt="Clones of this repository, last seven days and all time" src="https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/oficiallyAkshay/footfall/badges/clones.json&query=$.badge&label=clones" height="44"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/oficiallyAkshay/footfall/blob/footfall/footfall.numbers.json"><img alt="Footfall's own numbers: clones, unique cloners, releases and stars" src="assets/own-bar.svg" width="400" style="max-width: 100%;"></a>
+  <a href="https://github.com/oficiallyAkshay/footfall/blob/footfall/footfall.numbers.json"><img alt="Footfall's own numbers: clones, unique cloners, releases and stars" src="https://raw.githubusercontent.com/oficiallyAkshay/footfall/footfall/own-bar.svg" width="560" style="max-width: 100%;"></a>
 </p>
 
 Libraries, skills, Actions, prompts and templates. Collected for you, shown when they are credible.
