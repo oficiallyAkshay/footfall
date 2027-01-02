@@ -1,6 +1,6 @@
 # Footfall ships no package: a release is a tag and a GitHub release. No release waits for a schedule and no person raises a version.
-# A push to main runs scripts/release-due.mjs, the code the `release due` pull request check uses: when a file users run (action.yml
-# and src/) changed since the newest release tag, Shipsheet then cuts one release, with its notes made from the change files. Two merges
+# A push to main runs scripts/release-due.mjs, the code the `release due` pull request check uses: when a file users run (action.yml, the
+# Action's src/ files and src/widget/) changed since the newest release tag, Shipsheet then cuts one release, with its notes made from the change files. Two merges
 # close together never overlap (one run at a time) and never repeat a version: a later run compares with the newest tag, so it
 # covers what an earlier one missed. A start by hand stays possible: it may give a version, and then a release is cut at that version.
 # No secret but the built-in token, and no package is sent to a registry.
