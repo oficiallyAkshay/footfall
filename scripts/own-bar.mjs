@@ -23,7 +23,7 @@ export function barSvg(numbers) {
   });
   if (cells.every((c) => c.none)) throw new Error("the numbers file holds no metric for the bar");
   // 560 units wide and shown at 560 px: on a 390 px phone the scale is about 0.64, so the 17.5 px labels stay over 11 px.
-  const w = 560, h = 128, cw = w / cells.length;
+  const w = 560, h = 144, cw = w / cells.length;
   const parts = cells.map((c, i) => {
     const x = i * cw + 14, floor = String(c.value).startsWith("<");
     const lines = c.lines.map((l, j) => `<text x="${x}" y="${78 + j * 21}" font-size="17.5" fill="#595959">${esc(l)}</text>`).join("");
