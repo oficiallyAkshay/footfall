@@ -73,10 +73,10 @@ test('the style controls are data attributes on the root, and a value that is no
   assert.match(cards(FILE, TODAY, { theme: '"><script>', density: 'huge' }), /<div class="ff-scope">/);
 });
 
-test('the mark takes the accent colour of its number at .85 opacity and the section has no padding of its own', () => {
+test('the mark takes the accent colour of its number at full opacity and the section has no padding of its own', () => {
   const css = section(FILE, TODAY).match(/<style>([^]*?)<\/style>/)[1];
   assert.doesNotMatch(css, /\.ff-mark\{[^}]*color:/);
-  assert.match(css, /\.ff-mark\{[^}]*opacity:\.85/);
+  assert.doesNotMatch(css, /\.ff-mark\{[^}]*opacity/);
   assert.match(css, /\.ff-stat\[data-floor\] \.ff-stat__value\{color:var\(--ff-accent\)/);
   assert.match(css, /\.ff-section\{[^}]*gap:calc\(var\(--ff-gap\) \* 2\)\}/);
 });

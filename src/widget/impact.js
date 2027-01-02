@@ -35,7 +35,7 @@ const CSS = [
   '.ff-card__label,.ff-stat__label{margin:0;font-size:.75rem;opacity:.7;overflow-wrap:anywhere}',
   '.ff-stat[data-floor] .ff-stat__value{color:var(--ff-accent)}',
   '.ff-section{display:flex;flex-direction:column;gap:calc(var(--ff-gap) * 2)}',
-  '.ff-mark{margin-right:.25em;font-size:.75rem;font-weight:400;opacity:.85}',
+  '.ff-mark{margin-right:.25em;font-size:.75rem;font-weight:400}',
   '.ff-group{display:flex;flex-direction:column;gap:var(--ff-gap);min-width:0}',
   '.ff-group__title{margin:0;font-size:.75rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;opacity:.7}',
   '.ff-note{margin:0;padding:var(--ff-pad);border:1px dashed var(--ff-line);border-radius:var(--ff-radius);font-size:.875rem}',
