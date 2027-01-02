@@ -1,0 +1,53 @@
+{
+  "writtenAt": "2027-01-02T05:42:02.745Z",
+  "items": [
+    {
+      "name": "install-id",
+      "ok": true
+    },
+    {
+      "name": "email",
+      "ok": true
+    },
+    {
+      "name": "address",
+      "ok": true
+    },
+    {
+      "name": "place",
+      "ok": true
+    },
+    {
+      "name": "path",
+      "ok": true
+    },
+    {
+      "name": "free-text",
+      "ok": true
+    },
+    {
+      "name": "unknown-key",
+      "ok": true
+    },
+    {
+      "name": "negative",
+      "ok": true
+    },
+    {
+      "name": "fraction",
+      "ok": true
+    },
+    {
+      "name": "under-floor",
+      "ok": true
+    },
+    {
+      "name": "test-event",
+      "ok": true
+    },
+    {
+      "name": "other-product",
+      "ok": true
+    }
+  ]
+}
