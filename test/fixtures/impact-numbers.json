@@ -1,0 +1,16 @@
+{
+  "version": "1.1",
+  "generated": "2027-01-01",
+  "footfall_config": "1.1",
+  "sources": { "posthog": { "status": "ok" } },
+  "metrics": {
+    "posthog.adoption.installs_reporting": { "display": "87", "label": "Installs reporting", "kind": "count", "exact": true, "as_of": "2027-01-01", "stale_after_days": 7, "bound": "exact", "owner_excluded": false, "source": "posthog" },
+    "posthog.adoption.unique_users": { "display": "142", "label": "Unique users", "kind": "count", "exact": true, "as_of": "2027-01-01", "stale_after_days": 7, "bound": "exact", "owner_excluded": false, "source": "posthog" },
+    "posthog.impact.credit_used_usd": { "display": "< 100", "label": "Credit used (USD)", "kind": "count", "exact": false, "as_of": "2027-01-01", "stale_after_days": 7, "bound": "exact", "owner_excluded": false, "source": "posthog" },
+    "posthog.impact.outcomes_done": { "display": "388", "label": "Outcomes done", "kind": "count", "exact": true, "as_of": "2027-01-01", "stale_after_days": 7, "bound": "exact", "owner_excluded": false, "source": "posthog" },
+    "posthog.impact.tickets_done": { "display": "2,416", "label": "Tickets done", "kind": "count", "exact": true, "as_of": "2027-01-01", "stale_after_days": 7, "bound": "exact", "owner_excluded": false, "source": "posthog" },
+    "posthog.usage.daily_reports": { "display": "1,204", "label": "Daily reports", "kind": "count", "exact": true, "as_of": "2027-01-01", "stale_after_days": 7, "bound": "exact", "owner_excluded": false, "source": "posthog" },
+    "posthog.usage.pull_requests": { "display": "312", "label": "Pull requests", "kind": "count", "exact": true, "as_of": "2027-01-01", "stale_after_days": 7, "bound": "exact", "owner_excluded": false, "source": "posthog" },
+    "github.stars": { "display": "88", "label": "Stars", "kind": "count", "exact": true, "as_of": "2027-01-01", "stale_after_days": 7, "bound": "exact", "owner_excluded": false, "source": "github" }
+  }
+}

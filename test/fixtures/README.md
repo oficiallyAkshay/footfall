@@ -12,6 +12,7 @@ Every file here is public data or hand-written.
 | `footfall-numbers.json` | the public numbers file on the `footfall` branch of oficiallyAkshay/footfall, 2026-12-22 | read from the branch without a token |
 | `npm-downloads.json`, `discord-invite.json`, `telemetry.json`, `json-document.json`, `releases-page-1.json`, `releases-page-2.json`, `LICENSE-sample.txt` | paper adapters | hand-written from each documented shape |
 | `posthog-answers.json` | the PostHog query answers for a normal product, one with no install id and one with no events | hand-written in the shape of the PostHog query API answer, with made-up counts |
+| `impact-numbers.json` | a numbers file with the three product groups (usage, adoption, impact), one floor and one metric of no group, for the impact cards and section tests | hand-written in the shape of the numbers file, with made-up counts |
 
 `token-matrix.md` records which calls need a secret.
 

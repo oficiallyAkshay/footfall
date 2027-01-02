@@ -251,6 +251,58 @@ A field shows a floor only when the numbers file gives it. A field whose metric 
 
 `data-shape` is only this widget attribute. It is not the repository shape of `footfall.config.json`.
 
+### Impact cards and the impact section
+
+Two more shapes draw the product numbers a `posthog` source writes. Those metrics are named `<source>.<group>.<key>` (`posthog.impact.tickets_done`), and the group is `usage`, `adoption` or `impact`. A metric of no group (`github.stars`) is left out of both shapes. The keys of each product are in [docs/products.md](docs/products.md).
+
+```html
+<div data-footfall data-shape="cards" data-repo="owner/name"></div>
+<div data-footfall data-shape="section" data-repo="owner/name"></div>
+<script type="module" src="src/widget/shell.js"></script>
+```
+
+- **Cards** (`data-shape="cards"`) show the few strongest numbers, four by default (`data-limit` sets it), each as a value over its label. Impact numbers come first, then adoption, then usage; `data-order="usage,impact"` sets another order, and a group you leave out follows in the default order. Inside a group the numbers keep the order of the file, which is the `order` of the config. A floor (`< 10`) is never a card, and a number older than its `stale_after_days` is skipped, so the next one takes its place.
+- **Section** (`data-shape="section"`) draws every group with its title, in the same order, and every fresh number of it. A floor shows in the accent colour with its `< ` as the text mark. A group with no fresh number is left out.
+- **States.** A file with no product number shows `No numbers yet.` When every product number is stale, one line shows `Numbers not updated since <generated>.` When the file cannot be read, one line shows `Numbers: could not load`. The cards also show `No numbers yet.` when only floors are left.
+
+The style is plain on purpose. The bar's four colour properties (`--footfall-surface`, `--footfall-ink`, `--footfall-accent`, `--footfall-line`) colour both shapes, and the bar, its themes and its markup are unchanged.
+
+| Style control | Values |
+|---|---|
+| `data-theme` | `light`, `dark`, `custom`; none follows the page's colour scheme |
+| `data-density` | `compact`, `roomy`; none is the default spacing |
+| `data-layout` | `list` puts one number on each line |
+| `data-align` | `center` centres the text of each number |
+
+| CSS custom property | Sets | Default |
+|---|---|---|
+| `--footfall-gap` | the space between numbers | `12px` |
+| `--footfall-radius` | the corner radius | `8px` |
+| `--footfall-pad` | the space inside a number | `12px 16px` |
+| `--footfall-value-size` | the size of a value | `1.5rem` |
+| `--footfall-card-min` | the least width of a number before the row wraps | `8rem` |
+
+```css
+.my-numbers { --footfall-radius: 2px; --footfall-value-size: 2rem; --footfall-accent: #c2410c; }
+```
+
+### Draw your own from the file
+
+The numbers file is `footfall.numbers.json` on the store branch (`footfall`), at `https://raw.githubusercontent.com/<owner>/<name>/footfall/footfall.numbers.json`. A page can read it with no script of ours.
+
+| Key | Meaning |
+|---|---|
+| `version` | `major.minor`; accept major `1`, ignore any other |
+| `generated` | the run date, `YYYY-MM-DD` |
+| `metrics` | one entry for each metric name, in the display order of the file |
+| `metrics.<name>.display` | the text to show: a number, a floor (`< 10`) or a label |
+| `metrics.<name>.label` | the label to show under it |
+| `metrics.<name>.kind` | `count` or `label` |
+| `metrics.<name>.as_of` | the date of the number, `YYYY-MM-DD` |
+| `metrics.<name>.stale_after_days` | the entry is stale when `as_of` is more than this many days before today |
+
+To draw a group, take the metrics whose name is `<source>.<group>.<key>`, leave out a stale one, show a `display` that starts with `< ` as a floor and never as a number, and print the `label` under the `display`. Print text with `textContent`, not as markup. The full table is in [the output contract](src/contract/output.md).
+
 ### Totals
 
 The totals script, [scripts/totals.mjs](scripts/totals.mjs), adds the numbers files of the repositories listed in [totals.config.json](totals.config.json) and writes `site/totals.json`. A floor adds zero, and a total under its threshold shows as a floor. Until a run has read a numbers file, the site shows "collecting" and no figure. The rules are in [the output contract](src/contract/output.md).
