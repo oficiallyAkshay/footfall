@@ -1,0 +1,14 @@
+{
+  "normal": {
+    "headline": { "columns": ["c0", "c1", "c2", "c3", "c4"], "results": [[120, 45, 5400, 3100, 120]] },
+    "totals": { "columns": ["c0"], "results": [[8800.7]] }
+  },
+  "no_install_id": {
+    "headline": { "columns": ["c0", "c1", "c2", "c3"], "results": [[0, 0, 900, 700]] },
+    "totals": { "columns": ["c0"], "results": [[4321]] }
+  },
+  "no_events": {
+    "headline": { "columns": ["c0", "c1", "c2", "c3", "c4"], "results": [[0, 0, 0, 0, 0]] },
+    "totals": { "columns": ["c0"], "results": [[null]] }
+  }
+}

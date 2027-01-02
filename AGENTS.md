@@ -20,6 +20,7 @@ Four things the README leaves to you:
 | `config` | path of the config file, default `footfall.config.json` |
 | `branch` | store branch, overrides `store_branch` |
 | `repair` | `forget:<metric>` or `reset-state` |
+| `posthog-key` | the PostHog read key, only for a `posthog` source: set it from `secrets.POSTHOG_READ_KEY` in the workflow; the config names no secret |
 
 ## Work on this repository
 

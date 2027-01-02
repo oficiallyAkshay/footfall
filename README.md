@@ -130,6 +130,7 @@ Set `show_at` for a metric under `metrics` in the config to change its threshold
 | Code search | repositories of other accounts that name yours in workflow files |
 | Clonometer ledger | clones in the last seven days, clones since tracking began, unique cloners |
 | [ecosyste.ms](https://ecosyste.ms) | package downloads |
+| [PostHog](https://posthog.com) | the numbers of one product: installs sending, active installs and the usage, adoption and impact numbers the config lists |
 | Your own JSON | any number or text at an address or in a file |
 
 Clones, page views, unique visitors and code search need the token. Release downloads show once a release carries files. A published library or command-line tool gets its package downloads without any config.
@@ -141,6 +142,14 @@ For your own JSON, add a source to the config. No code is needed.
 ```
 
 Use `file` in place of `url` to read a file in your repository.
+
+For the numbers of a product that sends events to PostHog, add a `posthog` source. The config holds the product, its project and its numbers, each with its group (`usage`, `adoption` or `impact`). It names no secret.
+
+```json
+{ "id": "product", "adapter": "posthog", "config": { "product": "gadget", "project": 12345, "numbers": [{ "key": "runs", "group": "usage", "event": "run", "of": "events" }] } }
+```
+
+Give the read key to the Action as its `posthog-key` input, set from a secret of your workflow (`posthog-key: ${{ secrets.POSTHOG_READ_KEY }}`). The numbers go to `footfall.numbers.json` as `posthog.installs_sending`, `posthog.active_installs` and `posthog.<group>.<key>`, with the same floor, State and stale rules as every other number. Events with `is_test` true and events of other products are left out. A product with no events gives no number, never a zero, and a product with no install id (`"no_install_id": true`) has no install counts. The keys of a number are in [the adapter contract](src/contract/adapter.md).
 
 For a new adapter, add a file to your repository and give its relative path, starting with `./`, as the `adapter` of a source. Its default export has `api_version`, `metrics`, `needs` and `collect`. The rules are in [the adapter contract](src/contract/adapter.md).
 
@@ -236,6 +245,8 @@ The totals script, [scripts/totals.mjs](scripts/totals.mjs), adds the numbers fi
 The Pages workflow runs the script before each deploy: once a week, on Monday, on each merge that changes the site or the totals, and by hand. The site gets the file that run writes, with no pull request; the committed file ships only when no listed repository can be read.
 
 ## Product numbers
+
+The `posthog` adapter (see Metrics) reads the same numbers for one repository into its own numbers file. The central job below is unchanged and a later change removes it.
 
 A daily job (`.github/workflows/products.yml`) reads PostHog with the read-only secret `POSTHOG_READ_KEY` and writes `products/<product>.json` on the `footfall` branch. A file holds counts only: installs sending and active installs (not for a product whose events carry no install id), and the usage, adoption and impact numbers that `products.config.json` lists. It never holds an install id, an address or a place. Events with `is_test` true and events of other products are left out. A product with no events gets a file with the status `no data yet`, never zeros. After each read the same workflow writes `products/published.json`: how many product files have data and are under 36 hours old. It also writes `posthog-coverage.json` on the same branch: `at`, `products_published`, `products_fault_ready` (the newest report event has `diag_schema` 1 or more and no field outside the product's `fields` list), `products_numbers_complete` (the file holds every number the config lists) and, for each product, the reason it misses a count. Each run renews the time on every one of these files, even when its numbers are the same, so none is older than one run interval plus the run time.
 

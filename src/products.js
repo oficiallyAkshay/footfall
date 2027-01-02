@@ -34,31 +34,37 @@ const BASE_FIELDS = ['product', 'is_test', 'diag_schema'];
 // `of` is "events" (how many were sent), "installs" (how many installs sent one), or a total of a field: "sum", "max" or "latest". The names the config lists are the only products read.
 export function loadProductsConfig(raw) {
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.products) || raw.products.length === 0) throw new Error('products must be a non-empty list');
-  const host = raw.host ?? DEFAULT_HOST;
-  if (!/^https:\/\/[\w.-]+$/.test(host)) throw new Error('host must be an https address with no path');
   const seen = new Set();
-  const products = raw.products.map((p) => {
-    if (!NAME.test(p?.name ?? '') || seen.has(p.name)) throw new Error('each product needs a unique lowercase name');
-    seen.add(p.name);
-    // A product that sends no telemetry has no project, no daily event and no fields: it is listed and says "no data yet".
-    const quiet = p.project === undefined && (p.numbers ?? []).length === 0 && p.daily_event === undefined && (p.fields ?? []).length === 0;
-    if (!quiet && !/^\d+$/.test(String(p.project ?? ''))) throw new Error(`product ${p.name}: project must be a PostHog project number`);
-    const numbers = (p.numbers ?? []).map((n) => {
-      if (!KEY.test(n?.key ?? '') || !GROUPS.includes(n.group) || !(n.event === undefined ? n.of === 'installs' : EVENT.test(n.event)) || !['events', 'installs', ...TOTALS].includes(n.of)) throw new Error(`product ${p.name}: a number needs a key, a group (${GROUPS.join(', ')}), an event (installs may leave it out) and of events, installs, ${TOTALS.join(', ')}`);
-      const several = n.fields !== undefined;
-      if (several && !(n.of === 'latest' && n.field === undefined && Array.isArray(n.fields) && n.fields.length > 0 && n.fields.every((x) => FIELD.test(x ?? '')))) throw new Error(`product ${p.name}: only a latest number takes fields, a list of property names, in place of field`);
-      if (isTotal(n) && !several && !FIELD.test(n.field ?? '')) throw new Error(`product ${p.name}: a total needs a field, a property name`);
-      return { key: n.key, group: n.group, ...(n.event === undefined ? {} : { event: n.event }), of: n.of, ...(several ? { fields: n.fields } : isTotal(n) ? { field: n.field } : {}), ...(n.all_time === true ? { all_time: true } : {}) };
-    });
-    const noInstallId = p.no_install_id === true;
-    if (noInstallId && numbers.some((n) => n.of === 'installs' || n.of === 'max')) throw new Error(`product ${p.name}: with no install id a number cannot be installs or max`);
-    if (new Set(numbers.map((n) => n.key)).size !== numbers.length) throw new Error(`product ${p.name}: number keys must be unique`);
-    const fields = p.fields ?? [];
-    if (!Array.isArray(fields) || fields.some((f) => !/^[a-z][a-z0-9_]*$/.test(f ?? ''))) throw new Error(`product ${p.name}: fields must be a list of property names`);
-    if (!EVENT.test(p.daily_event ?? DAILY_EVENT)) throw new Error(`product ${p.name}: daily_event is not an event name`);
-    return { name: p.name, project: quiet ? null : String(p.project), untagged: p.untagged === true, ...(noInstallId ? { no_install_id: true } : {}), numbers, fields, daily_event: quiet ? null : (p.daily_event ?? DAILY_EVENT) };
+  return { host: loadHost(raw.host), products: raw.products.map((p) => loadProduct(p, seen)) };
+}
+
+// The PostHog host of a config: an https address with no path, the US cloud when none is named.
+export function loadHost(host = DEFAULT_HOST) {
+  if (!/^https:\/\/[\w.-]+$/.test(host)) throw new Error('host must be an https address with no path');
+  return host;
+}
+
+// One product of the config, checked and normalised. `seen` holds the names taken: a name used twice is refused.
+export function loadProduct(p, seen = new Set()) {
+  if (!NAME.test(p?.name ?? '') || seen.has(p.name)) throw new Error('each product needs a unique lowercase name');
+  seen.add(p.name);
+  // A product that sends no telemetry has no project, no daily event and no fields: it is listed and says "no data yet".
+  const quiet = p.project === undefined && (p.numbers ?? []).length === 0 && p.daily_event === undefined && (p.fields ?? []).length === 0;
+  if (!quiet && !/^\d+$/.test(String(p.project ?? ''))) throw new Error(`product ${p.name}: project must be a PostHog project number`);
+  const numbers = (p.numbers ?? []).map((n) => {
+    if (!KEY.test(n?.key ?? '') || !GROUPS.includes(n.group) || !(n.event === undefined ? n.of === 'installs' : EVENT.test(n.event)) || !['events', 'installs', ...TOTALS].includes(n.of)) throw new Error(`product ${p.name}: a number needs a key, a group (${GROUPS.join(', ')}), an event (installs may leave it out) and of events, installs, ${TOTALS.join(', ')}`);
+    const several = n.fields !== undefined;
+    if (several && !(n.of === 'latest' && n.field === undefined && Array.isArray(n.fields) && n.fields.length > 0 && n.fields.every((x) => FIELD.test(x ?? '')))) throw new Error(`product ${p.name}: only a latest number takes fields, a list of property names, in place of field`);
+    if (isTotal(n) && !several && !FIELD.test(n.field ?? '')) throw new Error(`product ${p.name}: a total needs a field, a property name`);
+    return { key: n.key, group: n.group, ...(n.event === undefined ? {} : { event: n.event }), of: n.of, ...(several ? { fields: n.fields } : isTotal(n) ? { field: n.field } : {}), ...(n.all_time === true ? { all_time: true } : {}) };
   });
-  return { host, products };
+  const noInstallId = p.no_install_id === true;
+  if (noInstallId && numbers.some((n) => n.of === 'installs' || n.of === 'max')) throw new Error(`product ${p.name}: with no install id a number cannot be installs or max`);
+  if (new Set(numbers.map((n) => n.key)).size !== numbers.length) throw new Error(`product ${p.name}: number keys must be unique`);
+  const fields = p.fields ?? [];
+  if (!Array.isArray(fields) || fields.some((f) => !/^[a-z][a-z0-9_]*$/.test(f ?? ''))) throw new Error(`product ${p.name}: fields must be a list of property names`);
+  if (!EVENT.test(p.daily_event ?? DAILY_EVENT)) throw new Error(`product ${p.name}: daily_event is not an event name`);
+  return { name: p.name, project: quiet ? null : String(p.project), untagged: p.untagged === true, ...(noInstallId ? { no_install_id: true } : {}), numbers, fields, daily_event: quiet ? null : (p.daily_event ?? DAILY_EVENT) };
 }
 
 // The one read of the products file: its parsed, checked config, or one Error that starts "products config:" and says what is wrong (a missing file, bad JSON or a bad list).

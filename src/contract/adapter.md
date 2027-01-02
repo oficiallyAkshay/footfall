@@ -1,6 +1,6 @@
 # Adapter contract
 
-This document is the adapter side of Footfall and the config schema. The output side (numbers file, State, store operations) is in `output.md`. Contract version: `1.6`.
+This document is the adapter side of Footfall and the config schema. The output side (numbers file, State, store operations) is in `output.md`. Contract version: `1.7`.
 
 ## Version rule
 
@@ -8,7 +8,7 @@ Every version field is a string `major.minor`. The field the major check reads f
 
 ## Adapter file
 
-A source names its adapter by a built-in id (`github`, `clonometer`, `json`, `ecosystems`) or by a relative file path that starts with `./` or `../` and stays inside the repository. The file has one default export:
+A source names its adapter by a built-in id (`github`, `clonometer`, `json`, `ecosystems`, `posthog`) or by a relative file path that starts with `./` or `../` and stays inside the repository. The file has one default export:
 
 ```js
 export default {
@@ -17,7 +17,7 @@ export default {
   needs: {
     hosts: ['api.example.com'],                 // or a function of the config slice
     files: [],                                  // documentation only; file access is limited to the repository root
-    secrets: [{ name: 'token', host: 'api.example.com', required: false /* , auth: 'bearer' */ }],
+    secrets: [{ name: 'token', host: 'api.example.com', required: false /* , auth: 'bearer', env: 'INPUT_EXAMPLE' */ }],
   },
   async collect(ctx) { return { status: 'ok', observations: [] }; },
 };
@@ -36,7 +36,7 @@ export default {
 | `isOwner` | `(login: string) => boolean` | true for an owner account; letter case is ignored, as GitHub logins are case-insensitive |
 | `repository` | string | `owner/name` |
 | `today` | string | the run date, `YYYY-MM-DD` |
-| `secrets` | `{ [name]: string }` | the secrets the adapter declared and the config bound; absent when not bound |
+| `secrets` | `{ [name]: string }` | the secrets the adapter declared and that are bound, by the config or by the adapter's `env` variable; absent when not bound |
 | `http` | client | the only network path (typed operations below) |
 | `files` | reader | read-only file access inside the repository root only; the store branch checkout cannot be read |
 | `settings` | object | `clonometer_branch` and `clonometer_file` of the config, for the built-in `clonometer` adapter |
@@ -48,11 +48,17 @@ There is no ledger reader in the context. The built-in `clonometer` adapter read
 
 | Operation | Signature | Rule |
 |---|---|---|
-| `http.get` | `(url: string, opts?: { secret?: string, headers?: object }) => Promise<Response>` | https only; the host must be in `needs.hosts`; a redirect is followed only inside the same host (at most 5); the named secret is attached, in the scheme its declaration names (see Auth schemes), only to the host it is bound to |
-| `http.post` | `(url: string, opts?: { secret?: string, headers?: object, body?: string }) => Promise<Response>` | like `get`, and a redirect is never followed: any redirect answer is `REDIRECT_FOREIGN`, so the body never leaves for another address |
+| `http.get` | `(url: string, opts?: { secret?: string, headers?: object, timeoutMs?: number }) => Promise<Response>` | https only; the host must be in `needs.hosts`; a redirect is followed only inside the same host (at most 5); the named secret is attached, in the scheme its declaration names (see Auth schemes), only to the host it is bound to |
+| `http.post` | `(url: string, opts?: { secret?: string, headers?: object, body?: string, timeoutMs?: number }) => Promise<Response>` | like `get`, and a redirect is never followed: any redirect answer is `REDIRECT_FOREIGN`, so the body never leaves for another address |
 | `http.getJson` | `(url, opts?) => Promise<any>` | like `get`; checks in this order: 429, or 403 with `x-ratelimit-remaining: 0`, is `RATE_LIMITED`; any other 401 or 403 is `SECRET_REJECTED` when the request named a secret and `BAD_RESPONSE` when it did not; 404 is `NOT_FOUND`; any other failure or an unreadable body is `BAD_RESPONSE`; an abort or a timeout of the request is `TIMEOUT`, and any other network failure (unknown host, refused connection, certificate error) is `BAD_RESPONSE` |
 | `files.readText` | `(path: string) => Promise<string>` | read only; no absolute path, no `..`, no symlink out of the root (`PATH_ESCAPE`); an absent file is `FILE_ABSENT` |
 | `files.readJson` | `(path: string) => Promise<any>` | like `readText`; a file that is not JSON is `BAD_RESPONSE` |
+
+### Where a secret comes from
+
+A secret declaration names the secret (`name`) and its host (`host`: a host name, or a function of the config slice, as `hosts` is). The config binds the secret to an environment variable in `secrets` (see Config schema). A declaration may also carry `env`, the name of the environment variable that holds the secret when the config binds none: the config then names no secret at all. A secret with `env` is read from that variable; a variable that is empty or absent skips the source with `SECRET_MISSING` when the declaration is `required`. The logger replaces the value of an `env` secret with `***` from the moment it is read, as it does for any bound secret.
+
+`timeoutMs` in the options of `http.get` and `http.post` sets the wait for one answer in milliseconds (the default is 15000, or the `timeoutMs` option of `run` when it is given); a request that waits longer is `TIMEOUT`.
 
 ### Auth schemes
 
@@ -131,7 +137,7 @@ The `Status` column is the status when the code is raised as an error. A `partia
 | `STORE_FAILED` | end the run, publish nothing more | failed | error | run | job annotation | 3 | 1 |
 | `NOTHING_COLLECTED` | publish nothing | failed | error | run | job annotation | 1 | 0 |
 
-A hard failure is any `failed` source, a skip for `UNSUPPORTED_VERSION`, and a skip for a secret the config declares that is absent (`SECRET_MISSING`) or rejected (`SECRET_REJECTED`). A rate limit, a timeout, an absent file and an absent ledger branch are not hard. A source that hits `SECRET_REJECTED` or any hard code ends at once; its other metrics are not kept.
+A hard failure is any `failed` source, a skip for `UNSUPPORTED_VERSION`, and a skip for a secret that is absent (`SECRET_MISSING`: the config binds it, or the adapter marks it `required`) or rejected (`SECRET_REJECTED`). A rate limit, a timeout, an absent file and an absent ledger branch are not hard. A source that hits `SECRET_REJECTED` or any hard code ends at once; its other metrics are not kept.
 
 ## Exit codes
 
@@ -162,9 +168,9 @@ When several apply, the most severe ends the run, in the order 2, 3, 1, 4, 0.
 | `order` | string[] | `[]` | namespaced metric names (`namespace.name`), each once, put ahead of the preset order among the real numbers and again among the floors (`output.md`, Numbers file); it orders only: it never adds a metric and never unhides one; anything else is `CONFIG_INVALID` |
 | `metrics` | object | `{}` | per metric: `label` (display text, a non-empty string; any other value is `CONFIG_INVALID`; a `json` slice's `label` and `show_at` are checked when they are copied here (see JSON address)), `show_at` (whole number of 1 or more; the count threshold; default the per-metric default listed in `output.md`, else 10), `stale_after_days` (whole number of 1 or more; default 7); `metrics` or an entry of it that is not an object is `CONFIG_INVALID` |
 
-A source: `{ "id": "gh", "adapter": "github", "config": {}, "secrets": { "token": "FOOTFALL_TOKEN" } }`. `id` is unique. `config` is the adapter's slice. `secrets` maps a declared secret name to the name of an environment variable. A declared secret whose variable is empty skips the source with `SECRET_MISSING`; an adapter that marks a secret `required` skips the same way when the config does not name it.
+A source: `{ "id": "gh", "adapter": "github", "config": {}, "secrets": { "token": "FOOTFALL_TOKEN" } }`. `id` is unique. `config` is the adapter's slice. `secrets` maps a declared secret name to the name of an environment variable. A declared secret whose variable is empty skips the source with `SECRET_MISSING`; an adapter that marks a secret `required` skips the same way when the config does not name it and its `env` variable, when it has one, is empty or absent.
 
-Each of these is `CONFIG_INVALID` (exit 2, before any call): `sources` empty or not a list; a source `id` that is not unique or holds anything but letters, digits, `_`, `.` and `-`; an `adapter` that is neither a built-in id nor a path that starts with `./` or `../`; a `secrets` value that is not a string; and a `json` slice whose `metric` is not `namespace.name`, whose `kind` is not `count` or `label`, whose `path` is not a string, or that gives both or neither of `url` and `file`. `BAD_KIND` and `BAD_OBSERVATION` cover only what an adapter returns when it runs.
+Each of these is `CONFIG_INVALID` (exit 2, before any call): `sources` empty or not a list; a source `id` that is not unique or holds anything but letters, digits, `_`, `.` and `-`; an `adapter` that is neither a built-in id nor a path that starts with `./` or `../`; a `secrets` value that is not a string; a built-in adapter whose `check` refuses its slice (for `posthog`: no `product` or `project`, a `host` that is not an https address with no path, or a number with a bad `key` (`^[a-z][a-z0-9_]*$`), a repeated `key`, a `group` other than `usage`, `adoption` or `impact`, an `of` other than `events`, `installs`, `sum`, `max` or `latest`, a total with no `field`, `fields` on any but a `latest` number, or `installs` or `max` with `no_install_id`, or a `posthog` slice that has no number to read (`no_install_id` with no `numbers`), or any other fault of the product's fields, such as a `project` that is not a number or an `event` that is not an event name); and a `json` slice whose `metric` is not `namespace.name`, whose `kind` is not `count` or `label`, whose `path` is not a string, or that gives both or neither of `url` and `file`. `BAD_KIND` and `BAD_OBSERVATION` cover only what an adapter returns when it runs.
 
 ### Built-in adapters
 
@@ -173,6 +179,7 @@ Each of these is `CONFIG_INVALID` (exit 2, before any call): `sources` empty or 
 | `github` | none; optional secret `token` for traffic | `github.stars`, `github.forks`, `github.watchers`, `github.contributors` (count); `github.releases`, `github.release_downloads` (count; the second only when a published release, not a draft, carries files); `github.references` (count, `lower`, from code search); `github.clones`, `github.page_views`, `github.unique_visitors` (count, 14 days, need `token`, owner visits included); `github.version`, `github.licence`, `github.last_commit` (label) |
 | `clonometer` | none | `clonometer.clones_7d`, `clonometer.clones_total`, `clonometer.unique_cloners` (count; read from the ledger file on its own branch, never written: an absent branch is `LEDGER_ABSENT`; the integer `schema` 1 is accepted and any other value is `SCHEMA_CHANGED`; a non-numeric field is `BAD_RESPONSE`; a `BAD_RESPONSE` or `TIMEOUT` from the file host is read once more after a 5 second `sleep`, and a second one fails the read) |
 | `json` | `url` or `file`, `path`, `metric`, `kind`, optional `label`, `show_at`, `scope` | the one metric named in `metric` |
+| `posthog` | `product` (lowercase name, the value of the `product` property of its events), `project` (PostHog project number), and optional `numbers`, `host` (an https address with no path, default `https://us.posthog.com`), `no_install_id`, `untagged` and `daily_event`. The key is the Action input `posthog-key`, so the config names no secret (a config binding in `secrets` still wins) | `posthog.installs_sending` and `posthog.active_installs` (count; installs that sent an event in 30 days and in 7 days; none when `no_install_id` is `true`); and, for each entry of `numbers`, `posthog.<group>.<key>` (count). A number is `{ key, group, event, of, field, all_time }`: `group` is `usage`, `adoption` or `impact`; `of` is `events` (how many were sent), `installs` (how many installs sent one; `event` may be left out) or, with a `field` (a property name; `latest` may take `fields`, a list, in its place), `sum`, `max` or `latest`. Each install gives one value, and the values are added up: `sum` adds the field over all time, `max` takes the highest over all time, and `latest` takes the newest value of the last 30 days. With `no_install_id` no value can be told apart by install, so `latest` adds the values of the newest day that holds the event. A count of events or installs is of the last 30 days unless it says `all_time`; a total ignores `all_time`. A total is rounded down to a whole count; a total that no event holds, or that is not a number of zero or more, is left out. Events with `is_test` true and events of other products are left out; with `untagged` set, an event with no `product` property counts when its name is the `daily_event` (default `daily`) or the `event` of a listed number. It reads the PostHog query API with `http.post` (60000 ms for each answer) and refuses the answer (`BAD_OBSERVATION`) when the numbers file would hold anything but whole counts of zero or more: an install id, an address or a place cannot reach it. A product with no events is `NOT_FOUND` (skipped): it gives no number, never a zero for no data. A `401` or `403` is `SECRET_REJECTED`, a `404` is `NOT_FOUND`, a `429` is `RATE_LIMITED`; an answer that comes too slowly is `TIMEOUT`, a redirect is `REDIRECT_FOREIGN`, and any other status, an unreadable answer or an answer with no result row is `BAD_RESPONSE`, and the read fails whole: the source is skipped or failed, and the numbers file keeps the entries that the keep rule of `output.md` keeps. `as_of` is the run date and the time of the product file is its midnight, so two runs on one day and one set of answers give the same numbers file and State. The metrics are never hidden by a shape |
 | `ecosystems` | `registry` (for example `npmjs.org`), `package`, optional `repository` (`owner/name`: a package whose repository address is not that GitHub repository (an address that starts, after an optional `git+`, with `https://`, `http://`, `git://`, `ssh://git@` or `git@` and then the host `github.com` or `www.github.com`; letter case, a `.git` ending and anything after `owner/name` that starts with `/`, `?` or `#` are ignored), is `NOT_FOUND`) | `package.downloads` (`lower`), `package.dependent_repos`, `package.dependent_packages` (count); `package.latest_version` (label); read from packages.ecosyste.ms |
 
 The `ecosystems` adapter needs all three counts (`package.downloads`, `package.dependent_repos`, `package.dependent_packages`). When any of them is missing or not a number it emits nothing, `package.latest_version` included: the code is `NOT_FOUND` (the numbers are not there yet) when the slice has `repository`, and `BAD_RESPONSE` when it does not.
@@ -206,7 +213,7 @@ A preset is the file `src/presets/<shape>.js`. It exports `groups` (below), `ran
 |---|---|---|
 | `groups` | { `source`: string, `metrics`: string[] }[] | the metrics the shape lists, in display order. `source` is `github`, `releases`, `code-search`, `clonometer`, `registry` or `json`; it names the group and changes nothing, except `json`. The `json` group lists no name: it stands, at its place in the order, for the metric of every `json` source the config names, in config order. Of the shapes, only `library` and `cli` have `registry` |
 
-A preset chooses and orders; it never changes the flip rules and holds no threshold: every shape uses the default `show_at` values of `output.md`, defined once in `src/core/contract.js`. A metric of a `github`, `clonometer` or `ecosystems` source that the shape does not list stays in the numbers file marked `hidden`, and its flip date stays in State. A metric of a `json` source or of an adapter loaded by path is never hidden. `custom` hides nothing.
+A preset chooses and orders; it never changes the flip rules and holds no threshold: every shape uses the default `show_at` values of `output.md`, defined once in `src/core/contract.js`. A metric of a `github`, `clonometer` or `ecosystems` source that the shape does not list stays in the numbers file marked `hidden`, and its flip date stays in State. A metric of a `json` source, of a `posthog` source or of an adapter loaded by path is never hidden. `custom` hides nothing.
 
 What the repository holds now turns metrics on; no date does. In a `library` or `cli` with a published manifest and no `ecosystems` source in the config, the run adds the source `footfall-package` (adapter `ecosystems`; the registry `npmjs.org`, `pypi.org` or `crates.io` from the manifest kind; the name from the first published manifest; `repository` set). It runs last, and not at all when another source already gave a `package.` metric or a source has that id. Release downloads turn on when a published release carries files (see Built-in adapters).
 
@@ -226,6 +233,7 @@ A `count` under `show_at` becomes the floor `< N`, with no value. A zero is the 
 | the store branch name and the Action input `branch` that overrides it | Stable |
 | adapter file, context, typed operations, observation fields, result statuses and the error table | Stable |
 | the `auth` member of a secret declaration (version 1: `'bearer'` only) | Stable |
+| the `env` member of a secret declaration and the `timeoutMs` option of `http.get` and `http.post` | Stable |
 
 The freeze rule: one freeze covers this document and `output.md` together, and it passes when the contract-lock review finds no major in either. Before the freeze each document changes in its own ticket. After it, a change to a Stable member bumps its version and runs the review again on the changed document, and an unknown major is skipped or halts: no two majors are supported side by side. The version bumped is the contract version at the top of the changed document, and also the version field of a file whose keys or key meanings change. Before the first release the bump is a minor one, a new default or a new refusal included. A new error code is a minor change: the `code` in the numbers file is information only, and a reader ignores a code it does not know.
 

@@ -19,11 +19,14 @@ function buildContext({ source, adapter, cfg, env, root, fetch, timeoutMs, today
   const bound = {};
   for (const need of needs.secrets ?? []) {
     schemeOf(need.name, need.auth); // a bad declaration is refused whether or not the secret is set
-    const value = source.secrets?.[need.name] ? env[source.secrets[need.name]] : undefined;
+    // The config binds a secret to a variable; an adapter may also name the variable its secret comes from (`env`), so the config names none.
+    const variable = source.secrets?.[need.name] ?? need.env;
+    const value = variable ? env[variable] : undefined;
     if (!value && (source.secrets?.[need.name] || need.required)) throw new AdapterError('SECRET_MISSING', `secret ${need.name} is declared but absent`);
     if (value) {
       secrets[need.name] = value;
-      bound[need.name] = { value, host: need.host, auth: need.auth };
+      mask.add(value); // a secret an adapter reads from its own variable is masked from here on, as a bound one is
+      bound[need.name] = { value, host: typeof need.host === 'function' ? need.host(slice) : need.host, auth: need.auth };
     }
   }
   const hosts = typeof needs.hosts === 'function' ? needs.hosts(slice) : needs.hosts ?? [];

@@ -295,11 +295,11 @@ suite('presets', { concurrency: true }, () => {
   });
 });
 
-test('every shape but custom hides an unlisted metric of each built-in adapter but json, so a new built-in adapter is never left out', () => {
+test('every shape but custom hides an unlisted metric of each built-in adapter but json and posthog, so a new built-in adapter is never left out', () => {
   for (const shape of SHAPES) {
     for (const adapter of Object.keys(ADAPTERS)) {
       const { hidden } = arrange({ shape, sources: [{ id: 's', adapter, config: { metric: 'own.metric' } }] });
-      assert.equal(hidden('nobody.lists_this', 's'), shape !== 'custom' && adapter !== 'json', `${shape} ${adapter}`);
+      assert.equal(hidden('nobody.lists_this', 's'), shape !== 'custom' && !['json', 'posthog'].includes(adapter), `${shape} ${adapter}`);
     }
     assert.equal(arrange({ shape, sources: [{ id: 'p', adapter: './mine.js' }] }).hidden('nobody.lists_this', 'p'), false, `${shape} path adapter`);
   }

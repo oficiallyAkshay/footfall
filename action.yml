@@ -17,6 +17,10 @@ inputs:
     description: 'Run one repair instead of the sources: forget:<metric> or reset-state.'
     required: false
     default: ''
+  posthog-key:
+    description: 'The PostHog read key, for a source that uses the posthog adapter. Set it from a secret of your workflow; the config names no secret.'
+    required: false
+    default: ''
 runs:
   using: node24
   main: src/action.js

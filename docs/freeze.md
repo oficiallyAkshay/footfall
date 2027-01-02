@@ -2,7 +2,7 @@
 
 Date: 2026-12-05
 
-Contract version: `1.6` for `adapter.md`, `1.8` for `output.md`.
+Contract version: `1.7` for `adapter.md`, `1.9` for `output.md`.
 
 Result: no major. A fresh reader ran the contract-lock review on `src/contract/adapter.md` and `src/contract/output.md` together and found no major.
 
@@ -10,8 +10,8 @@ The ids below are the current texts (see the dated notes). Each id is the `git h
 
 | Document | Content id |
 |---|---|
-| `src/contract/adapter.md` | `f5eac740895ee5d3d7081ededa4e641b493432a0` |
-| `src/contract/output.md` | `cec24ca5a587c52f41481f461f31d2e05e308ee2` |
+| `src/contract/adapter.md` | `b857c1f32ac34a5be495c4724c82af6a7dbc138f` |
+| `src/contract/output.md` | `35dccc871d464c5d67df5fa06d642f0dc5b26712` |
 
 2026-12-19, version `1.3`: after the release of 2026-12-07 the preset files and the default `show_at` values are Stable, so the changes made after the freeze raise the contract version of both documents to `1.3`. A preset holds no threshold: the preset `show_at` key is gone, and every shape uses the default `show_at` values of `output.md`, which equal the removed preset values, so no output changes. The totals workflow runs once a week and by hand. Config schema, numbers file and State keep their versions (`1.1`, `1.1`, `1.0`). A fresh reader ran the contract-lock review again on the changes since `1.2` and found no major.
 
@@ -32,6 +32,8 @@ The ids below are the current texts (see the dated notes). Each id is the `git h
 2026-12-22, versions unchanged (`adapter.md` `1.4`, `output.md` `1.7`): the totals config paragraph of `output.md` now says that a threshold key left out takes its default, so the shipped config holds none. The keys, their defaults and the totals file do not change.
 
 2026-12-30, versions unchanged (`adapter.md` `1.4`, `output.md` `1.7`): the Fields row of the totals file names the `1.0M` text from 1000000 up and the bare cell of a written file (a total with no counted input and no floor text). The code already did both, so no key or output changes.
+
+2026-12-30, `adapter.md` version `1.7` and `output.md` version `1.9`: the built-in `posthog` adapter and the Action input `posthog-key`. A secret declaration may carry `env`, the variable its secret is read from when the config binds none, and its `host` may be a function of the config slice; `http.get` and `http.post` take `timeoutMs`. The adapter reads one product from PostHog into `posthog.installs_sending`, `posthog.active_installs` and `posthog.<group>.<key>`, with the floor, State and stale rules of every other metric, and keeps the refusals of the central product job. The config names no secret. Config schema, numbers file and State keep their versions (`1.1`, `1.1`, `1.0`): the config keys do not change, only the slice of the new adapter. A fresh reader ran the contract-lock review on the changed text, in four rounds, and found no major in the last.
 
 Version `1.2` changes these members of `1.1`. Config schema `1.1`: the keys `shape` and `order`; a `metrics` entry that is not an object and a `label` that is not a non-empty string are refused. Numbers file `1.1`: the optional key `hidden`; real numbers and labels are written ahead of floors in display order; a kept entry takes `hidden` and its place from the run that keeps it. Adapters: the optional `repository` key of the `ecosystems` slice; `github.release_downloads` only when a published release carries files. New and Experimental: the preset files and the shape detection rules. State stays `1.0`.
 
