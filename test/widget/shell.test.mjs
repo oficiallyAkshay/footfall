@@ -131,7 +131,7 @@ test('data-shape="section" draws every group, and both say "could not load" when
   const { el, doc } = stubDoc({ repo: 'o/r', shape: 'section', layout: 'list', align: 'center' });
   await mount(doc, stubFetch(impact), '2026-11-02');
   assert.match(el.innerHTML, /<div class="ff-scope ff-section" data-layout="list" data-align="center">/);
-  assert.match(el.innerHTML, /aria-label="Impact".*aria-label="Usage"/s);
+  assert.match(el.innerHTML, /aria-label="Usage".*aria-label="Impact"/s);
   for (const shape of ['cards', 'section']) {
     for (const fetch of [stubFetch(impact, false), async () => { throw new Error('offline'); }]) {
       const down = stubDoc({ repo: 'o/r', shape });

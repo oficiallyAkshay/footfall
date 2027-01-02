@@ -35,7 +35,7 @@ test('a stale number gives its place to the next one', () => {
 
 test('the cards say so when every number is stale, when the file has none, when only floors are left, and when it cannot be read', () => {
   const stale = cards(aged(FILE, 'posthog'), TODAY);
-  assert.match(stale, /<p class="ff-note" data-state="stale">Numbers not updated since 2027-01-01\.<\/p>/);
+  assert.match(stale, /<p class="ff-note" data-state="stale">Numbers not updated since <time datetime="2027-01-01">Jan 1, 2027<\/time>\.<\/p>/);
   assert.doesNotMatch(markup(stale), /ff-card/);
   assert.match(cards({ ...FILE, metrics: { 'github.stars': FILE.metrics['github.stars'] } }, TODAY), /data-state="empty">No numbers yet\./);
   assert.match(cards({ ...FILE, metrics: { 'posthog.impact.credit_used_usd': FILE.metrics['posthog.impact.credit_used_usd'] } }, TODAY), /data-state="empty"/);
@@ -46,19 +46,21 @@ test('the cards say so when every number is stale, when the file has none, when 
   }
 });
 
-test('the section draws every group from the file, impact first, with the floor marked', () => {
+test('the section draws every group from the file, usage first as in the drawing, with the floor marked', () => {
   const html = section(FILE, TODAY);
-  assert.deepEqual([...html.matchAll(/aria-label="(Impact|Adoption|Usage)"/g)].map((m) => m[1]), ['Impact', 'Adoption', 'Usage']);
-  assert.deepEqual(labels(html), ['Credit used (USD)', 'Outcomes done', 'Tickets done', 'Installs reporting', 'Unique users', 'Daily reports', 'Pull requests']);
-  assert.match(html, /<li class="ff-stat" data-floor><p class="ff-stat__value">&lt; 100<\/p>/);
+  assert.deepEqual([...html.matchAll(/aria-label="(Impact|Adoption|Usage)"/g)].map((m) => m[1]), ['Usage', 'Adoption', 'Impact']);
+  assert.deepEqual(labels(html), ['Daily reports', 'Pull requests', 'Installs reporting', 'Unique users', 'Credit used (USD)', 'Outcomes done', 'Tickets done']);
+  assert.match(html, /<li class="ff-stat" data-floor><p class="ff-stat__value"><span class="ff-mark">under<\/span>100<\/p>/);
+  assert.doesNotMatch(markup(html), /&lt;/, 'the mark is a word, not the file\'s own sign');
   assert.equal((markup(html).match(/data-floor/g) ?? []).length, 1, 'only the floor is marked');
   assert.match(html, /<div class="ff-scope ff-section">/);
-  assert.deepEqual([...section(FILE, TODAY, { order: 'usage' }).matchAll(/ff-group__title">(\w+)</g)].map((m) => m[1]), ['Usage', 'Impact', 'Adoption']);
+  assert.deepEqual([...section(FILE, TODAY, { order: 'impact' }).matchAll(/ff-group__title">(\w+)</g)].map((m) => m[1]), ['Impact', 'Usage', 'Adoption']);
 });
 
 test('the section leaves out a group with no fresh number, and says so for an empty, stale or unreadable file', () => {
   assert.doesNotMatch(markup(section(aged(FILE, 'posthog.usage'), TODAY)), /Usage/);
-  assert.match(section(aged(FILE, 'posthog'), TODAY), /data-state="stale">Numbers not updated since 2027-01-01\./);
+  assert.match(section(aged(FILE, 'posthog'), TODAY), /data-state="stale">Numbers not updated since <time datetime="2027-01-01">Jan 1, 2027<\/time>\./);
+  assert.match(section({ ...aged(FILE, 'posthog'), generated: undefined }, TODAY), /data-state="stale">Numbers not updated\.<\/p>/, 'no date when the file gives none');
   assert.match(section({ ...FILE, metrics: {} }, TODAY), /data-state="empty">No numbers yet\./);
   assert.match(section(null, TODAY), /data-state="error" role="status">Numbers: could not load/);
   assert.doesNotMatch(markup(section(null, TODAY)), /ff-stat|ff-group/);
@@ -69,6 +71,11 @@ test('the style controls are data attributes on the root, and a value that is no
   assert.match(html, /<div class="ff-scope" data-theme="dark" data-density="roomy" data-layout="list" data-align="center">/);
   assert.match(section(FILE, TODAY, { theme: 'custom', density: 'compact' }), /<div class="ff-scope ff-section" data-theme="custom" data-density="compact">/);
   assert.match(cards(FILE, TODAY, { theme: '"><script>', density: 'huge' }), /<div class="ff-scope">/);
+});
+
+test('the root paints its own surface, so titles and lines stay readable on any host page', () => {
+  const css = /<style>(.*?)<\/style>/s.exec(section(FILE, TODAY))[1];
+  assert.match(css, /\.ff-scope\{[^}]*color:var\(--ff-ink\);background:var\(--ff-surface\)/);
 });
 
 test('the style reads the bar\'s four properties and the new size properties, each with a fallback', () => {
