@@ -20,7 +20,7 @@ const CARDS = 4;
 const CONTROLS = { theme: ['light', 'dark', 'custom'], density: ['compact', 'roomy'], layout: ['list'], align: ['center'] };
 
 const CSS = [
-  '.ff-scope{--ff-surface:var(--footfall-surface,#fff);--ff-ink:var(--footfall-ink,#1a1a1a);--ff-accent:var(--footfall-accent,#b45309);--ff-line:var(--footfall-line,#e2e2e2);--ff-gap:var(--footfall-gap,12px);--ff-radius:var(--footfall-radius,8px);--ff-pad:var(--footfall-pad,12px 16px);--ff-value-size:var(--footfall-value-size,1.5rem);--ff-card-min:var(--footfall-card-min,8rem);box-sizing:border-box;color:var(--ff-ink);background:var(--ff-surface);border-radius:var(--ff-radius);font:14px/1.3 system-ui,sans-serif}',
+  '.ff-scope{--ff-surface:var(--footfall-surface,#fff);--ff-ink:var(--footfall-ink,#1a1a1a);--ff-accent:var(--footfall-accent,#b45309);--ff-line:var(--footfall-line,#e2e2e2);--ff-gap:var(--footfall-gap,12px);--ff-radius:var(--footfall-radius,8px);--ff-pad:var(--footfall-pad,12px 16px);--ff-value-size:var(--footfall-value-size,1.5rem);--ff-card-min:var(--footfall-card-min,8rem);box-sizing:border-box;color:var(--ff-ink);font:14px/1.3 system-ui,sans-serif}',
   '.ff-scope *{box-sizing:inherit}',
   '@media (prefers-color-scheme:dark){.ff-scope:not([data-theme="light"]){--ff-surface:var(--footfall-surface,#141414);--ff-ink:var(--footfall-ink,#f2f2f2);--ff-accent:var(--footfall-accent,#fbbf24);--ff-line:var(--footfall-line,#2e2e2e)}}',
   '.ff-scope[data-theme="dark"]{--ff-surface:var(--footfall-surface,#141414);--ff-ink:var(--footfall-ink,#f2f2f2);--ff-accent:var(--footfall-accent,#fbbf24);--ff-line:var(--footfall-line,#2e2e2e)}',
@@ -35,7 +35,7 @@ const CSS = [
   '.ff-card__label,.ff-stat__label{margin:0;font-size:.75rem;opacity:.7;overflow-wrap:anywhere}',
   '.ff-stat[data-floor] .ff-stat__value{color:var(--ff-accent)}',
   '.ff-section{display:flex;flex-direction:column;gap:calc(var(--ff-gap) * 2)}',
-  '.ff-mark{margin-right:.25em;font-size:.75rem;font-weight:400;color:var(--ff-ink)}',
+  '.ff-mark{margin-right:.25em;font-size:.75rem;font-weight:400;opacity:.85}',
   '.ff-group{display:flex;flex-direction:column;gap:var(--ff-gap);min-width:0}',
   '.ff-group__title{margin:0;font-size:.75rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;opacity:.7}',
   '.ff-note{margin:0;padding:var(--ff-pad);border:1px dashed var(--ff-line);border-radius:var(--ff-radius);font-size:.875rem}',

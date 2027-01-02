@@ -73,16 +73,18 @@ test('the style controls are data attributes on the root, and a value that is no
   assert.match(cards(FILE, TODAY, { theme: '"><script>', density: 'huge' }), /<div class="ff-scope">/);
 });
 
-test('the mark is in the ink colour and the section has no padding of its own', () => {
+test('the mark takes the accent colour of its number at .85 opacity and the section has no padding of its own', () => {
   const css = section(FILE, TODAY).match(/<style>([^]*?)<\/style>/)[1];
-  assert.match(css, /\.ff-mark\{[^}]*color:var\(--ff-ink\)/);
-  assert.doesNotMatch(css, /\.ff-mark\{[^}]*opacity/);
+  assert.doesNotMatch(css, /\.ff-mark\{[^}]*color:/);
+  assert.match(css, /\.ff-mark\{[^}]*opacity:\.85/);
+  assert.match(css, /\.ff-stat\[data-floor\] \.ff-stat__value\{color:var\(--ff-accent\)/);
   assert.match(css, /\.ff-section\{[^}]*gap:calc\(var\(--ff-gap\) \* 2\)\}/);
 });
 
-test('the root paints its own surface, so titles and lines stay readable on any host page', () => {
+test('the root paints no panel of its own: no background, no radius, no padding', () => {
   const css = /<style>(.*?)<\/style>/s.exec(section(FILE, TODAY))[1];
-  assert.match(css, /\.ff-scope\{[^}]*color:var\(--ff-ink\);background:var\(--ff-surface\)/);
+  const scope = /\.ff-scope\{([^}]*)\}/.exec(css)[1];
+  assert.doesNotMatch(scope, /(^|;)(background|border-radius|padding)/);
 });
 
 test('the style reads the bar\'s four properties and the new size properties, each with a fallback', () => {
