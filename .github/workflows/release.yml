@@ -43,7 +43,7 @@ jobs:
         run: node scripts/release-due.mjs | tee -a "$GITHUB_OUTPUT"
       - name: Release with Shipsheet
         if: steps.decide.outputs.due == 'true'
-        uses: outcome-factory/shipsheet@ea6255a91a23f3d7555802fcf5ac26da8fef34ad # main
+        uses: outcome-factory/shipsheet@ea6255a91a23f3d7555802fcf5ac26da8fef34ad # pinned commit
         with:
           mode: release
           trial: 'false'
