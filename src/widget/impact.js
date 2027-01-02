@@ -34,8 +34,8 @@ const CSS = [
   '.ff-card__value,.ff-stat__value{margin:0;font-size:var(--ff-value-size);font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}',
   '.ff-card__label,.ff-stat__label{margin:0;font-size:.75rem;opacity:.7;overflow-wrap:anywhere}',
   '.ff-stat[data-floor] .ff-stat__value{color:var(--ff-accent)}',
-  '.ff-section{display:flex;flex-direction:column;gap:calc(var(--ff-gap) * 2);padding:var(--ff-pad)}',
-  '.ff-mark{margin-right:.25em;font-size:.75rem;font-weight:400;opacity:.85}',
+  '.ff-section{display:flex;flex-direction:column;gap:calc(var(--ff-gap) * 2)}',
+  '.ff-mark{margin-right:.25em;font-size:.75rem;font-weight:400;color:var(--ff-ink)}',
   '.ff-group{display:flex;flex-direction:column;gap:var(--ff-gap);min-width:0}',
   '.ff-group__title{margin:0;font-size:.75rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;opacity:.7}',
   '.ff-note{margin:0;padding:var(--ff-pad);border:1px dashed var(--ff-line);border-radius:var(--ff-radius);font-size:.875rem}',
@@ -94,7 +94,7 @@ export function cards(numbers, today, options = {}) {
 export function section(numbers, today, options = {}) {
   const { live, line } = read(numbers, today);
   const group = (name) => {
-    const stats = live.filter((r) => r.group === name).map((r) => `<li class="ff-stat"${r.floor ? ' data-floor' : ''}><p class="ff-stat__value">${r.floor ? `<span class="ff-mark">under</span>${r.number}` : r.display}</p><p class="ff-stat__label">${r.label}</p></li>`);
+    const stats = live.filter((r) => r.group === name).map((r) => `<li class="ff-stat"${r.floor ? ' data-floor' : ''}><p class="ff-stat__value">${r.floor ? `<span class="ff-mark">at least</span>${r.number}` : r.display}</p><p class="ff-stat__label">${r.label}</p></li>`);
     return stats.length ? `<section class="ff-group" aria-label="${TITLES[name]}"><h3 class="ff-group__title">${TITLES[name]}</h3><ul class="ff-group__list" role="list">${stats.join('')}</ul></section>` : '';
   };
   return root(options, ' ff-section', line ?? groupOrder(options.order, SECTION).map(group).join(''));

@@ -50,7 +50,7 @@ test('the section draws every group from the file, usage first as in the drawing
   const html = section(FILE, TODAY);
   assert.deepEqual([...html.matchAll(/aria-label="(Impact|Adoption|Usage)"/g)].map((m) => m[1]), ['Usage', 'Adoption', 'Impact']);
   assert.deepEqual(labels(html), ['Daily reports', 'Pull requests', 'Installs reporting', 'Unique users', 'Credit used (USD)', 'Outcomes done', 'Tickets done']);
-  assert.match(html, /<li class="ff-stat" data-floor><p class="ff-stat__value"><span class="ff-mark">under<\/span>100<\/p>/);
+  assert.match(html, /<li class="ff-stat" data-floor><p class="ff-stat__value"><span class="ff-mark">at least<\/span>100<\/p>/);
   assert.doesNotMatch(markup(html), /&lt;/, 'the mark is a word, not the file\'s own sign');
   assert.equal((markup(html).match(/data-floor/g) ?? []).length, 1, 'only the floor is marked');
   assert.match(html, /<div class="ff-scope ff-section">/);
@@ -71,6 +71,13 @@ test('the style controls are data attributes on the root, and a value that is no
   assert.match(html, /<div class="ff-scope" data-theme="dark" data-density="roomy" data-layout="list" data-align="center">/);
   assert.match(section(FILE, TODAY, { theme: 'custom', density: 'compact' }), /<div class="ff-scope ff-section" data-theme="custom" data-density="compact">/);
   assert.match(cards(FILE, TODAY, { theme: '"><script>', density: 'huge' }), /<div class="ff-scope">/);
+});
+
+test('the mark is in the ink colour and the section has no padding of its own', () => {
+  const css = section(FILE, TODAY).match(/<style>([^]*?)<\/style>/)[1];
+  assert.match(css, /\.ff-mark\{[^}]*color:var\(--ff-ink\)/);
+  assert.doesNotMatch(css, /\.ff-mark\{[^}]*opacity/);
+  assert.match(css, /\.ff-section\{[^}]*gap:calc\(var\(--ff-gap\) \* 2\)\}/);
 });
 
 test('the root paints its own surface, so titles and lines stay readable on any host page', () => {
